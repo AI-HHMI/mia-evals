@@ -380,7 +380,8 @@ A new task, meaning a new leaderboard table, needs no code if it uses an existin
    `data/test.yaml` and, if the post-processor sweeps parameters, `data/fit.yaml`. The directory must
    be named after the task and each scoring config after its route, the task name must end in its
    version (`_v1` for a new task, see [Task versions](#task-versions)), and a volume name used in
-   another task's data config must have exactly the same entry; `pytest -m unit` checks these rules.
+   another task's data config must have the same entry there (only its sampling `weight` and its
+   intensity window, `normalize_min` / `normalize_max`, may differ); `pytest -m unit` checks these rules.
 2. **Check the ground truth:** It must be where the task's `truth_kind` reads it (see [Tasks](#tasks)),
    for example a `label_key` and `bounding_box` for each volume when `truth_kind = "instances"`. Data
    that cannot be read as released gets a builder under `src/truth/` (`python -m truth.<dataset>`).

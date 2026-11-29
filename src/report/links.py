@@ -407,20 +407,23 @@ def neuroglancer_state(raw: str, prediction: str, truth: str | None,
                        unfiltered: str | None = None,
                        pinned: dict[str, tuple[list[Any], float]] | None = None,
                        colors: dict[int, str] | None = None,
-                       properties: str | None = None) -> str:
+                       properties: str | None = None,
+                       raw_format: str = "zarr3", truth_format: str = "zarr3") -> str:
     """A viewer URL over three layers: the raw image, the prediction, the ground truth.
 
     `overlay`: one viewer, the prediction drawn over the raw, the truth present but hidden until
     its tab is clicked. `side_by_side`: two viewers sharing position and zoom, truth over raw on
     the left and prediction over raw on the right. Centred on the prediction when its OME
-    metadata is readable. Sources use fileglancer's `<url>/|zarr3:` form. `unfiltered`, when
+    metadata is readable. Sources use fileglancer's `<url>/|zarr3:` form; `raw_format` and
+    `truth_format` name the format of a raw image, and of a truth read from the volume's store,
+    that is not zarr v3 (`zarr2` for CellMap's own tree). `unfiltered`, when
     given, is the producer's output before post-processing, added as a hidden layer. The viewer's
     memory budgets are raised to `GPU_MEMORY_LIMIT` / `SYSTEM_MEMORY_LIMIT`. `colors` (id -> hex)
     and `properties` (a segment-properties directory's URL) are a semantic row's: every
     segmentation layer draws a class in its one colour and names it.
     """
-    def segmentation(source: str, layer: str, **more: Any) -> dict[str, Any]:
-        state: dict[str, Any] = {"type": "segmentation", "source": f"{source}/|zarr3:",
+    def segmentation(source: str, layer: str, fmt: str = "zarr3", **more: Any) -> dict[str, Any]:
+        state: dict[str, Any] = {"type": "segmentation", "source": f"{source}/|{fmt}:",
                                  "name": layer, **more}
         if properties:
             state["source"] = [state["source"], f"{properties}/|neuroglancer-precomputed:"]
@@ -428,12 +431,13 @@ def neuroglancer_state(raw: str, prediction: str, truth: str | None,
             state["segmentColors"] = {str(i): c for i, c in sorted(colors.items())}
         return state
 
-    image: dict[str, Any] = {"type": "image", "source": f"{raw}/|zarr3:", "name": "raw"}
+    image: dict[str, Any] = {"type": "image", "source": f"{raw}/|{raw_format}:", "name": "raw"}
     if window is not None:
         image["shaderControls"] = {"normalized": {"range": [window[0], window[1]]}}
     layers: list[dict[str, Any]] = [image, segmentation(prediction, name)]
     if truth:
-        layers.append(segmentation(truth, "truth", visible=mode == "side_by_side"))
+        layers.append(segmentation(truth, "truth", truth_format,
+                                   visible=mode == "side_by_side"))
     if unfiltered:
         layers.append(segmentation(unfiltered, "unfiltered", visible=False))
     state: dict[str, Any] = {"layers": layers, "selectedLayer": {"visible": True, "layer": name},
@@ -503,8 +507,12 @@ def view_entries(producer: dict[str, Any], postprocess: dict[str, Any], config: 
                 and not unchanged):
             unfiltered = share_url(artifact, keys)
         truth_path = Path(artifact).with_name(f"{volume}.gt.zarr")
+        # The volume's own store may be zarr v2 (a crop read from CellMap's tree); what a
+        # producer wrote -- the prediction, a `.gt.zarr` -- is zarr v3.
+        formats = {"raw_format": str(entry.get("format") or "zarr3"), "truth_format": "zarr3"}
         if (semantic or truth_kind == "instances") and entry.get("label_key"):
             truth = share_url(Path(store) / str(entry["label_key"]), keys)
+            formats["truth_format"] = formats["raw_format"]
         elif exists(truth_path):
             truth = share_url(truth_path, keys)
         else:
@@ -515,9 +523,9 @@ def view_entries(producer: dict[str, Any], postprocess: dict[str, Any], config: 
         out.append((
             volume,
             neuroglancer_state(raw, prediction, truth, transform, label, "overlay", window,
-                               unfiltered, pinned, colors, properties),
+                               unfiltered, pinned, colors, properties, **formats),
             neuroglancer_state(raw, prediction, truth, transform, label, "side_by_side", window,
-                               unfiltered, pinned, colors, properties),
+                               unfiltered, pinned, colors, properties, **formats),
             shown != artifact,
         ))
     return out

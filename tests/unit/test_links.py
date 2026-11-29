@@ -233,6 +233,34 @@ def test_a_task_that_scored_the_stores_labels_shows_them_as_the_truth():
 
 
 @pytest.mark.unit
+def test_a_zarr_v2_store_is_opened_as_zarr_v2():
+    """A crop read from CellMap's own tree is zarr v2: its raw image and its labels need the
+    `zarr2` source form, while the prediction, which a producer wrote, stays zarr v3. The record
+    says so only for such a volume."""
+    import json
+    import urllib.parse
+
+    from config import _volume_record
+    from tasks.base import Volume
+
+    store = Path("/groups/miaai/miaai/lmd-v0.0.1/data/s.zarr")
+    assert "format" not in _volume_record(Volume(name="vol", path=store))
+    volume = _volume_record(Volume(name="vol", path=store, label_key="labels/seg",
+                                   format="zarr2"))
+    assert volume["format"] == "zarr2"
+    artifacts = {"vol": "/nrs/scicompsoft/orhane/mia-train-scratch/x/test/vol.zarr"}
+    config = {"volumes": [volume], "task": {"name": "semantic_seg"}}
+    producer = {"artifacts": artifacts, "kind": "class_labels"}
+    (entry,) = view_entries(producer, {}, config, KEYS, "arm", exists=lambda p: True)
+    for url in entry[1:3]:
+        state = json.loads(urllib.parse.unquote(url[len(NEUROGLANCER):]))
+        sources = {layer["name"]: layer["source"] for layer in state["layers"]}
+        assert sources["raw"].endswith("s.zarr/raw/|zarr2:")
+        assert sources["truth"].endswith("s.zarr/labels/seg/|zarr2:")
+        assert sources["arm"].endswith("vol.zarr/|zarr3:")
+
+
+@pytest.mark.unit
 def test_a_pinned_frame_opens_on_that_frame(tmp_path):
     """One frame of a time series: both views declare the store's time axis and sit on the frame.
 

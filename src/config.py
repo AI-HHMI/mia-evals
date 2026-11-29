@@ -104,6 +104,8 @@ def _volume_record(v: Volume) -> dict[str, Any]:
         else [list(pair) for pair in v.bounding_box],
         # Only when pinned, so an ordinary volume's record reads exactly as it always has.
         **({"fixed_axes": dict(v.fixed_axes)} if v.fixed_axes else {}),
+        # Only when the store is not zarr v3, which a view of it has to know (`links.view_entries`).
+        **({"format": v.format} if v.format != "zarr3" else {}),
     }
 
 
