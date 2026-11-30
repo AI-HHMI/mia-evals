@@ -29,8 +29,10 @@ share specimen and field of view with fit frames, so on them this measures gener
 time; fish3 has no fit frame. In fish1 frame 5, label id 325 is the annotator's mask of a region she
 could not resolve (10.4% of the frame) and is left out of scoring. Label 0 is scored as
 background in every frame, so pq counts any cell predicted there as a false positive; it is 26%, 44%
-and 67% of the three test frames. All three labels were proofread from Cellpose predictions, which
-may favour models of that family.
+and 67% of the three test frames, and not all of it is known to be free of cells: about a fifth of
+Thayer frame 10 was left unannotated on purpose, and 440,398 voxels of fish3 frame 1 are ids the
+annotator did not confirm, set to 0 at her request. All three labels were proofread from Cellpose
+predictions, which may favour models of that family.
 """
 
 [data.test]
