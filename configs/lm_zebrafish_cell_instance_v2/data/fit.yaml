@@ -1,7 +1,7 @@
 # lm_zebrafish_cell_instance_v2 -- the FIT split (test.yaml explains the stores, the geometry, the pinned
 # frame and channel). The size filter is fitted here and applied once to the three test frames.
 #
-#   lm_zebrafish_t01, _t25        Thayer example crop-001, 24 hpf, frames 1 and 25
+#   lm_zebrafish_t01, _t25, _t40  Thayer example crop-001, 24 hpf, frames 1, 25 and 40
 #   lm_zebrafish_fish1_c001_t80   fish1, 72 hpf, ROI1, crop-001, frame 80
 #
 # Frames 1 and 25 are v1's fit volumes, entries unchanged. Frame 25's label is a proofread Cellpose
@@ -12,12 +12,9 @@
 # strip: [[1, 152], [5, 508], [5, 1466]]. A training config on frame 1 should use the same box, or the
 # cells in the strip are learned as background.
 #
-# fish1 frame 80 (Diana Ramirez, Paintera; 94 cells) is the same crop as the test frame fish1 frame 5,
-# 75 frames later. fish3 crop-010 has one annotated frame, which is a test frame, so it has no fit volume.
-#
-# Thayer frame 40 is annotated too and is left out: its label holds 1,348 ids, 1,038 of them below
-# 10,000 voxels, fragments at the edge of the labelled tissue that frames 1, 10 and 25 do not have (9 to
-# 18 such ids each). It can join a later version once a cleaned label is ingested (AI-HHMI/mia_annotation#24).
+# Frame 40's label is a proofread Cellpose segmentation (Diana Ramirez, Paintera; 284 cells). fish1
+# frame 80 (Diana Ramirez, Paintera; 94 cells) is the same crop as the test frame fish1 frame 5, 75
+# frames later. fish3 crop-010 has one annotated frame, which is a test frame, so it has no fit volume.
 
 resolutions: [[200.0, 108.0, 108.0]]   # z, y, x in nm (output_axes order)
 patch_size: [128, 128, 128]
@@ -41,6 +38,15 @@ volumes:
     label_key: labels/manual_gt-cell-t25_postproofread
     format: zarr3
     fixed_axes: {t: 25}
+    normalize_min: 715
+    normalize_max: 16923
+    bounding_box: [[0, 152], [0, 508], [0, 1466]]
+  - name: lm_zebrafish_t40
+    path: /groups/miaai/miaai/lmd-v0.0.1/data/lm-zebrafish-Betzig-mosaic-example_annotations_Thayer/crop-001_dsr_timeseries_48t_1c.zarr
+    image_key: raw
+    label_key: labels/manual_gt-cell-t40_postproofread
+    format: zarr3
+    fixed_axes: {t: 40}
     normalize_min: 715
     normalize_max: 16923
     bounding_box: [[0, 152], [0, 508], [0, 1466]]

@@ -1,4 +1,4 @@
-# lm_zebrafish_cell_instance_v2 from finished segmentations, through a SIZE FILTER fitted on the three fit frames.
+# lm_zebrafish_cell_instance_v2 from finished segmentations, through a SIZE FILTER fitted on the four fit frames.
 #
 # For labellings made without affinities whose size filter is fitted here rather than by the producer:
 # segments below a voxel count become background, the count is fitted on the fit frames ([data.fit])
@@ -6,9 +6,9 @@
 # labellings of whole frames on each store's own grid (152 x 508 x 1466, z, y, x for the Thayer store;
 # 3328 x 384 x 128, x, y, z for the other two), named after the volumes: lm_zebrafish_t10.zarr,
 # lm_zebrafish_fish1_c001_t05.zarr and lm_zebrafish_fish3_c010_t01.zarr in --test; lm_zebrafish_t01.zarr,
-# lm_zebrafish_t25.zarr and lm_zebrafish_fish1_c001_t80.zarr in --val. As for the identity route, attrs
-# name the producer (`run`, `step`), and `source_path` with `source_fixed_axes` lets the scorer refuse a
-# labelling of the wrong frame.
+# lm_zebrafish_t25.zarr, lm_zebrafish_t40.zarr and lm_zebrafish_fish1_c001_t80.zarr in --val. As for the
+# identity route, attrs name the producer (`run`, `step`), and `source_path` with `source_fixed_axes`
+# lets the scorer refuse a labelling of the wrong frame.
 #
 #   mia-evals score configs/lm_zebrafish_cell_instance_v2/identity_size_filter.toml \
 #       --test <labellings>/test --val <labellings>/fit
@@ -19,7 +19,7 @@ task_name = "lm_zebrafish_cell_instance_v2"
 config_path = "data/test.yaml"      # Thayer frame 10, fish1 frame 5, fish3 frame 1
 
 [data.fit]
-config_path = "data/fit.yaml"       # Thayer frames 1 and 25, fish1 frame 80
+config_path = "data/fit.yaml"       # Thayer frames 1, 25 and 40, fish1 frame 80
 
 [task]
 name = "instance_seg"
