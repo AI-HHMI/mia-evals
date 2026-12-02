@@ -261,6 +261,56 @@ def test_a_zarr_v2_store_is_opened_as_zarr_v2():
 
 
 @pytest.mark.unit
+def test_each_volume_shows_the_image_its_own_artifact_names(tmp_path):
+    """A record keeps one artifact's attributes, but a task's volumes need not name their image
+    alike: a crop read from CellMap's own tree has it at `recon-1/em/fibsem-uint8`, an lmd store
+    at `raw`. Each view takes the `source_image_key` of its volume's own artifact; the record's
+    value stands in for an artifact that names none, and `raw` when the record names none."""
+    import json
+    import urllib.parse
+
+    import zarr
+
+    def artifact(name: str, image_key: str | None) -> str:
+        path = _ome_artifact(tmp_path / f"{name}.zarr")
+        if image_key:
+            zarr.open_group(str(path), mode="r+").attrs["source_image_key"] = image_key
+        return str(path)
+
+    data = "/groups/miaai/miaai/lmd-v0.0.1/data"
+    config = {"volumes": [{"name": "lmd", "path": f"{data}/a.zarr"},
+                          {"name": "tree", "path": f"{data}/b.zarr", "format": "zarr2"},
+                          {"name": "silent", "path": f"{data}/c.zarr"}]}
+    artifacts = {"lmd": artifact("lmd", "raw"),
+                 "tree": artifact("tree", "recon-1/em/fibsem-uint8"),
+                 "silent": artifact("silent", None)}
+    keys = {**KEYS, str(tmp_path.resolve()): "TMPKEY"}
+
+    def raw_sources(record_key: str | None) -> dict[str, str]:
+        producer = {"artifacts": artifacts, "kind": "instances",
+                    "artifact_attrs": {"source_image_key": record_key} if record_key else {}}
+        found = {}
+        for volume, overlay, side, _ in view_entries(producer, {}, config, keys, "arm"):
+            (found[volume],) = {
+                layer["source"]
+                for url in (overlay, side)
+                for layer in json.loads(urllib.parse.unquote(url[len(NEUROGLANCER):]))["layers"]
+                if layer["name"] == "raw"
+            }
+        return found
+
+    sources = raw_sources("raw")                 # the record's artifact is an lmd crop's
+    assert sources["lmd"].endswith("a.zarr/raw/|zarr3:")
+    assert sources["tree"].endswith("b.zarr/recon-1/em/fibsem-uint8/|zarr2:")
+    assert sources["silent"].endswith("c.zarr/raw/|zarr3:")
+    sources = raw_sources("em/s0")               # the record's artifact names another image
+    assert sources["lmd"].endswith("a.zarr/raw/|zarr3:")
+    assert sources["tree"].endswith("b.zarr/recon-1/em/fibsem-uint8/|zarr2:")
+    assert sources["silent"].endswith("c.zarr/em/s0/|zarr3:")
+    assert raw_sources(None)["silent"].endswith("c.zarr/raw/|zarr3:")
+
+
+@pytest.mark.unit
 def test_a_pinned_frame_opens_on_that_frame(tmp_path):
     """One frame of a time series: both views declare the store's time axis and sit on the frame.
 

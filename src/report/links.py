@@ -325,6 +325,20 @@ def ome_transform(artifact: Path) -> tuple[list[str], list[float], list[float], 
     return axes, scale, shift or [0.0] * len(axes), shape
 
 
+def source_image_key(artifact: Path) -> str | None:
+    """The image array an artifact says it was predicted from (`source_image_key`), or None.
+
+    Asked of each volume's own artifact, because a record keeps the attributes of only one, and a
+    task's volumes need not name their image alike: a crop read from CellMap's own tree has it at
+    `recon-1/em/fibsem-uint8` where an lmd store has `raw`.
+    """
+    meta = artifact / "zarr.json"
+    if not meta.is_file():
+        return None
+    key = (json.loads(meta.read_text()).get("attributes") or {}).get("source_image_key")
+    return str(key) if key else None
+
+
 #: OME-NGFF units as (factor, SI unit), the form neuroglancer converts a store's units to; a
 #: dimension the view declares must match the one neuroglancer derives from the source.
 SI_UNITS = {
@@ -475,9 +489,11 @@ def view_entries(producer: dict[str, Any], postprocess: dict[str, Any], config: 
     left beside its artifact is not what such a task scored, and may carry no geometry to place
     it by. Any other task shows the `<volume>.gt.zarr` beside the producer's artifact, the
     resampled truth an `instances_resampled` task scores against. A semantic row's layers also
-    take its class colours, and `properties`, the URL of its task's class names."""
+    take its class colours, and `properties`, the URL of its task's class names. The raw image
+    shown under a volume is the array its own artifact names (`source_image_key`); the record's
+    value, one artifact's, stands in for an artifact that names none or cannot be read."""
     volumes = {v["name"]: v for v in (config.get("volumes") or []) if isinstance(v, dict)}
-    image_key = (producer.get("artifact_attrs") or {}).get("source_image_key") or "raw"
+    record_key = (producer.get("artifact_attrs") or {}).get("source_image_key") or "raw"
     scored_paths = postprocess.get("scored_artifacts") or {}
     truth_kind = ((config.get("task") or {}).get("kwargs") or {}).get("truth_kind")
     semantic = (config.get("task") or {}).get("name") == "semantic_seg"
@@ -492,6 +508,7 @@ def view_entries(producer: dict[str, Any], postprocess: dict[str, Any], config: 
             continue
         scored = scored_paths.get(volume)
         shown = scored if scored and exists(scored) else artifact
+        image_key = source_image_key(Path(artifact)) or record_key
         raw = share_url(Path(store) / image_key, keys)
         prediction = share_url(shown, keys)
         if raw is None or prediction is None:
