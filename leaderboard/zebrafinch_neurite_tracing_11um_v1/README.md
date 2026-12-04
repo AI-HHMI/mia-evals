@@ -10,7 +10,7 @@ The artifact/checkpoint/view links below point to locations on the Janelia clust
 
 **Test crops:** zebrafinch_11um_test 540x1200x1200
 
-| # | model | pretraining | step | links | skeleton_erl.nerl (higher is better) | postprocess | skeleton_erl.erl_um | skeleton_erl.voi_sum | skeleton_erl.voi_split | skeleton_erl.voi_merge | skeleton_erl.n_non0_mergers | skeleton_erl.n_splits |
+| # | model | pretraining | step | links | skeleton_erl.nerl ↑ | postprocess | skeleton_erl.erl_um | skeleton_erl.voi_sum | skeleton_erl.voi_split | skeleton_erl.voi_merge | skeleton_erl.n_non0_mergers | skeleton_erl.n_splits |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 1 | 2f_affinity_unetr_simmim_lvd | lmd_ssl_v2 / 1a_simmim_lvd_b32, step 100k | 100k | [artifacts](https://fileglancer.int.janelia.org/browse/nrs_scicompsoft/orhane/mia-train-experiments/lmd_ssl_v2/eval/2f_affinity_unetr_simmim_lvd/step100000/zebrafinch_11um/8nm/test) · [checkpoint](https://fileglancer.int.janelia.org/browse/nrs_scicompsoft/orhane/mia-train-experiments/lmd_ssl_v2/runs/lmd2__2f_affinity_unetr_simmim_lvd_20261020_200659/checkpoints/step_100000) | **0.7860** | Identity | 14.0808 | 0.2533 | 0.1510 | 0.1023 | 21.0000 | 62.0000 |
 |  |  |  | 100k | [artifacts](https://fileglancer.int.janelia.org/browse/nrs_scicompsoft/orhane/mia-train-experiments/lmd_ssl_v2/eval/2f_affinity_unetr_simmim_lvd/step100000/zebrafinch_11um/native/test) · [checkpoint](https://fileglancer.int.janelia.org/browse/nrs_scicompsoft/orhane/mia-train-experiments/lmd_ssl_v2/runs/lmd2__2f_affinity_unetr_simmim_lvd_20261020_200659/checkpoints/step_100000) | 0.6030 | mws_blockwise(repulsive_stride=1, block=[1024, 2048, 2048]) | 10.8016 | 0.8117 | 0.7385 | 0.0732 | 19.0000 | 176.0000 |

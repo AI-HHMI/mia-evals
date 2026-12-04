@@ -10,7 +10,7 @@ The artifact/checkpoint/view links below point to locations on the Janelia clust
 
 **Test crops:** nisb_base_seed101 3000x3000x1350
 
-| # | model | pretraining | step | links | skeleton_erl.nerl (higher is better) | postprocess | skeleton_erl.erl_um | skeleton_erl.voi_sum | skeleton_erl.voi_split | skeleton_erl.voi_merge | skeleton_erl.n_non0_mergers | skeleton_erl.n_splits |
+| # | model | pretraining | step | links | skeleton_erl.nerl ↑ | postprocess | skeleton_erl.erl_um | skeleton_erl.voi_sum | skeleton_erl.voi_split | skeleton_erl.voi_merge | skeleton_erl.n_non0_mergers | skeleton_erl.n_splits |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 1 | w512_5cube | dinov3_vitl16_pretrain_lvd1689m | 100k | artifacts (missing) · [checkpoint](https://fileglancer.int.janelia.org/browse/nrs_scicompsoft/orhane/mia-train-experiments/large_inputs_nisb/runs/large_inputs_nisb__w512_5cube_20261003_141342/checkpoints/step_100000) | 0.4692 | cc_threshold(logit=+6, thr=0.7685) | 120.3784 | 2.4630 | 1.4859 | 0.9770 | 121.0000 | 3770.0000 |
 |  |  |  | 200k | artifacts (missing) · [checkpoint](https://fileglancer.int.janelia.org/browse/nrs_scicompsoft/orhane/mia-train-experiments/large_inputs_nisb/runs/large_inputs_nisb__w512_5cube_20261003_141342/checkpoints/step_200000) | 0.5296 | cc_threshold(logit=+6, thr=0.7685) | 135.8933 | 2.1970 | 1.3886 | 0.8084 | 74.0000 | 3324.0000 |

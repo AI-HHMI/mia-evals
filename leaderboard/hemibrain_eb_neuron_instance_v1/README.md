@@ -10,7 +10,7 @@ The artifact/checkpoint/view links below point to locations on the Janelia clust
 
 **Test crops:** hemibrain_eb_test 896x896x896 (sub-region)
 
-| # | model | pretraining | step | links | voxel_instance.pq (higher is better) | postprocess | voxel_instance.voi_merge | voxel_instance.voi_split | voxel_instance.sq | voxel_instance.rq | voxel_instance.adapted_rand_error |
+| # | model | pretraining | step | links | voxel_instance.pq ↑ | postprocess | voxel_instance.voi_merge | voxel_instance.voi_split | voxel_instance.sq | voxel_instance.rq | voxel_instance.adapted_rand_error |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | 1 | 4b_dinov3sat_axial_subpixel_p8 | dinov3_vitl16_pretrain_sat493m | 450k | [artifacts](https://fileglancer.int.janelia.org/browse/nrs_scicompsoft/orhane/mia-train-experiments/gary_comparison/eval/4b_dinov3sat_axial_subpixel_p8/step450000/test) · [checkpoint](https://fileglancer.int.janelia.org/browse/nrs_scicompsoft/orhane/mia-train-experiments/gary_comparison/runs/gary__4b_dinov3sat_axial_subpixel_p8_20260923_173431/checkpoints/step_450000) | 0.1711 | mws(repulsive_stride=1, min_size=20000) | 0.3870 | 0.9332 | 0.8560 | 0.1999 | 0.2174 |
 | 2 | 5a_dinov3_axial_unetr | dinov3_vitl16_pretrain_lvd1689m | 500k | [artifacts](https://fileglancer.int.janelia.org/browse/nrs_scicompsoft/orhane/mia-train-experiments/gary_comparison/eval/5a_dinov3_axial_unetr/step500000/test) · [checkpoint](https://fileglancer.int.janelia.org/browse/nrs_scicompsoft/orhane/mia-train-experiments/gary_comparison/runs/gary__5a_dinov3_axial_unetr_20260924_001902/checkpoints/step_500000) | 0.1682 | mws(repulsive_stride=1, min_size=20000) | 0.3981 | 0.9115 | 0.8498 | 0.1980 | 0.2061 |

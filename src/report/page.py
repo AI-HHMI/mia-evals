@@ -23,6 +23,7 @@ from .common import views_link
 from .links import Link, default_shares
 from .record import load_task, task_names, task_version
 from .table import (
+    ARROWS,
     LINKS_NOTE,
     MIXED_REGIONS,
     NO_RECORDS,
@@ -48,9 +49,9 @@ PAGE = """<!doctype html>
   --best: #0a7d4f; --best-soft: #e3f4ec; --shadow: 0 1px 2px rgba(16,24,40,.06), 0 1px 3px
    rgba(16,24,40,.08); --pop: 0 12px 32px rgba(16,24,40,.18); }
  @media (prefers-color-scheme: dark) { :root { --bg: #0e1116; --card: #161b22; --ink: #e6e9ee;
-  --muted: #9aa4b2; --line: #262d38; --head: #1b212b; --sub: #12161c; --hover: #1a2230; --accent: #7aa2ff;
-  --accent-soft: #1b2842; --best: #4cc38a; --best-soft: #143324; --shadow: none;
-  --pop: 0 12px 32px rgba(0,0,0,.6); } }
+  --muted: #9aa4b2; --line: #262d38; --head: #1b212b; --sub: #12161c; --hover: #1a2230;
+  --accent: #7aa2ff; --accent-soft: #1b2842; --best: #4cc38a; --best-soft: #143324;
+  --shadow: none; --pop: 0 12px 32px rgba(0,0,0,.6); } }
  * { box-sizing: border-box; }
  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.5 -apple-system,
   BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
@@ -227,8 +228,6 @@ for (const fold of document.querySelectorAll("button.fold")) fold.onclick = () =
 </body></html>
 """
 
-ARROWS = {True: "↑", False: "↓", None: ""}
-
 #: A table's region list is one volume per row up to this many volumes, and set in columns above
 #: it: the CellMap task scores 43 crops.
 REGION_ROWS = 10
@@ -272,11 +271,17 @@ def _bold(text: str) -> str:
 
 
 def _header(column: Column) -> str:
-    """The README's header text; a metric column's `<metric>.` prefix sits on its own line."""
+    """The README's header text; a metric column's `<metric>.` prefix sits on its own line, and
+    the ranking column's arrow is set as the glossary's are."""
     numeric = ' class="n"' if column.kind in ("rank", "step", "metric") else ""
     prefix, dot, rest = column.header.partition(".")
     if column.kind == "metric" and dot:
-        return f'<th{numeric}><span class="pre">{escape(prefix + dot)}</span>{escape(rest)}</th>'
+        key, space, arrow = rest.rpartition(" ")
+        if space and arrow in (ARROWS[True], ARROWS[False]):
+            rest = f'{escape(key)} <span class="arrow">{arrow}</span>'
+        else:
+            rest = escape(rest)
+        return f'<th{numeric}><span class="pre">{escape(prefix + dot)}</span>{rest}</th>'
     return f"<th{numeric}>{escape(column.header)}</th>"
 
 

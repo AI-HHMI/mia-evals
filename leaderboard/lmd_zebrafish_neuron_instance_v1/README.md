@@ -10,7 +10,7 @@ The artifact/checkpoint/view links below point to locations on the Janelia clust
 
 **Test crops:** zebrafish_fish2_doublecube1 1920x1920x1920 (sub-region)
 
-| # | model | pretraining | step | links | voxel_instance.pq (higher is better) | postprocess | voxel_instance.voi_merge | voxel_instance.voi_split | voxel_instance.sq | voxel_instance.rq | voxel_instance.adapted_rand_error |
+| # | model | pretraining | step | links | voxel_instance.pq ↑ | postprocess | voxel_instance.voi_merge | voxel_instance.voi_split | voxel_instance.sq | voxel_instance.rq | voxel_instance.adapted_rand_error |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | 1 | 1c_dinov3_simmim_ft_subpixel | lmd_ssl_v1 / 1b_dinov3_simmim_ft_interpolate, step 50k | 50k | [artifacts](https://fileglancer.int.janelia.org/browse/nrs_scicompsoft/orhane/mia-train-experiments/lmd_ssl_v1/eval/zebrafish_artifacts/arm1/test) · [checkpoint](https://fileglancer.int.janelia.org/browse/nrs_scicompsoft/orhane/mia-train-experiments/lmd_ssl_v1/runs/lmd1__1c_dinov3_simmim_ft_subpixel_20260827_231846/checkpoints/step_50000) | 0.0876 | identity(min_size=50000) | 3.6554 | 2.0653 | 0.7173 | 0.1221 | 0.9370 |
 | 2 | 2c_dinov3_lvd_ft_subpixel | lmd_ssl_v1 / 2b_dinov3_lvd_ft_interpolate, step 50k | 50k | [artifacts](https://fileglancer.int.janelia.org/browse/nrs_scicompsoft/orhane/mia-train-experiments/lmd_ssl_v1/eval/zebrafish_artifacts/arm2/test) · [checkpoint](https://fileglancer.int.janelia.org/browse/nrs_scicompsoft/orhane/mia-train-experiments/lmd_ssl_v1/runs/lmd1__2c_dinov3_lvd_ft_subpixel_20260824_183919/checkpoints/step_50000) | 0.0862 | identity(min_size=50000) | 3.1383 | 2.0274 | 0.6978 | 0.1236 | 0.9317 |

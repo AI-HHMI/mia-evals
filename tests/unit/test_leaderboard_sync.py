@@ -274,7 +274,7 @@ def test_links_truth_regions_and_missing_values_read_the_same_in_both():
     assert content["mixed"] and content["views"] == "https://example.org/t.html"
     first, second = content["groups"]
     assert first["headers"] == ["#", "model", "pretraining", "step", "links",
-                                "voxel_instance.pq (higher is better)", "postprocess", "truth",
+                                "voxel_instance.pq ↑", "postprocess", "truth",
                                 "voxel_instance.voi_merge", "voxel_instance.voi_split"]
     assert [block["run"] for block in first["blocks"]] == [["1", "b", "—"], ["2", "a", "—"]]
     b, a = (block["rows"][0] for block in first["blocks"])      # step, links, pq, ...
@@ -286,8 +286,7 @@ def test_links_truth_regions_and_missing_values_read_the_same_in_both():
     # The page's highlight follows each metric's own direction: pq up, voi_split down.
     group = table.groups[0]
     at = {column.header: j for j, column in enumerate(group.columns)}
-    assert [r.cells[at["voxel_instance.pq (higher is better)"]].best for r in group.rows] == \
-        [True, False]
+    assert [r.cells[at["voxel_instance.pq ↑"]].best for r in group.rows] == [True, False]
     assert [r.cells[at["voxel_instance.voi_split"]].best for r in group.rows] == [False, True]
 
 
@@ -350,6 +349,29 @@ def test_a_run_scored_through_two_routes_keeps_both_under_it():
         ("1k", "cc"), ("1k", "mws"), ("2k", "cc"), ("2k", "mws")]
     assert first["best"] == 1 and first["run"] == ["1", "r", "—"]
     assert second["run"] == ["2", "other", "—"] and _steps(second) == ["—"]
+
+
+@pytest.mark.unit
+def test_the_ranking_column_says_which_way_is_better_with_an_arrow():
+    """`↑` after the ranking metric's name when higher is better, `↓` when lower is, in the README
+    and on the page alike; with `↓` the lowest value ranks first and is the marked entry."""
+    def ranked(higher: bool) -> dict[str, Any]:
+        rows = [_entry("a", 1000, 0.5), _entry("a", 2000, 0.2), _entry("b", 1000, 0.3)]
+        for row in rows:
+            row.ranking["higher_is_better"] = higher
+        table = build("t", rows, None, None)
+        content = read_markdown(leaderboard.markdown(table))
+        assert content == read_page(page.section(table))["t"]
+        return content["groups"][0]
+
+    up, down = ranked(True), ranked(False)
+    assert up["headers"][5] == "voxel_instance.pq ↑" and down["headers"][5] == "voxel_instance.pq ↓"
+    assert [(b["run"][1], b["best"]) for b in up["blocks"]] == [("a", 0), ("b", None)]
+    assert [(b["run"][1], b["best"]) for b in down["blocks"]] == [("a", 1), ("b", None)]
+    table = build("t", [_entry("a", 1000, 0.5)], None, None)
+    html = page.section(table)
+    assert '<span class="pre">voxel_instance.</span>pq <span class="arrow">↑</span></th>' in html
+    assert "is better" not in html + leaderboard.markdown(table)
 
 
 LINEAGE = [
