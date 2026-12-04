@@ -41,6 +41,7 @@ VIEWS_TEXT = "neuroglancer views for every row below"
 MIXED_REGIONS = ("Scored over different regions, so the groups below are **not** comparable with "
                  "one another. Several of these metrics change with extent.")
 REGION_LABEL = "Test crops:"
+FIT_LABEL = "Fit crops:"
 NO_RECORDS = "No records yet."
 RUNS_LABEL = "Runs:"
 
@@ -99,11 +100,13 @@ class Block:
 
 @dataclass(frozen=True)
 class Group:
-    """The runs scored over one region, in ranking order, under their columns."""
+    """The runs scored over one region, in ranking order, under their columns. `fit` names the
+    volumes of the task's fit split, as the records hold it; the page lists them."""
 
     region: str
     columns: tuple[Column, ...]
     blocks: tuple[Block, ...]
+    fit: tuple[str, ...] = ()
 
     @property
     def rows(self) -> tuple[Row, ...]:
@@ -228,7 +231,11 @@ def _group(region: str, group: list[Submission], show_truth: bool,
                Cell(pretraining(top), parts=pretraining_parts(top)))
         blocks.append(Block(tuple(entry(s, run) for s in entries),
                             next(i for i, s in enumerate(entries) if s is top), details(top)))
-    return Group(region, columns, tuple(blocks))
+    # The fit split as the best-ranked entry that records one states it; a record scored through
+    # a config without `[data.fit]`, or before the split was recorded, holds none.
+    fit = next((tuple(str(volume.get("name")) for volume in volumes)
+                for s in group if (volumes := s.config.get("fit_volumes"))), ())
+    return Group(region, columns, tuple(blocks), fit)
 
 
 def _training_order(submission: Submission) -> tuple[bool, float, str, str]:

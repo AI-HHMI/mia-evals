@@ -3,8 +3,9 @@
 Each task's section shows exactly what the task's README.md shows -- both are `table.build`'s
 content, written once as markdown (`leaderboard.markdown`) and once here -- with presentation on
 top: sortable columns, each column's best value highlighted in the metric's own direction, a
-region list that folds away, and a glossary of the metric keys. A run is one line, its best entry;
-its name unfolds the run's entries in step order and its stages.
+glossary of the metric keys, and under it the test crops and the fit crops, each a list folded
+away until its label is clicked. A run is one line, its best entry; its name unfolds the run's
+entries in step order and its stages.
 
 One task is shown at a time, the one the URL's `#task` names. Without one the page shows the list of
 benchmarks (`index`), and above a task that same list is the menu its header's one button opens,
@@ -23,6 +24,7 @@ from .common import views_link
 from .links import Link, default_shares
 from .record import load_task, task_names, task_version
 from .table import (
+    FIT_LABEL,
     LINKS_NOTE,
     MIXED_REGIONS,
     NO_RECORDS,
@@ -112,11 +114,14 @@ PAGE = """<!doctype html>
  .views { margin: 0 0 20px; }
  .mixed { margin: 0 0 20px; padding: 10px 14px; border-left: 3px solid var(--line);
   color: var(--muted); }
- .region { margin: 28px 0 10px; color: var(--muted); font-size: 13px; }
- .region summary { width: fit-content; cursor: pointer; user-select: none; }
- .region summary:hover { color: var(--ink); }
- .region ul { margin: 4px 0 0; padding-left: 20px; color: var(--ink); }
- .region ul.cols { columns: 300px; column-gap: 32px; } .region ul.cols li { break-inside: avoid; }
+ /* under a table and its glossary: the test crops and the fit crops, each list folded away */
+ .crops { padding: 14px 20px; color: var(--muted); font-size: 13px; }
+ .crops details + details { margin-top: 8px; }
+ .crops summary { width: fit-content; cursor: pointer; user-select: none; }
+ .crops summary:hover { color: var(--ink); }
+ .crops ul { margin: 4px 0 6px; padding-left: 20px; color: var(--ink); }
+ .crops ul.cols { columns: 300px; column-gap: 32px; } .crops ul.cols li { break-inside: avoid; }
+ .set + .set { margin-top: 36px; }
  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px;
   box-shadow: var(--shadow); }
  .scroll { overflow: auto; max-height: 75vh; border-radius: 12px; }
@@ -237,7 +242,7 @@ ARROWS = {True: "↑", False: "↓", None: ""}
 #: color; a checkpoint's file and a declared text read as the config does.
 ROLES = {"experiment": "exp", "config": "cfg", "step": "stp", "none": "non", "": "sep"}
 
-#: A table's region list is one volume per row up to this many volumes, and set in columns above
+#: A list of crops is one volume per row up to this many volumes, and set in columns above
 #: it: the CellMap task scores 43 crops.
 REGION_ROWS = 10
 
@@ -369,17 +374,26 @@ def _legend(columns: tuple[Column, ...]) -> str:
     return f'<div class="legend-gap"></div><dl class="legend card">{"".join(items)}</dl>'
 
 
-def _group(group: Group) -> str:
-    volumes = group.region.split("; ")
+def _crops(kind: str, label: str, volumes: Sequence[str]) -> str:
+    """A list of crops under its label, folded away until the label is clicked."""
     items = "".join(f"<li>{escape(volume)}</li>" for volume in volumes)
     columns = ' class="cols"' if len(volumes) > REGION_ROWS else ""
+    return (f'<details class="{kind}"><summary>{escape(label)}</summary>'
+            f"<ul{columns}>{items}</ul></details>")
+
+
+def _group(group: Group) -> str:
+    """A group's table, the glossary of its metric keys, then a box of its own for the crops: what
+    the rows were scored on and, where the records say, what a model may be fitted on."""
     header = "".join(_header(column) for column in group.columns)
     blocks = "".join(_block(group.columns, block) for block in group.blocks)
-    # <details open>: the list can be folded away under its label, and starts unfolded.
-    return (f'<details class="region" open><summary>{escape(REGION_LABEL)}</summary>'
-            f"<ul{columns}>{items}</ul></details>"
+    crops = _crops("region", REGION_LABEL, group.region.split("; "))
+    if group.fit:
+        crops += _crops("fit", FIT_LABEL, group.fit)
+    return ('<div class="set">'
             f'<div class="card"><div class="scroll"><table><thead><tr>{header}</tr></thead>'
-            f"{blocks}</table></div></div>" + _legend(group.columns))
+            f"{blocks}</table></div></div>" + _legend(group.columns)
+            + f'<div class="legend-gap"></div><div class="crops card">{crops}</div></div>')
 
 
 def section(table: TaskTable, versions: Sequence[TaskTable] = ()) -> str:

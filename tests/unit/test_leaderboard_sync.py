@@ -3,8 +3,8 @@
 Both renderings are read back -- the markdown by its lines, the page by an HTML parser -- into the
 same plain content (preamble, regions, headers, runs, cell text, link entries, stages) and
 compared, so a renderer that shows something the other does not fails here, whoever adds it.
-Highlighting, sorting, folding, the list of benchmarks (test_page_index.py) and the glossary are
-the page's presentation and are not compared.
+Highlighting, sorting, folding, the list of benchmarks (test_page_index.py), the glossary and the
+list of fit crops are the page's own and are not compared.
 
 A run reads the same in both as `{"run", "rows", "best", "details"}`: the cells that describe it,
 its entries without those cells, which entry is marked as its best, and the lines of its panel.
@@ -25,6 +25,7 @@ from report import leaderboard, page
 from report.common import views_link
 from report.record import Submission, load_task, task_names
 from report.table import (
+    FIT_LABEL,
     LINKS_NOTE,
     MIXED_REGIONS,
     NO_RECORDS,
@@ -119,6 +120,7 @@ class PageReader(HTMLParser):
         self.text: list[str] | None = None        # the element being read, and what it is
         self.reading = ""
         self.closes = ""
+        self.listing = ""                         # inside the list of test ("region") or fit crops
         self.row: list[Any] | None = None         # the table row being read, and what it is
         self.row_kind = ""
         self.own: list[Any] = []                  # the run's own line, entry cells only
@@ -140,15 +142,17 @@ class PageReader(HTMLParser):
             self.text, self.reading, self.closes = [], name, "p"
         elif tag == "a" and self.reading == "views":
             self.section["views"] = a["href"]
-        elif tag == "details" and name == "region":
+        elif tag == "table":
             self.section["groups"].append({"region": [], "headers": [], "blocks": []})
+        elif tag == "details" and name in ("region", "fit"):
+            self.listing = name
         elif tag == "tbody":
             assert name == "block"
             self.section["groups"][-1]["blocks"].append(
                 {"run": [], "rows": [], "best": None, "details": []})
         elif tag == "li":
             self.text, self.closes = [], "li"
-            self.reading = "detail" if self.row_kind == "more" else "region"
+            self.reading = "detail" if self.row_kind == "more" else self.listing
         elif tag == "th":
             self.text, self.reading, self.closes = [], "header", "th"
         elif tag == "tr" and name in ("sum", "entry", "more"):
@@ -214,6 +218,8 @@ class PageReader(HTMLParser):
                 self.section["groups"][-1]["blocks"][-1]["details"].append(text)
             elif reading == "header":
                 self.section["groups"][-1]["headers"].append(text)
+        elif tag == "details":
+            self.listing = ""
         elif tag == "section":
             for group in self.section["groups"]:
                 group["region"] = "; ".join(group["region"])
@@ -470,13 +476,45 @@ def test_a_long_region_list_is_set_in_columns_and_still_reads_the_same():
 
 
 @pytest.mark.unit
-def test_every_region_list_can_be_folded_away_and_starts_unfolded():
-    """Each table's list is a `<details>` under its label, open until the reader closes it."""
+def test_the_crops_sit_in_a_box_of_their_own_under_the_glossary_folded_away():
+    """Each table is followed by its glossary, then by a box holding its test crops: a `<details>`
+    that stays closed until its label is clicked."""
     table = build("t", [_row("a", 0.5), _row("c", 0.6, shape=8)], None, None)   # two regions
     html = page.section(table)
-    assert len(table.groups) == 2
-    assert html.count(f'<details class="region" open><summary>{REGION_LABEL}</summary><ul>') == 2
-    assert html.count("</ul></details>") == 2
+    sets = html.split('<div class="set">')[1:]
+    assert len(table.groups) == len(sets) == 2
+    for part in sets:
+        order = [part.index(mark) for mark in (
+            "<table>", '<dl class="legend card">', '<div class="crops card">',
+            f'<details class="region"><summary>{REGION_LABEL}</summary><ul>')]
+        assert order == sorted(order)
+        # Closed: the tag carries no `open`. One list only: no record holds a fit split.
+        assert part.count("<details") == part.count('<details class="region">') == 1
+
+
+@pytest.mark.unit
+def test_the_fit_crops_are_listed_under_the_test_crops_where_a_record_holds_them():
+    """The fit split is the one the best-ranked record that states any holds: a record scored
+    through a config without `[data.fit]` holds none. Its list is folded away like the test
+    crops', set in columns when long, and is the page's alone."""
+    def fitted(run: str, value: float, names: list[str] | None) -> Submission:
+        row = _entry(run, 1000, value)
+        row.config["fit_volumes"] = names and [{"name": name, "path": "/x"} for name in names]
+        return row
+
+    table = build("t", [fitted("a", 0.9, None), fitted("b", 0.5, ["f1", "f2"])], None, None)
+    assert table.groups[0].fit == ("f1", "f2")
+    html, readme = page.section(table), leaderboard.markdown(table)
+    assert (f'</ul></details><details class="fit"><summary>{FIT_LABEL}</summary>'
+            "<ul><li>f1</li><li>f2</li></ul></details></div>") in html
+    assert html.count("<details") == 2 and html.count('<details class="region">') == 1
+    assert FIT_LABEL not in readme and read_markdown(readme) == read_page(html)["t"]
+
+    many = [f"f{i:02d}" for i in range(page.REGION_ROWS + 1)]
+    assert f'<details class="fit"><summary>{FIT_LABEL}</summary><ul class="cols">' in \
+        page.section(build("t", [fitted("a", 0.9, many)], None, None))
+    assert '<details class="fit">' not in \
+        page.section(build("t", [fitted("a", 0.9, None)], None, None))
 
 
 @pytest.mark.unit
