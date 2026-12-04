@@ -70,6 +70,9 @@ def test_the_chain_runs_from_the_scored_run_back_to_a_published_checkpoint(tmp_p
     record = _record(_derive(scored))
     assert lineage.model_label(record) == "1a_base_250k"
     assert lineage.pretraining(record) == "lmd_ssl_v3 / 1a_base, step 250k"
+    assert lineage.pretraining_parts(record) == (
+        ("experiment", "lmd_ssl_v3"), ("", " / "), ("config", "1a_base"), ("", ", "),
+        ("step", "step 250k"))
     assert lineage.details(record) == (
         "lmd_ssl_v3_cellmap / lmd3cm__1a_base_250k_20261201_100754: semantic_seg, unetr decoder"
         " · dinov3_vit3d, patch 8, window 256 · 25k steps · seed 0",
@@ -87,13 +90,15 @@ def test_a_run_without_initialization_ends_the_chain_at_scratch(tmp_path):
     assert [stage["kind"] for stage in stages] == ["run", "scratch"]
     record = _record(stages)
     assert lineage.pretraining(record) == "none"
+    assert lineage.pretraining_parts(record) == (("none", "none"),)
     assert lineage.details(record)[-1] == "from scratch"
 
     # Started from a published checkpoint directly: the cell names the file without its hash.
     direct = _run(tmp_path, "gary_comparison", "gary__1a_dinov3_20260916_215544",
                   init="/models/dinov3_vitl16_pretrain_sat493m-eadcf0ff.pth",
                   algorithm="affinity_seg")
-    assert lineage.pretraining(_record(_derive(direct))) == "dinov3_vitl16_pretrain_sat493m"
+    assert lineage.pretraining_parts(_record(_derive(direct))) == (
+        ("checkpoint", "dinov3_vitl16_pretrain_sat493m"),)
 
 
 @pytest.mark.unit
@@ -142,14 +147,18 @@ def test_a_producer_without_a_run_directory_declares_its_own_start():
     bare = _record()
     assert lineage.model_label(bare) == "the_run_20260101_000000"
     assert lineage.pretraining(bare) == "—" and lineage.details(bare) == ()
+    assert lineage.pretraining_parts(bare) == (("none", "—"),)
 
     declared = _record(pretraining="Cellpose-SAM (cpsam)", description=" fine-tuned on\n t1 ")
-    assert lineage.pretraining(declared) == "Cellpose-SAM (cpsam)"
+    assert lineage.pretraining_parts(declared) == (("declared", "Cellpose-SAM (cpsam)"),)
     assert lineage.details(declared) == ("fine-tuned on t1",)
     assert lineage.pretraining(_record(pretraining="none")) == "none"
 
     both = _record([{"kind": "run", "config": "a"}, {"kind": "scratch"}], pretraining="stated")
     assert lineage.pretraining(both) == "stated" and lineage.model_label(both) == "a"
+    # A run outside `<experiment>/runs/` has no experiment to name: config and step alone.
+    plain = _record([{"kind": "run", "config": "a"}, {"kind": "run", "config": "b", "step": 5000}])
+    assert lineage.pretraining_parts(plain) == (("config", "b"), ("", ", "), ("step", "step 5k"))
 
 
 @pytest.mark.unit

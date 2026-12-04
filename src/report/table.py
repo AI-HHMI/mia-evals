@@ -23,7 +23,14 @@ from pathlib import Path
 from typing import Any
 
 from .common import cell, key_info, region_key, report_keys, truth_kind
-from .lineage import details, model_label, pretraining, run_key, short_count
+from .lineage import (
+    details,
+    model_label,
+    pretraining,
+    pretraining_parts,
+    run_key,
+    short_count,
+)
 from .links import Link, artifact_directory, checkpoint_directory, known_missing, link_entries
 from .record import Submission
 
@@ -67,12 +74,14 @@ class Column:
 class Cell:
     """One cell's text. A rank, step or metric cell also carries the number it sorts on, a metric
     cell whether it is its column's best; a links cell carries its entries, its text being their
-    labels."""
+    labels; a pretraining cell carries its text in `(role, text)` pieces as well
+    (`lineage.pretraining_parts`)."""
 
     text: str
     value: float | None = None
     best: bool = False
     links: tuple[Link, ...] = ()
+    parts: tuple[tuple[str, str], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -168,10 +177,11 @@ def _group(region: str, group: list[Submission], show_truth: bool,
         metric_columns.append(Column("metric", f"{name}.{inner}", name, inner,
                                      info.higher_is_better if info else None,
                                      info.description if info else ""))
+    # How a row was scored (post-processor, truth route) comes before the numbers it produced.
     columns = (Column("rank", "#"), Column("model", "model"),
                Column("pretraining", "pretraining"), Column("step", "step"),
-               Column("links", "links"), metric_columns[0], Column("postprocess", "postprocess"),
-               *([Column("truth", "truth")] if show_truth else []), *metric_columns[1:])
+               Column("links", "links"), Column("postprocess", "postprocess"),
+               *([Column("truth", "truth")] if show_truth else []), *metric_columns)
 
     def numbers(submission: Submission) -> list[Any]:
         return [submission.ranking.get("value"),
@@ -200,10 +210,9 @@ def _group(region: str, group: list[Submission], show_truth: bool,
             *run,
             Cell(short_count(step), _number(step)),
             Cell(" · ".join(link.label for link in links) or "—", links=links),
-            scores[0],
             Cell(str(submission.postprocess.get("describe", "—"))),
             *([Cell(truth_kind(submission))] if show_truth else []),
-            *scores[1:],
+            *scores,
         )
         return Row(submission.identifier(), cells)
 
@@ -217,7 +226,7 @@ def _group(region: str, group: list[Submission], show_truth: bool,
         top = by_rank[0]
         entries = sorted(by_rank, key=_training_order)
         run = (Cell(str(position), float(position)), Cell(model_label(top)),
-               Cell(pretraining(top)))
+               Cell(pretraining(top), parts=pretraining_parts(top)))
         blocks.append(Block(tuple(entry(s, run) for s in entries),
                             next(i for i, s in enumerate(entries) if s is top), details(top)))
     return Group(region, columns, tuple(blocks))

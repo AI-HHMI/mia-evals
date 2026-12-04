@@ -273,11 +273,12 @@ def test_links_truth_regions_and_missing_values_read_the_same_in_both():
 
     assert content["mixed"] and content["views"] == "https://example.org/t.html"
     first, second = content["groups"]
-    assert first["headers"] == ["#", "model", "pretraining", "step", "links",
-                                "voxel_instance.pq ↑", "postprocess", "truth",
-                                "voxel_instance.voi_merge", "voxel_instance.voi_split"]
+    # How a row was scored comes before its numbers: postprocess and truth, then the metrics.
+    assert first["headers"] == ["#", "model", "pretraining", "step", "links", "postprocess",
+                                "truth", "voxel_instance.pq ↑", "voxel_instance.voi_merge",
+                                "voxel_instance.voi_split"]
     assert [block["run"] for block in first["blocks"]] == [["1", "b", "—"], ["2", "a", "—"]]
-    b, a = (block["rows"][0] for block in first["blocks"])      # step, links, pq, ...
+    b, a = (block["rows"][0] for block in first["blocks"])      # step, links, postprocess, ...
     assert b[1] == (("artifacts: /scratch/b", None),) and b[-1] == "—"
     assert [name for name, _ in a[1]] == ["artifacts", "checkpoint"]
     assert all(url and url.startswith("https://") for _, url in a[1])
@@ -327,8 +328,8 @@ def test_a_runs_entries_sit_together_in_step_order_and_its_best_one_ranks_it():
     assert [_steps(block) for block in blocks] == [["1k", "2k", "3k"], ["250k"], ["1k", "2k"]]
     assert [block["best"] for block in blocks] == [1, None, 1]    # a run of one marks nothing
     readme = leaderboard.markdown(table)
-    assert "| 1 | early | — | 1k | — | 0.3000 | mws |" in readme
-    assert "|  |  |  | 2k | — | **0.6000** | mws |" in readme
+    assert "| 1 | early | — | 1k | — | mws | 0.3000 |" in readme
+    assert "|  |  |  | 2k | — | mws | **0.6000** |" in readme
     assert readme.count("**0.") == 2
 
 
@@ -365,7 +366,8 @@ def test_the_ranking_column_says_which_way_is_better_with_an_arrow():
         return content["groups"][0]
 
     up, down = ranked(True), ranked(False)
-    assert up["headers"][5] == "voxel_instance.pq ↑" and down["headers"][5] == "voxel_instance.pq ↓"
+    assert up["headers"][5:] == ["postprocess", "voxel_instance.pq ↑"]
+    assert down["headers"][5:] == ["postprocess", "voxel_instance.pq ↓"]
     assert [(b["run"][1], b["best"]) for b in up["blocks"]] == [("a", 0), ("b", None)]
     assert [(b["run"][1], b["best"]) for b in down["blocks"]] == [("a", 1), ("b", None)]
     table = build("t", [_entry("a", 1000, 0.5)], None, None)
@@ -413,6 +415,13 @@ def test_model_pretraining_and_stages_read_the_same_in_both():
         "from dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth (external checkpoint)",
     ]
     assert bare["run"] == ["3", "ffn", "—"] and bare["details"] == []
+    # The page sets the pieces of a pretraining cell apart: experiment, config and step.
+    assert ('<td><span class="run"><span class="exp">lmd_ssl_v3</span><span class="sep"> / </span>'
+            '<span class="cfg">1a_base</span><span class="sep">, </span>'
+            '<span class="stp">step 250k</span></span></td>') in page.section(table)
+    assert '<span class="run"><span class="cfg">Cellpose-SAM | cpsam</span></span>' in \
+        page.section(table)
+    assert '<span class="run"><span class="non">—</span></span>' in page.section(table)
     # A cell's own `|` cannot end the README's cell.
     assert "| Cellpose-SAM \\| cpsam |" in leaderboard.markdown(table)
 

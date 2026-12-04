@@ -46,12 +46,13 @@ PAGE = """<!doctype html>
 <style>
  :root { --bg: #f6f7f9; --card: #fff; --ink: #14181f; --muted: #5d6675; --line: #e3e6eb;
   --head: #f1f3f6; --sub: #f8f9fb; --hover: #f5f8ff; --accent: #2557d6; --accent-soft: #e8eefc;
-  --best: #0a7d4f; --best-soft: #e3f4ec; --shadow: 0 1px 2px rgba(16,24,40,.06), 0 1px 3px
-   rgba(16,24,40,.08); --pop: 0 12px 32px rgba(16,24,40,.18); }
+  --best: #0a7d4f; --best-soft: #e3f4ec; --exp: #8a3ea8; --stp: #b45309;
+  --shadow: 0 1px 2px rgba(16,24,40,.06), 0 1px 3px rgba(16,24,40,.08);
+  --pop: 0 12px 32px rgba(16,24,40,.18); }
  @media (prefers-color-scheme: dark) { :root { --bg: #0e1116; --card: #161b22; --ink: #e6e9ee;
   --muted: #9aa4b2; --line: #262d38; --head: #1b212b; --sub: #12161c; --hover: #1a2230;
   --accent: #7aa2ff; --accent-soft: #1b2842; --best: #4cc38a; --best-soft: #143324;
-  --shadow: none; --pop: 0 12px 32px rgba(0,0,0,.6); } }
+  --exp: #d6a2ee; --stp: #e0a458; --shadow: none; --pop: 0 12px 32px rgba(0,0,0,.6); } }
  * { box-sizing: border-box; }
  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.5 -apple-system,
   BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
@@ -152,6 +153,8 @@ PAGE = """<!doctype html>
  button.fold:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px;
   border-radius: 4px; }
  .count { margin-left: 10px; font-size: 12px; color: var(--muted); }
+ /* a pretraining cell: the experiment, the config and the step each in a color of their own */
+ .exp { color: var(--exp); } .stp { color: var(--stp); } .sep, .non { color: var(--muted); }
  td.n { text-align: right; font-variant-numeric: tabular-nums; }
  th.n { text-align: right; }
  td.best { color: var(--best); font-weight: 650; }
@@ -228,6 +231,10 @@ for (const fold of document.querySelectorAll("button.fold")) fold.onclick = () =
 </body></html>
 """
 
+#: The class of each piece of a pretraining cell (`lineage.pretraining_parts`), which sets its
+#: color; a checkpoint's file and a declared text read as the config does.
+ROLES = {"experiment": "exp", "config": "cfg", "step": "stp", "none": "non", "": "sep"}
+
 #: A table's region list is one volume per row up to this many volumes, and set in columns above
 #: it: the CellMap task scores 43 crops.
 REGION_ROWS = 10
@@ -302,6 +309,10 @@ def _links(links: tuple[Link, ...]) -> str:
 
 
 def _cell(column: Column, cell: Cell) -> str:
+    if column.kind == "pretraining" and cell.parts:
+        pieces = "".join(f'<span class="{ROLES.get(role, "cfg")}">{escape(text)}</span>'
+                         for role, text in cell.parts)
+        return f'<td><span class="run">{pieces}</span></td>'
     if column.kind in ("model", "pretraining"):
         return f'<td><span class="run">{escape(cell.text)}</span></td>'
     if column.kind == "links":
