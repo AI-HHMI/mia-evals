@@ -8,6 +8,11 @@ headers, the same cell text, the same links and the same preamble. The page adds
 the metric keys -- and takes that from here as well; the directions and descriptions are the
 metrics' own (`BaseMetric.key_info`). tests/unit/test_leaderboard_sync.py reads both outputs back
 and holds them to the same content.
+
+**A table lists runs.** A record is one checkpoint of one run through one scoring route, and a run
+may have many. Its entries stay together as a `Block`, in step order, and the block takes the rank
+of its best entry. The record's name is not shown: `model`, `pretraining` and `step` say what it
+packs into one string, and `report.lineage` says where the first two come from.
 """
 
 from __future__ import annotations
@@ -18,6 +23,7 @@ from pathlib import Path
 from typing import Any
 
 from .common import cell, key_info, region_key, report_keys, truth_kind
+from .lineage import details, model_label, pretraining, run_key, short_count
 from .links import Link, artifact_directory, checkpoint_directory, known_missing, link_entries
 from .record import Submission
 
@@ -29,15 +35,20 @@ MIXED_REGIONS = ("Scored over different regions, so the groups below are **not**
                  "one another. Several of these metrics change with extent.")
 REGION_LABEL = "Test crops:"
 NO_RECORDS = "No records yet."
+RUNS_LABEL = "Runs:"
 
 #: Secondary metric columns per table, beyond the ranking one. A metric names its own, in order
 #: (`report_keys`); whatever falls past this stays in the record.
 MAX_EXTRA_COLUMNS = 6
 
+#: The columns that describe a run, not one of its entries: both renderings show them once per run.
+RUN_KINDS = ("rank", "model", "pretraining")
+
 
 @dataclass(frozen=True)
 class Column:
-    """One column. `kind` is "rank", "model", "links", "metric", "postprocess" or "truth"."""
+    """One column. `kind` is "rank", "model", "pretraining", "step", "links", "metric",
+    "postprocess" or "truth"."""
 
     kind: str
     header: str
@@ -51,8 +62,9 @@ class Column:
 
 @dataclass(frozen=True)
 class Cell:
-    """One cell's text. A rank or metric cell also carries the number it sorts on and whether it is
-    its column's best; a links cell carries its entries, its text being their labels."""
+    """One cell's text. A rank, step or metric cell also carries the number it sorts on, a metric
+    cell whether it is its column's best; a links cell carries its entries, its text being their
+    labels."""
 
     text: str
     value: float | None = None
@@ -67,12 +79,27 @@ class Row:
 
 
 @dataclass(frozen=True)
+class Block:
+    """One run: its entries in step order. `best` indexes the entry that ranks the run, `details`
+    are the lines of its panel. The `RUN_KINDS` cells are the same in every row."""
+
+    rows: tuple[Row, ...]
+    best: int
+    details: tuple[str, ...]
+
+
+@dataclass(frozen=True)
 class Group:
-    """The rows scored over one region, in ranking order, under their columns."""
+    """The runs scored over one region, in ranking order, under their columns."""
 
     region: str
     columns: tuple[Column, ...]
-    rows: tuple[Row, ...]
+    blocks: tuple[Block, ...]
+
+    @property
+    def rows(self) -> tuple[Row, ...]:
+        """Every entry, block by block."""
+        return tuple(row for block in self.blocks for row in block.rows)
 
 
 @dataclass(frozen=True)
@@ -139,39 +166,64 @@ def _group(region: str, group: list[Submission], show_truth: bool,
         metric_columns.append(Column("metric", f"{name}.{inner}", name, inner,
                                      info.higher_is_better if info else None,
                                      info.description if info else ""))
-    columns = (Column("rank", "#"), Column("model", "model"), Column("links", "links"),
-               metric_columns[0], Column("postprocess", "postprocess"),
+    columns = (Column("rank", "#"), Column("model", "model"),
+               Column("pretraining", "pretraining"), Column("step", "step"),
+               Column("links", "links"), metric_columns[0], Column("postprocess", "postprocess"),
                *([Column("truth", "truth")] if show_truth else []), *metric_columns[1:])
 
-    values = [[s.ranking.get("value"), *(s.scores.get(n, {}).get(i) for n, i in extra)]
-              for s in group]
+    def numbers(submission: Submission) -> list[Any]:
+        return [submission.ranking.get("value"),
+                *(submission.scores.get(n, {}).get(i) for n, i in extra)]
+
     best: list[float | None] = []
     for j, column in enumerate(metric_columns):
-        found = [n for n in (_number(row[j]) for row in values) if n is not None]
+        found = [n for n in (_number(numbers(s)[j]) for s in group) if n is not None]
         if not found or column.higher_is_better is None:
             best.append(None)
         else:
             best.append(max(found) if column.higher_is_better else min(found))
 
-    rows = []
-    for position, (submission, numbers) in enumerate(zip(group, values, strict=True), start=1):
+    def entry(submission: Submission, run: tuple[Cell, ...]) -> Row:
         links = tuple(link_entries(
             [("artifacts", artifact_directory(submission.producer)),
              ("checkpoint", checkpoint_directory(submission.producer, submission.provenance))],
             shares, missing,
         ))
         scores = []
-        for value, top in zip(numbers, best, strict=True):
+        for value, top in zip(numbers(submission), best, strict=True):
             number = _number(value)
             scores.append(Cell(cell(value), number, number is not None and number == top))
+        step = submission.producer.get("step")
         cells = (
-            Cell(str(position), float(position)),
-            Cell(submission.identifier()),
+            *run,
+            Cell(short_count(step), _number(step)),
             Cell(" · ".join(link.label for link in links) or "—", links=links),
             scores[0],
             Cell(str(submission.postprocess.get("describe", "—"))),
             *([Cell(truth_kind(submission))] if show_truth else []),
             *scores[1:],
         )
-        rows.append(Row(submission.identifier(), cells))
-    return Group(region, columns, tuple(rows))
+        return Row(submission.identifier(), cells)
+
+    # A run's entries in step order, a step's routes by name; the runs by their best entry. `group`
+    # is in ranking order, so a run's first entry there is its best one.
+    runs: dict[str, list[Submission]] = {}
+    for submission in group:
+        runs.setdefault(run_key(submission), []).append(submission)
+    blocks = []
+    for position, by_rank in enumerate(runs.values(), start=1):
+        top = by_rank[0]
+        entries = sorted(by_rank, key=_training_order)
+        run = (Cell(str(position), float(position)), Cell(model_label(top)),
+               Cell(pretraining(top)))
+        blocks.append(Block(tuple(entry(s, run) for s in entries),
+                            next(i for i, s in enumerate(entries) if s is top), details(top)))
+    return Group(region, columns, tuple(blocks))
+
+
+def _training_order(submission: Submission) -> tuple[bool, float, str, str]:
+    """Where an entry sits within its run: by step, then by scoring route."""
+    step = _number(submission.producer.get("step"))
+    return (step is not None, step or 0.0,
+            submission.route or str(submission.postprocess.get("name") or ""),
+            submission.identifier())

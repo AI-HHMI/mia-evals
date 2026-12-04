@@ -3,7 +3,8 @@
 Each task's section shows exactly what the task's README.md shows -- both are `table.build`'s
 content, written once as markdown (`leaderboard.markdown`) and once here -- with presentation on
 top: sortable columns, each column's best value highlighted in the metric's own direction, a
-region list that folds away, and a glossary of the metric keys.
+region list that folds away, and a glossary of the metric keys. A run is one line, its best entry;
+its name unfolds the run's entries in step order and its stages.
 
 One task is shown at a time, the one the URL's `#task` names. Without one the page shows the list of
 benchmarks (`index`), and above a task that same list is the menu its header's one button opens,
@@ -26,7 +27,9 @@ from .table import (
     MIXED_REGIONS,
     NO_RECORDS,
     REGION_LABEL,
+    RUN_KINDS,
     VIEWS_TEXT,
+    Block,
     Cell,
     Column,
     Group,
@@ -41,18 +44,18 @@ PAGE = """<!doctype html>
 <title>mia-evals leaderboard</title>
 <style>
  :root { --bg: #f6f7f9; --card: #fff; --ink: #14181f; --muted: #5d6675; --line: #e3e6eb;
-  --head: #f1f3f6; --hover: #f5f8ff; --accent: #2557d6; --accent-soft: #e8eefc;
+  --head: #f1f3f6; --sub: #f8f9fb; --hover: #f5f8ff; --accent: #2557d6; --accent-soft: #e8eefc;
   --best: #0a7d4f; --best-soft: #e3f4ec; --shadow: 0 1px 2px rgba(16,24,40,.06), 0 1px 3px
    rgba(16,24,40,.08); --pop: 0 12px 32px rgba(16,24,40,.18); }
  @media (prefers-color-scheme: dark) { :root { --bg: #0e1116; --card: #161b22; --ink: #e6e9ee;
-  --muted: #9aa4b2; --line: #262d38; --head: #1b212b; --hover: #1a2230; --accent: #7aa2ff;
+  --muted: #9aa4b2; --line: #262d38; --head: #1b212b; --sub: #12161c; --hover: #1a2230; --accent: #7aa2ff;
   --accent-soft: #1b2842; --best: #4cc38a; --best-soft: #143324; --shadow: none;
   --pop: 0 12px 32px rgba(0,0,0,.6); } }
  * { box-sizing: border-box; }
  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.5 -apple-system,
   BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
  a { color: var(--accent); text-decoration: none; } a:hover { text-decoration: underline; }
- .mono, .run, .sfx, code, dl.legend dt, .group b, .ver { font-family: ui-monospace,
+ .mono, .run, code, dl.legend dt, .group b, .ver { font-family: ui-monospace,
   SFMono-Regular, Menlo, Consolas, monospace; }
  header { background: var(--card); border-bottom: 1px solid var(--line); }
  .wrap { max-width: 1400px; margin: 0 auto; padding: 0 24px; }
@@ -126,11 +129,32 @@ PAGE = """<!doctype html>
  th .pre { display: block; font-weight: 400; }
  th.asc::after { content: " \\25B2"; font-size: 9px; } th.desc::after { content: " \\25BC";
   font-size: 9px; }
- tbody tr:last-child td { border-bottom: 0; } tbody tr:hover td { background: var(--hover); }
+ tbody:last-child tr:last-child td, tbody:last-child:not(.open) tr.sum td { border-bottom: 0; }
+ tbody tr:hover td { background: var(--hover); }
+ /* a run: one line, its best entry; its name unfolds its entries and its stages */
+ tr.entry, tr.more { display: none; } .open tr.entry, .open tr.more { display: table-row; }
+ tr.entry td, tr.more td { background: var(--sub); }
+ tr.entry td { padding-top: 6px; padding-bottom: 6px; }
+ /* the best entry's mark sits in a cell the entries leave empty, so no column changes width */
+ td.mark::after { content: "best"; float: right; padding: 1px 6px; border-radius: 6px;
+  background: var(--best-soft); color: var(--best); font-size: 11px; font-weight: 600; }
+ tr.more td { white-space: normal; color: var(--muted); font-size: 12.5px; }
+ /* the stages stay in view, and wrap, when the table is wider than the window */
+ tr.more ul { position: sticky; left: 42px; width: fit-content; max-width: calc(100vw - 120px);
+  margin: 0 0 0 28px; padding: 0; list-style: none; }
+ tr.more li + li { margin-top: 2px; }
+ button.fold { all: unset; cursor: pointer; }
+ button.fold::before { content: "\\25B8"; display: inline-block; width: 14px;
+  color: var(--muted); font-size: 11px; }
+ .open button.fold::before { content: "\\25BE"; }
+ button.fold:hover .run { color: var(--accent); }
+ button.fold:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px;
+  border-radius: 4px; }
+ .count { margin-left: 10px; font-size: 12px; color: var(--muted); }
  td.n { text-align: right; font-variant-numeric: tabular-nums; }
  th.n { text-align: right; }
  td.best { color: var(--best); font-weight: 650; }
- .run { font-size: 12.5px; } .sfx { font-size: 12px; color: var(--muted); }
+ .run { font-size: 12.5px; }
  .tag { display: inline-block; padding: 1px 8px; border-radius: 6px; background: var(--head);
   font-size: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
  .chip { display: inline-block; margin-right: 4px; padding: 2px 9px; border: 1px solid var(--line);
@@ -190,12 +214,15 @@ for (const th of document.querySelectorAll("th")) th.onclick = () => {
   const dir = th.classList.contains("desc") ? 1 : -1;      // first click is descending
   for (const h of table.querySelectorAll("th")) h.classList.remove("asc", "desc");
   th.classList.add(dir > 0 ? "asc" : "desc");
-  const key = row => { const v = row.cells[col].dataset.v; return v === undefined ?
-   row.cells[col].textContent : +v; };
-  const rows = [...table.tBodies[0].rows];
-  rows.sort((a, b) => { const x = key(a), y = key(b); return dir * (x < y ? -1 : x > y ? 1 : 0); });
-  rows.forEach(r => table.tBodies[0].append(r));
+  // a run is a <tbody>: the runs are sorted by their own line, and a run's entries stay as they are
+  const key = run => { const cell = run.rows[0].cells[col], v = cell.dataset.v;
+   return v === undefined ? cell.textContent : +v; };
+  const runs = [...table.tBodies];
+  runs.sort((a, b) => { const x = key(a), y = key(b); return dir * (x < y ? -1 : x > y ? 1 : 0); });
+  runs.forEach(run => table.append(run));
 };
+for (const fold of document.querySelectorAll("button.fold")) fold.onclick = () =>
+  fold.setAttribute("aria-expanded", fold.closest("tbody").classList.toggle("open"));
 </script>
 </body></html>
 """
@@ -246,7 +273,7 @@ def _bold(text: str) -> str:
 
 def _header(column: Column) -> str:
     """The README's header text; a metric column's `<metric>.` prefix sits on its own line."""
-    numeric = ' class="n"' if column.kind in ("rank", "metric") else ""
+    numeric = ' class="n"' if column.kind in ("rank", "step", "metric") else ""
     prefix, dot, rest = column.header.partition(".")
     if column.kind == "metric" and dot:
         return f'<th{numeric}><span class="pre">{escape(prefix + dot)}</span>{escape(rest)}</th>'
@@ -270,19 +297,48 @@ def _links(links: tuple[Link, ...]) -> str:
 
 
 def _cell(column: Column, cell: Cell) -> str:
-    if column.kind == "model":
-        run, sep, rest = cell.text.partition(".step")
-        return (f'<td><span class="run">{escape(run)}</span>'
-                f'<span class="sfx">{escape(sep + rest)}</span></td>')
+    if column.kind in ("model", "pretraining"):
+        return f'<td><span class="run">{escape(cell.text)}</span></td>'
     if column.kind == "links":
         return f"<td>{_links(cell.links)}</td>"
     if column.kind == "postprocess":
         return f'<td><span class="tag">{escape(cell.text)}</span></td>'
-    if column.kind in ("rank", "metric"):
+    if column.kind in ("rank", "step", "metric"):
         data = "" if cell.value is None else f' data-v="{cell.value}"'
-        best = " best" if cell.best else ""
-        return f'<td class="n{best}"{data}>{escape(cell.text)}</td>'
+        kind = " step" if column.kind == "step" else " best" if cell.best else ""
+        return f'<td class="n{kind}"{data}>{escape(cell.text)}</td>'
     return f"<td>{escape(cell.text)}</td>"
+
+
+def _block(columns: tuple[Column, ...], block: Block) -> str:
+    """One run as a `<tbody>`: its own line, which is its best entry and carries the cells that
+    describe the run; then, folded away until its name is clicked, each entry of a run of several
+    in step order, the best one marked, and the run's stages."""
+    several = len(block.rows) > 1
+    top = block.rows[block.best]
+    own = []
+    for column, c in zip(columns, top.cells, strict=True):
+        if column.kind == "model" and (several or block.details):
+            count = f'<span class="count">{len(block.rows)} entries</span>' if several else ""
+            own.append('<td><button class="fold" type="button" aria-expanded="false">'
+                       f'<span class="run">{escape(c.text)}</span></button>{count}</td>')
+        else:
+            own.append(_cell(column, c))
+    rows = [f'<tr class="sum" data-id="{escape(top.identifier)}">{"".join(own)}</tr>']
+    for position, row in enumerate(block.rows if several else ()):
+        marked = position == block.best
+        # An entry leaves the run's cells empty; the best one's mark goes in the last of them.
+        empty = {kind: "<td></td>" for kind in RUN_KINDS}
+        if marked:
+            empty[RUN_KINDS[-1]] = '<td class="mark"></td>'
+        cells = "".join(empty.get(column.kind) or _cell(column, c)
+                        for column, c in zip(columns, row.cells, strict=True))
+        rows.append(f'<tr class="entry{" top" if marked else ""}" '
+                    f'data-id="{escape(row.identifier)}">{cells}</tr>')
+    if block.details:
+        items = "".join(f"<li>{escape(line)}</li>" for line in block.details)
+        rows.append(f'<tr class="more"><td colspan="{len(columns)}"><ul>{items}</ul></td></tr>')
+    return f'<tbody class="block">{"".join(rows)}</tbody>'
 
 
 def _legend(columns: tuple[Column, ...]) -> str:
@@ -306,17 +362,12 @@ def _group(group: Group) -> str:
     items = "".join(f"<li>{escape(volume)}</li>" for volume in volumes)
     columns = ' class="cols"' if len(volumes) > REGION_ROWS else ""
     header = "".join(_header(column) for column in group.columns)
-    rows = "".join(
-        f'<tr data-id="{escape(row.identifier)}">'
-        + "".join(_cell(column, c) for column, c in zip(group.columns, row.cells, strict=True))
-        + "</tr>"
-        for row in group.rows
-    )
+    blocks = "".join(_block(group.columns, block) for block in group.blocks)
     # <details open>: the list can be folded away under its label, and starts unfolded.
     return (f'<details class="region" open><summary>{escape(REGION_LABEL)}</summary>'
             f"<ul{columns}>{items}</ul></details>"
             f'<div class="card"><div class="scroll"><table><thead><tr>{header}</tr></thead>'
-            f"<tbody>{rows}</tbody></table></div></div>" + _legend(group.columns))
+            f"{blocks}</table></div></div>" + _legend(group.columns))
 
 
 def section(table: TaskTable, versions: Sequence[TaskTable] = ()) -> str:

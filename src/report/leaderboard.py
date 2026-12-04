@@ -24,6 +24,10 @@ generators' drift check: a stale committed table is caught by CI instead of by a
 **One table, two renderings.** What a task's table shows -- rows, columns, cell text, links,
 preamble -- is decided once, by `table.build`; this module writes it as markdown and `page` as
 HTML, so the README and leaderboard/index.html cannot disagree.
+
+**A table lists runs.** A run's entries -- its checkpoints, through each scoring route -- sit
+together in step order under the run's `#`, `model` and `pretraining`, which are written once; the
+entry that ranks the run is in bold. Under the table, each run's stages are listed.
 """
 
 from __future__ import annotations
@@ -59,7 +63,10 @@ from .table import (
     MIXED_REGIONS,
     NO_RECORDS,
     REGION_LABEL,
+    RUN_KINDS,
+    RUNS_LABEL,
     VIEWS_TEXT,
+    Group,
     TaskTable,
     build,
 )
@@ -132,14 +139,45 @@ def markdown(table: TaskTable) -> str:
         out.append(f"> {MIXED_REGIONS}\n")
     for group in table.groups:
         out.append(f"\n**{REGION_LABEL}** {group.region}\n")
-        out.append("| " + " | ".join(column.header for column in group.columns) + " |")
-        out.append("|" + "|".join(["---"] * len(group.columns)) + "|")
-        for row in group.rows:
-            cells = [markdown_links(list(c.links)) if column.kind == "links" else c.text
-                     for column, c in zip(group.columns, row.cells, strict=True)]
-            out.append("| " + " | ".join(cells) + " |")
-        out.append("")
+        out.extend(_rows(group))
+        out.extend(_runs(group))
     return "\n".join(out).rstrip() + "\n"
+
+
+def _rows(group: Group) -> list[str]:
+    """A group's table. The cells that describe a run are written on its first row only, and the
+    entry that ranks a run of several has its ranking value in bold."""
+    kinds = [column.kind for column in group.columns]
+    ranked = kinds.index("metric")
+    out = ["| " + " | ".join(column.header for column in group.columns) + " |",
+           "|" + "|".join(["---"] * len(kinds)) + "|"]
+    for block in group.blocks:
+        for position, row in enumerate(block.rows):
+            cells = []
+            for kind, c in zip(kinds, row.cells, strict=True):
+                if kind == "links":
+                    cells.append(markdown_links(list(c.links)))
+                elif kind in RUN_KINDS and position:
+                    cells.append("")
+                else:
+                    cells.append(c.text.replace("|", "\\|"))
+            if position == block.best and len(block.rows) > 1:
+                cells[ranked] = f"**{cells[ranked]}**"
+            out.append("| " + " | ".join(cells) + " |")
+    return [*out, ""]
+
+
+def _runs(group: Group) -> list[str]:
+    """Under a group's table: the stages of each run that records any, by the run's rank."""
+    kinds = [column.kind for column in group.columns]
+    rank, model = kinds.index("rank"), kinds.index("model")
+    out = []
+    for block in group.blocks:
+        if block.details:
+            first = block.rows[0].cells
+            out.append(f"- **{first[rank].text}. {first[model].text}**")
+            out.extend(f"  - {line}" for line in block.details)
+    return [f"**{RUNS_LABEL}**\n", *out, ""] if out else []
 
 
 def render_views(task_name: str, submissions: list[Submission]) -> str | None:

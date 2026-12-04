@@ -1,10 +1,15 @@
 """The README table and the HTML page show one leaderboard: `table.build`, written twice.
 
 Both renderings are read back -- the markdown by its lines, the page by an HTML parser -- into the
-same plain content (preamble, regions, headers, cell text, link entries) and compared, so a
-renderer that shows something the other does not fails here, whoever adds it. Highlighting,
-sorting, the list of benchmarks (test_page_index.py) and the glossary are the page's presentation
-and are not compared.
+same plain content (preamble, regions, headers, runs, cell text, link entries, stages) and
+compared, so a renderer that shows something the other does not fails here, whoever adds it.
+Highlighting, sorting, folding, the list of benchmarks (test_page_index.py) and the glossary are
+the page's presentation and are not compared.
+
+A run reads the same in both as `{"run", "rows", "best", "details"}`: the cells that describe it,
+its entries without those cells, which entry is marked as its best, and the lines of its panel.
+The README writes the run's cells on its first row and the page on the run's own line, which
+repeats the best entry.
 """
 from __future__ import annotations
 
@@ -24,6 +29,7 @@ from report.table import (
     MIXED_REGIONS,
     NO_RECORDS,
     REGION_LABEL,
+    RUNS_LABEL,
     TaskTable,
     build,
 )
@@ -31,6 +37,8 @@ from report.table import (
 ROOT = Path(__file__).resolve().parents[2] / "leaderboard"
 LINK = re.compile(r"\[(?P<name>[^\]]+)\]\((?P<url>[^)]+)\)")
 PLAIN_MIXED = MIXED_REGIONS.replace("**", "")
+#: The headers of the columns that describe a run (`table.RUN_KINDS`).
+RUN_HEADERS = ("#", "model", "pretraining")
 
 
 def _content() -> dict[str, Any]:
@@ -47,9 +55,16 @@ def _markdown_links(text: str) -> tuple[tuple[str, str | None], ...]:
     return tuple(entries)
 
 
+def _split(headers: list[str], cells: list[Any]) -> tuple[list[Any], list[Any]]:
+    """A row's cells as (the run's, the entry's)."""
+    run = [c for h, c in zip(headers, cells, strict=True) if h in RUN_HEADERS]
+    return run, [c for h, c in zip(headers, cells, strict=True) if h not in RUN_HEADERS]
+
+
 def read_markdown(text: str) -> dict[str, Any]:
     """A task's README.md as plain content."""
     out = _content()
+    listing = False                     # inside a group's list of runs
     for line in text.splitlines():
         if line == LINKS_NOTE:
             out["note"] = True
@@ -60,15 +75,37 @@ def read_markdown(text: str) -> dict[str, Any]:
         elif line.startswith("> "):
             out["mixed"] = line[2:].replace("**", "") == PLAIN_MIXED
         elif line.startswith(f"**{REGION_LABEL}** "):
-            out["groups"].append({"region": line.split("** ", 1)[1], "headers": [], "rows": []})
+            out["groups"].append({"region": line.split("** ", 1)[1], "headers": [], "blocks": []})
+            listing = False
+        elif line == f"**{RUNS_LABEL}**":
+            listing = True
+        elif listing and line.startswith("- **"):
+            rank = line[4:].split(". ", 1)[0]
+            block = next(b for b in out["groups"][-1]["blocks"] if b["run"][0] == rank)
+            assert line == f"- **{rank}. {block['run'][1]}**"
+        elif listing and line.startswith("  - "):
+            block["details"].append(line[4:])
         elif line.startswith("| "):
             group = out["groups"][-1]
-            cells = line[2:-2].split(" | ")
+            cells: list[Any] = [c.replace("\\|", "|") for c in line[2:-2].split(" | ")]
             if not group["headers"]:
                 group["headers"] = cells
+                continue
+            headers = group["headers"]
+            ranked = next(j for j, h in enumerate(headers) if "." in h)     # the ranking metric
+            best = cells[ranked].startswith("**")
+            cells[ranked] = cells[ranked].strip("*")
+            at = headers.index("links")
+            cells[at] = _markdown_links(cells[at])
+            run, entry = _split(headers, cells)
+            if run[0]:                  # a rank: the run's first row
+                group["blocks"].append({"run": run, "rows": [], "best": None, "details": []})
             else:
-                at = group["headers"].index("links")
-                group["rows"].append([*cells[:at], _markdown_links(cells[at]), *cells[at + 1:]])
+                assert not any(run), line
+            block = group["blocks"][-1]
+            if best:
+                block["best"] = len(block["rows"])
+            block["rows"].append(entry)
     return out
 
 
@@ -82,15 +119,19 @@ class PageReader(HTMLParser):
         self.text: list[str] | None = None        # the element being read, and what it is
         self.reading = ""
         self.closes = ""
+        self.row: list[Any] | None = None         # the table row being read, and what it is
+        self.row_kind = ""
+        self.own: list[Any] = []                  # the run's own line, entry cells only
         self.cell: list[str] | None = None
+        self.skip = False                         # inside the count beside a run's name
         self.entries: list[tuple[str, str | None]] = []
         self.entry: tuple[list[str], str | None] | None = None
         self.entry_closes = ""
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         a = dict(attrs)
-        kind = (a.get("class") or "").split()[:1]
-        name = kind[0] if kind else ""
+        classes = (a.get("class") or "").split()
+        name = classes[0] if classes else ""
         if tag == "section":
             self.section = self.sections[str(a["id"])] = _content()
         elif self.section is None:
@@ -100,19 +141,31 @@ class PageReader(HTMLParser):
         elif tag == "a" and self.reading == "views":
             self.section["views"] = a["href"]
         elif tag == "details" and name == "region":
-            self.section["groups"].append({"region": [], "headers": [], "rows": []})
+            self.section["groups"].append({"region": [], "headers": [], "blocks": []})
+        elif tag == "tbody":
+            assert name == "block"
+            self.section["groups"][-1]["blocks"].append(
+                {"run": [], "rows": [], "best": None, "details": []})
         elif tag == "li":
-            self.text, self.reading, self.closes = [], "region", "li"
+            self.text, self.closes = [], "li"
+            self.reading = "detail" if self.row_kind == "more" else "region"
         elif tag == "th":
             self.text, self.reading, self.closes = [], "header", "th"
-        elif tag == "tr" and "data-id" in a:
-            self.section["groups"][-1]["rows"].append([])
-        elif tag == "td":
+        elif tag == "tr" and name in ("sum", "entry", "more"):
+            self.row, self.row_kind = [], name
+            if "top" in classes:
+                block = self.section["groups"][-1]["blocks"][-1]
+                block["best"] = len(block["rows"])
+        elif tag == "td" and self.row_kind != "more":
             self.cell, self.entries = [], []
+        elif self.cell is not None and name == "count":
+            self.skip = True
         elif self.cell is not None and name in ("chip", "missing", "nolink"):
             self.entry, self.entry_closes = ([], a.get("href")), tag
 
     def handle_data(self, data: str) -> None:
+        if self.skip:
+            return
         for sink in (self.text, self.cell, self.entry[0] if self.entry else None):
             if sink is not None:
                 sink.append(data)
@@ -120,15 +173,32 @@ class PageReader(HTMLParser):
     def handle_endtag(self, tag: str) -> None:
         if self.section is None:
             return
-        if self.entry is not None and tag == self.entry_closes:
+        if self.skip and tag == "span":
+            self.skip = False
+        elif self.entry is not None and tag == self.entry_closes:
             self.entries.append(("".join(self.entry[0]), self.entry[1]))
             self.entry = None
         elif self.cell is not None and tag == "td":
-            group = self.section["groups"][-1]
-            row = group["rows"][-1]
-            links = group["headers"][len(row)] == "links"
-            row.append(tuple(self.entries) if links else "".join(self.cell))
+            assert self.row is not None
+            links = self.section["groups"][-1]["headers"][len(self.row)] == "links"
+            self.row.append(tuple(self.entries) if links else "".join(self.cell))
             self.cell = None
+        elif self.row is not None and tag == "tr":
+            group = self.section["groups"][-1]
+            block = group["blocks"][-1]
+            if self.row_kind == "sum":
+                block["run"], self.own = _split(group["headers"], self.row)
+            elif self.row_kind == "entry":
+                run, entry = _split(group["headers"], self.row)
+                assert not any(run), self.row
+                block["rows"].append(entry)
+            self.row, self.row_kind = None, ""
+        elif tag == "tbody":
+            # The run's own line repeats its best entry; a run of one entry is that line alone.
+            block = self.section["groups"][-1]["blocks"][-1]
+            if not block["rows"]:
+                block["rows"].append(self.own)
+            assert self.own == block["rows"][block["best"] or 0], block["run"]
         elif self.text is not None and tag == self.closes:
             text, reading = "".join(self.text), self.reading
             self.text, self.reading = None, ""
@@ -140,6 +210,8 @@ class PageReader(HTMLParser):
                 self.section["mixed"] = text == PLAIN_MIXED
             elif reading == "region":
                 self.section["groups"][-1]["region"].append(text)
+            elif reading == "detail":
+                self.section["groups"][-1]["blocks"][-1]["details"].append(text)
             elif reading == "header":
                 self.section["groups"][-1]["headers"].append(text)
         elif tag == "section":
@@ -201,14 +273,15 @@ def test_links_truth_regions_and_missing_values_read_the_same_in_both():
 
     assert content["mixed"] and content["views"] == "https://example.org/t.html"
     first, second = content["groups"]
-    assert first["headers"] == ["#", "model", "links", "voxel_instance.pq (higher is better)",
-                                "postprocess", "truth", "voxel_instance.voi_merge",
-                                "voxel_instance.voi_split"]
-    b, a = first["rows"]
-    assert b[2] == (("artifacts: /scratch/b", None),) and b[-1] == "—"
-    assert [name for name, _ in a[2]] == ["artifacts", "checkpoint"]
-    assert all(url and url.startswith("https://") for _, url in a[2])
-    assert second["rows"][0][2] == (("artifacts (missing)", None),)
+    assert first["headers"] == ["#", "model", "pretraining", "step", "links",
+                                "voxel_instance.pq (higher is better)", "postprocess", "truth",
+                                "voxel_instance.voi_merge", "voxel_instance.voi_split"]
+    assert [block["run"] for block in first["blocks"]] == [["1", "b", "—"], ["2", "a", "—"]]
+    b, a = (block["rows"][0] for block in first["blocks"])      # step, links, pq, ...
+    assert b[1] == (("artifacts: /scratch/b", None),) and b[-1] == "—"
+    assert [name for name, _ in a[1]] == ["artifacts", "checkpoint"]
+    assert all(url and url.startswith("https://") for _, url in a[1])
+    assert second["blocks"][0]["rows"][0][1] == (("artifacts (missing)", None),)
 
     # The page's highlight follows each metric's own direction: pq up, voi_split down.
     group = table.groups[0]
@@ -216,6 +289,134 @@ def test_links_truth_regions_and_missing_values_read_the_same_in_both():
     assert [r.cells[at["voxel_instance.pq (higher is better)"]].best for r in group.rows] == \
         [True, False]
     assert [r.cells[at["voxel_instance.voi_split"]].best for r in group.rows] == [False, True]
+
+
+def _entry(run: str, step: int | None, value: float, *, route: str = "mws",
+           lineage: list[dict[str, Any]] | None = None,
+           attrs: dict[str, Any] | None = None) -> Submission:
+    """One checkpoint of `run`, scored through `route`."""
+    return Submission(
+        task_name="t", producer={"run": run, "step": step, "artifact_attrs": attrs or {}},
+        scores={"voxel_instance": {"pq": value}},
+        ranking={"metric": "voxel_instance", "key": "pq", "value": value, "higher_is_better": True},
+        postprocess={"name": route, "describe": route},
+        region={"volumes": {"v": {"origin": [0, 0, 0], "shape": [4, 4, 4], "whole_region": True}}},
+        config={}, provenance={"lineage": lineage} if lineage else {}, route=route,
+    )
+
+
+def _steps(block: dict[str, Any]) -> list[str]:
+    return [row[0] for row in block["rows"]]
+
+
+@pytest.mark.unit
+def test_a_runs_entries_sit_together_in_step_order_and_its_best_one_ranks_it():
+    """Three runs whose checkpoints interleave by score. Each run is one block, ranked by its best
+    entry; the entries follow in step order, and the best one of several is the marked one."""
+    rows = [
+        _entry("early", 3000, 0.50), _entry("early", 1000, 0.30), _entry("early", 2000, 0.60),
+        _entry("late", 1000, 0.40), _entry("late", 2000, 0.55),
+        _entry("solo", 250000, 0.58),
+    ]
+    table = build("t", rows, None, None)
+    content = read_markdown(leaderboard.markdown(table))
+    assert content == read_page(page.section(table))["t"]
+
+    blocks = content["groups"][0]["blocks"]
+    assert [block["run"] for block in blocks] == [
+        ["1", "early", "—"], ["2", "solo", "—"], ["3", "late", "—"]]
+    assert [_steps(block) for block in blocks] == [["1k", "2k", "3k"], ["250k"], ["1k", "2k"]]
+    assert [block["best"] for block in blocks] == [1, None, 1]    # a run of one marks nothing
+    readme = leaderboard.markdown(table)
+    assert "| 1 | early | — | 1k | — | 0.3000 | mws |" in readme
+    assert "|  |  |  | 2k | — | **0.6000** | mws |" in readme
+    assert readme.count("**0.") == 2
+
+
+@pytest.mark.unit
+def test_a_run_scored_through_two_routes_keeps_both_under_it():
+    rows = [
+        _entry("r", 2000, 0.4, route="mws"), _entry("r", 1000, 0.2, route="cc"),
+        _entry("r", 2000, 0.3, route="cc"), _entry("r", 1000, 0.5, route="mws"),
+        _entry("other", None, 0.45),
+    ]
+    table = build("t", rows, None, None)
+    content = read_markdown(leaderboard.markdown(table))
+    assert content == read_page(page.section(table))["t"]
+
+    first, second = content["groups"][0]["blocks"]
+    at = content["groups"][0]["headers"].index("postprocess") - len(RUN_HEADERS)
+    assert [(row[0], row[at]) for row in first["rows"]] == [
+        ("1k", "cc"), ("1k", "mws"), ("2k", "cc"), ("2k", "mws")]
+    assert first["best"] == 1 and first["run"] == ["1", "r", "—"]
+    assert second["run"] == ["2", "other", "—"] and _steps(second) == ["—"]
+
+
+LINEAGE = [
+    {"kind": "run", "experiment": "lmd_ssl_v3_cellmap", "config": "1a_base_250k",
+     "run": "lmd3cm__1a_base_250k_20261201_100754", "algorithm": "semantic_seg",
+     "decoder": "unetr", "model": "dinov3_vit3d", "patch_size": 8, "window": 256,
+     "steps": 25000, "seed": 0},
+    {"kind": "run", "experiment": "lmd_ssl_v3", "config": "1a_base",
+     "run": "lmd3__1a_base_20261125_011836", "step": 250000, "algorithm": "simmim",
+     "model": "dinov3_vit3d", "patch_size": 8, "window": 256, "steps": 250000, "seed": 0},
+    {"kind": "checkpoint", "path": "/models/dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth"},
+]
+
+
+@pytest.mark.unit
+def test_model_pretraining_and_stages_read_the_same_in_both():
+    """A run with recorded stages, and a producer that declares its own start: the cells and the
+    lines of each run's panel, as the README lists them and as the page folds them away."""
+    run = "lmd3cm__1a_base_250k_20261201_100754"
+    rows = [
+        _entry(run, 10000, 0.52, lineage=LINEAGE), _entry(run, 5000, 0.40, lineage=LINEAGE),
+        _entry("cellpose-sam_ft", 0, 0.6, attrs={"pretraining": "Cellpose-SAM | cpsam",
+                                                 "description": "fine-tuned on\nframes 1 and 25"}),
+        _entry("ffn", None, 0.3),
+    ]
+    table = build("t", rows, None, None)
+    content = read_markdown(leaderboard.markdown(table))
+    assert content == read_page(page.section(table))["t"]
+
+    outside, ours, bare = content["groups"][0]["blocks"]
+    assert outside["run"] == ["1", "cellpose-sam_ft", "Cellpose-SAM | cpsam"]
+    assert outside["details"] == ["fine-tuned on frames 1 and 25"]
+    assert ours["run"] == ["2", "1a_base_250k", "lmd_ssl_v3 / 1a_base, step 250k"]
+    assert ours["details"] == [
+        "lmd_ssl_v3_cellmap / lmd3cm__1a_base_250k_20261201_100754: semantic_seg, unetr decoder"
+        " · dinov3_vit3d, patch 8, window 256 · 25k steps · seed 0",
+        "from step 250k of lmd_ssl_v3 / lmd3__1a_base_20261125_011836: simmim"
+        " · dinov3_vit3d, patch 8, window 256 · 250k steps · seed 0",
+        "from dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth (external checkpoint)",
+    ]
+    assert bare["run"] == ["3", "ffn", "—"] and bare["details"] == []
+    # A cell's own `|` cannot end the README's cell.
+    assert "| Cellpose-SAM \\| cpsam |" in leaderboard.markdown(table)
+
+
+@pytest.mark.unit
+def test_the_page_folds_a_runs_entries_and_stages_behind_its_name():
+    """A run's name is a button when there is something behind it: the entries of a run of
+    several, the stages of a run that records any. A lone entry without stages is plain text."""
+    rows = [
+        _entry("several", 1000, 0.5), _entry("several", 2000, 0.7),
+        _entry("staged", 1000, 0.6, lineage=LINEAGE),
+        _entry("plain", 1000, 0.4),
+    ]
+    html = page.section(build("t", rows, None, None))
+    several, staged, plain = html.split('<tbody class="block">')[1:]
+    assert 'aria-expanded="false"><span class="run">several</span></button>' in several
+    assert '<span class="count">2 entries</span>' in several
+    assert several.count('<tr class="entry') == 2 and several.count('<tr class="entry top"') == 1
+    assert '<tr class="more">' not in several
+    assert "<button" in staged and "count" not in staged and '<tr class="entry' not in staged
+    assert staged.count("<li>") == 3
+    assert "<button" not in plain and '<tr class="more">' not in plain
+    # An entry's row leaves the run's cells empty; the run's own line holds them.
+    assert '<tr class="entry" data-id="several.step1000.mws"><td></td><td></td><td></td>' in several
+    assert ('<tr class="entry top" data-id="several.step2000.mws"><td></td><td></td>'
+            '<td class="mark"></td>') in several
 
 
 @pytest.mark.unit

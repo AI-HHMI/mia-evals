@@ -124,8 +124,10 @@ Optional attributes, each with a specific effect when present:
 | `convention` | empty | free text describing any transform already applied, such as `sigmoid(0.2 * logit)` |
 | `source_path` | none | the store the prediction was made from; when present, scoring refuses to match the artifact to a task volume with a different path |
 | `covers_full_box` | none | whether the array covers the volume's whole annotated region; decides whether a skeleton is cropped to the artifact and whether a row is labelled a sub-region |
-| `run`, `step` | none | name the record (`<run>.step<step>.<route>`) and appear in the table |
+| `run`, `step` | none | name the record (`<run>.step<step>.<route>`); the table groups the entries of one `run` and shows `step` in its own column |
 | `run_dir` | none | where the producing run's `resolved_config.json` and git commit are copied from when `--run-dir` is not given, and the checkpoint link in the table |
+| `pretraining` | none | what the model was initialized from, in your own words, such as `Cellpose-SAM (cpsam)`, or `none` for a model trained from scratch; shown as written in the table's `pretraining` column. A mia-train run needs none: its stages are read from its run directory |
+| `description` | none | one line about the model, listed with the run under its table |
 | `source_image_key` | `raw` | the image array in the source store that a neuroglancer view shows under the prediction |
 
 Anything else you add is preserved and copied into the record, so producers are encouraged to write
@@ -325,11 +327,28 @@ scored and how, and its checkpoint directory can be found by name. Scoring a run
 overwritten; delete the old record if the new scoring supersedes it, or save the config under a
 file name of its own if it is a different protocol.
 
+**Tables.** A table lists runs. All entries of a run, meaning its checkpoints through each scoring
+route, sit together in step order, and the run takes the rank of its best entry, which is marked.
+On the page a run is one line, and its name unfolds its entries. A table does not show record
+names. Three columns state what a name holds:
+
+| column | shows | taken from |
+| --- | --- | --- |
+| `model` | the run's config name, such as `1a_base_250k` | the run directory's `resolved_config.json`; without one, the artifact's `run` |
+| `pretraining` | the run and step that the model was initialized from, such as `lmd_ssl_v3 / 1a_base, step 250k`; the file name of a published checkpoint; `none` for a model trained from scratch | the artifact's `pretraining` if it has one, else the run directory; `—` when neither states it |
+| `step` | the checkpoint | the artifact's `step` |
+
+For a mia-train run, `mia-evals score` follows `init.path` from run directory to run directory and
+stores every stage in the record as `provenance.lineage`: the scored run, then each earlier run
+with the checkpoint taken from it. The list ends at a published checkpoint, at `scratch`, or at a
+run whose directory no longer exists. The stages of each run are listed under its table, and
+behind the run's name on the page.
+
 `mia-evals score` writes the record and re-renders that task's table, so the two cannot drift
 apart through a forgotten second command; every other task's file is left untouched.
 `mia-evals leaderboard` rebuilds everything, and `--task <name>` rebuilds a specific task. A
 record carries the scores per volume and in aggregate, the producing run and step, that run's
-resolved config and git commit copied inline, the post-processor and the parameters that won on
+resolved config and git commit copied inline, the stages it was initialized from, the post-processor and the parameters that won on
 validation, the exact region scored, the paths of the artifacts and kept labellings, the
 neuroglancer view links, and the versions of every component. Copying the provenance inline rather than
 referencing it means a record stays checkable after its run directory has been deleted. Records are git-tracked, 

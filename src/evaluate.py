@@ -32,7 +32,7 @@ from artifact import Artifact, open_artifact, store_ome, write_scored
 from config import ScoringConfig, load_scoring_config
 from metrics.base import BaseMetric
 from postprocess.base import BasePostprocess
-from report import leaderboard, record
+from report import leaderboard, lineage, record
 from report.record import Submission, git_commit
 from tasks.base import BaseTask, Volume
 
@@ -509,7 +509,8 @@ def _provenance(args: argparse.Namespace, test: Artifact) -> dict[str, Any]:
     """The producing run's own record of itself, copied in.
 
     Copied rather than referenced because a run directory on `/nrs` is not permanent, and a record
-    holding only a path stops being checkable the moment it is cleaned up.
+    holding only a path stops being checkable the moment it is cleaned up. The same goes for the
+    runs it was initialized from, so their stages are read now (`report.lineage`).
     """
     provenance: dict[str, Any] = {"mia_evals_commit": git_commit(_REPO_ROOT)}
     run_dir = args.run_dir or test.attrs.get("run_dir")
@@ -522,6 +523,9 @@ def _provenance(args: argparse.Namespace, test: Artifact) -> dict[str, Any]:
             provenance["resolved_config"] = json.loads(resolved.read_text())
         if commit.is_file():
             provenance["producer_commit"] = commit.read_text().strip()
+        stages = lineage.derive(provenance.get("resolved_config"), run_path)
+        if stages:
+            provenance["lineage"] = stages
     elif run_dir:
         provenance["run_dir_missing"] = str(run_dir)
     return provenance

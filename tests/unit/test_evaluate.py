@@ -359,7 +359,9 @@ def test_leaderboard_renders_and_detects_drift(instances, tmp_path):
 
     text = output.read_text()
     assert "GENERATED FILE" in text
-    assert "unit_task_v1" in text and record_path.stem in text
+    # The record's name is not shown: the table says its parts in columns.
+    assert "unit_task_v1" in text and record_path.stem == "unit_run.step42.identity"
+    assert "| 1 | unit_run | — | 42 |" in text
     # The postprocessor is a column, so a reader cannot mistake a post-processing difference for a
     # model difference.
     assert "postprocess" in text
