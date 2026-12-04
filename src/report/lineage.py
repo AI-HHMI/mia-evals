@@ -138,19 +138,19 @@ def _run(stage: dict[str, Any], name: str) -> str:
 
 
 def _parts(stage: dict[str, Any]) -> tuple[tuple[str, str], ...]:
-    """A stage in a few words, as `(role, text)` pieces: `lmd_ssl_v3 / 1a_base, step 250k` is an
+    """A stage in a few words, as `(role, text)` pieces: `lmd_ssl_v3 / 1a_base / step 250k` is an
     experiment, a config and a step, with what joins them under the role `""`."""
     kind = stage.get("kind")
     if kind == "scratch":
         return (("none", "none"),)
     if kind == "checkpoint":
         return (("checkpoint", _HASH.sub("", Path(str(stage.get("path"))).stem)),)
-    parts: list[tuple[str, str]] = []
-    for role in ("experiment", "config"):
-        if stage.get(role):
-            parts += [("", " / ")] * bool(parts) + [(role, str(stage[role]))]
+    found = [(role, str(stage[role])) for role in ("experiment", "config") if stage.get(role)]
     if "step" in stage:
-        parts += [("", ", ")] * bool(parts) + [("step", f"step {short_count(stage['step'])}")]
+        found.append(("step", f"step {short_count(stage['step'])}"))
+    parts: list[tuple[str, str]] = []
+    for piece in found:
+        parts += [("", " / ")] * bool(parts) + [piece]
     return tuple(parts)
 
 

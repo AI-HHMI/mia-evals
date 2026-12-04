@@ -69,9 +69,9 @@ def test_the_chain_runs_from_the_scored_run_back_to_a_published_checkpoint(tmp_p
 
     record = _record(_derive(scored))
     assert lineage.model_label(record) == "1a_base_250k"
-    assert lineage.pretraining(record) == "lmd_ssl_v3 / 1a_base, step 250k"
+    assert lineage.pretraining(record) == "lmd_ssl_v3 / 1a_base / step 250k"
     assert lineage.pretraining_parts(record) == (
-        ("experiment", "lmd_ssl_v3"), ("", " / "), ("config", "1a_base"), ("", ", "),
+        ("experiment", "lmd_ssl_v3"), ("", " / "), ("config", "1a_base"), ("", " / "),
         ("step", "step 250k"))
     assert lineage.details(record) == (
         "lmd_ssl_v3_cellmap / lmd3cm__1a_base_250k_20261201_100754: semantic_seg, unetr decoder"
@@ -113,7 +113,7 @@ def test_a_deleted_ancestor_ends_the_chain_with_its_name_and_step(tmp_path):
                          "config": "1a_dinov3_simmim_pretrain", "run": gone.name,
                          "run_dir": str(gone), "step": 100000, "found": False}
     record = _record(stages)
-    assert lineage.pretraining(record) == "lmd_ssl_v1 / 1a_dinov3_simmim_pretrain, step 100k"
+    assert lineage.pretraining(record) == "lmd_ssl_v1 / 1a_dinov3_simmim_pretrain / step 100k"
     assert lineage.details(record)[-1] == (
         f"from step 100k of lmd_ssl_v1 / {gone.name} (run directory not found; "
         "earlier stages unknown)")
@@ -158,7 +158,7 @@ def test_a_producer_without_a_run_directory_declares_its_own_start():
     assert lineage.pretraining(both) == "stated" and lineage.model_label(both) == "a"
     # A run outside `<experiment>/runs/` has no experiment to name: config and step alone.
     plain = _record([{"kind": "run", "config": "a"}, {"kind": "run", "config": "b", "step": 5000}])
-    assert lineage.pretraining_parts(plain) == (("config", "b"), ("", ", "), ("step", "step 5k"))
+    assert lineage.pretraining_parts(plain) == (("config", "b"), ("", " / "), ("step", "step 5k"))
 
 
 @pytest.mark.unit

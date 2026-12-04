@@ -23,7 +23,6 @@ from .common import views_link
 from .links import Link, default_shares
 from .record import load_task, task_names, task_version
 from .table import (
-    ARROWS,
     LINKS_NOTE,
     MIXED_REGIONS,
     NO_RECORDS,
@@ -231,6 +230,9 @@ for (const fold of document.querySelectorAll("button.fold")) fold.onclick = () =
 </body></html>
 """
 
+#: Which way a metric key is better, as the glossary under a table shows it.
+ARROWS = {True: "↑", False: "↓", None: ""}
+
 #: The class of each piece of a pretraining cell (`lineage.pretraining_parts`), which sets its
 #: color; a checkpoint's file and a declared text read as the config does.
 ROLES = {"experiment": "exp", "config": "cfg", "step": "stp", "none": "non", "": "sep"}
@@ -278,17 +280,11 @@ def _bold(text: str) -> str:
 
 
 def _header(column: Column) -> str:
-    """The README's header text; a metric column's `<metric>.` prefix sits on its own line, and
-    the ranking column's arrow is set as the glossary's are."""
+    """The README's header text; a metric column's `<metric>.` prefix sits on its own line."""
     numeric = ' class="n"' if column.kind in ("rank", "step", "metric") else ""
     prefix, dot, rest = column.header.partition(".")
     if column.kind == "metric" and dot:
-        key, space, arrow = rest.rpartition(" ")
-        if space and arrow in (ARROWS[True], ARROWS[False]):
-            rest = f'{escape(key)} <span class="arrow">{arrow}</span>'
-        else:
-            rest = escape(rest)
-        return f'<th{numeric}><span class="pre">{escape(prefix + dot)}</span>{rest}</th>'
+        return f'<th{numeric}><span class="pre">{escape(prefix + dot)}</span>{escape(rest)}</th>'
     return f"<th{numeric}>{escape(column.header)}</th>"
 
 

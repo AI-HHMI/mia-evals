@@ -275,7 +275,7 @@ def test_links_truth_regions_and_missing_values_read_the_same_in_both():
     first, second = content["groups"]
     # How a row was scored comes before its numbers: postprocess and truth, then the metrics.
     assert first["headers"] == ["#", "model", "pretraining", "step", "links", "postprocess",
-                                "truth", "voxel_instance.pq ↑", "voxel_instance.voi_merge",
+                                "truth", "voxel_instance.pq", "voxel_instance.voi_merge",
                                 "voxel_instance.voi_split"]
     assert [block["run"] for block in first["blocks"]] == [["1", "b", "—"], ["2", "a", "—"]]
     b, a = (block["rows"][0] for block in first["blocks"])      # step, links, postprocess, ...
@@ -287,7 +287,7 @@ def test_links_truth_regions_and_missing_values_read_the_same_in_both():
     # The page's highlight follows each metric's own direction: pq up, voi_split down.
     group = table.groups[0]
     at = {column.header: j for j, column in enumerate(group.columns)}
-    assert [r.cells[at["voxel_instance.pq ↑"]].best for r in group.rows] == [True, False]
+    assert [r.cells[at["voxel_instance.pq"]].best for r in group.rows] == [True, False]
     assert [r.cells[at["voxel_instance.voi_split"]].best for r in group.rows] == [False, True]
 
 
@@ -353,9 +353,10 @@ def test_a_run_scored_through_two_routes_keeps_both_under_it():
 
 
 @pytest.mark.unit
-def test_the_ranking_column_says_which_way_is_better_with_an_arrow():
-    """`↑` after the ranking metric's name when higher is better, `↓` when lower is, in the README
-    and on the page alike; with `↓` the lowest value ranks first and is the marked entry."""
+def test_no_header_says_which_way_is_better_the_pages_glossary_does():
+    """The ranking column is the first metric column, under the metric's name alone, whichever way
+    is better; with a metric where lower is better the lowest value ranks first and is the marked
+    entry. The arrows are the glossary's, under the table on the page."""
     def ranked(higher: bool) -> dict[str, Any]:
         rows = [_entry("a", 1000, 0.5), _entry("a", 2000, 0.2), _entry("b", 1000, 0.3)]
         for row in rows:
@@ -366,14 +367,14 @@ def test_the_ranking_column_says_which_way_is_better_with_an_arrow():
         return content["groups"][0]
 
     up, down = ranked(True), ranked(False)
-    assert up["headers"][5:] == ["postprocess", "voxel_instance.pq ↑"]
-    assert down["headers"][5:] == ["postprocess", "voxel_instance.pq ↓"]
+    assert up["headers"][5:] == down["headers"][5:] == ["postprocess", "voxel_instance.pq"]
     assert [(b["run"][1], b["best"]) for b in up["blocks"]] == [("a", 0), ("b", None)]
     assert [(b["run"][1], b["best"]) for b in down["blocks"]] == [("a", 1), ("b", None)]
     table = build("t", [_entry("a", 1000, 0.5)], None, None)
-    html = page.section(table)
-    assert '<span class="pre">voxel_instance.</span>pq <span class="arrow">↑</span></th>' in html
-    assert "is better" not in html + leaderboard.markdown(table)
+    html, readme = page.section(table), leaderboard.markdown(table)
+    assert '<th class="n"><span class="pre">voxel_instance.</span>pq</th>' in html
+    assert '<dt><span class="arrow">↑</span> pq</dt>' in html
+    assert "is better" not in html + readme and "↑" not in readme
 
 
 LINEAGE = [
@@ -406,7 +407,7 @@ def test_model_pretraining_and_stages_read_the_same_in_both():
     outside, ours, bare = content["groups"][0]["blocks"]
     assert outside["run"] == ["1", "cellpose-sam_ft", "Cellpose-SAM | cpsam"]
     assert outside["details"] == ["fine-tuned on frames 1 and 25"]
-    assert ours["run"] == ["2", "1a_base_250k", "lmd_ssl_v3 / 1a_base, step 250k"]
+    assert ours["run"] == ["2", "1a_base_250k", "lmd_ssl_v3 / 1a_base / step 250k"]
     assert ours["details"] == [
         "lmd_ssl_v3_cellmap / lmd3cm__1a_base_250k_20261201_100754: semantic_seg, unetr decoder"
         " · dinov3_vit3d, patch 8, window 256 · 25k steps · seed 0",
@@ -417,7 +418,7 @@ def test_model_pretraining_and_stages_read_the_same_in_both():
     assert bare["run"] == ["3", "ffn", "—"] and bare["details"] == []
     # The page sets the pieces of a pretraining cell apart: experiment, config and step.
     assert ('<td><span class="run"><span class="exp">lmd_ssl_v3</span><span class="sep"> / </span>'
-            '<span class="cfg">1a_base</span><span class="sep">, </span>'
+            '<span class="cfg">1a_base</span><span class="sep"> / </span>'
             '<span class="stp">step 250k</span></span></td>') in page.section(table)
     assert '<span class="run"><span class="cfg">Cellpose-SAM | cpsam</span></span>' in \
         page.section(table)

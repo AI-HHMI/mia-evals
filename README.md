@@ -335,7 +335,7 @@ names. Three columns state what a name holds:
 | column | shows | taken from |
 | --- | --- | --- |
 | `model` | the run's config name, such as `1a_base_250k` | the run directory's `resolved_config.json`; without one, the artifact's `run` |
-| `pretraining` | the run and step that the model was initialized from, such as `lmd_ssl_v3 / 1a_base, step 250k`; the file name of a published checkpoint; `none` for a model trained from scratch | the artifact's `pretraining` if it has one, else the run directory; `—` when neither states it |
+| `pretraining` | the run and step that the model was initialized from, such as `lmd_ssl_v3 / 1a_base / step 250k`; the file name of a published checkpoint; `none` for a model trained from scratch | the artifact's `pretraining` if it has one, else the run directory; `—` when neither states it |
 | `step` | the checkpoint | the artifact's `step` |
 
 For a mia-train run, `mia-evals score` follows `init.path` from run directory to run directory and

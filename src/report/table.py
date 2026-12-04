@@ -51,9 +51,6 @@ MAX_EXTRA_COLUMNS = 6
 #: The columns that describe a run, not one of its entries: both renderings show them once per run.
 RUN_KINDS = ("rank", "model", "pretraining")
 
-#: Which way a metric is better: after the ranking column's name, and in the page's glossary.
-ARROWS = {True: "↑", False: "↓", None: ""}
-
 
 @dataclass(frozen=True)
 class Column:
@@ -170,7 +167,9 @@ def _group(region: str, group: list[Submission], show_truth: bool,
     extra = extra[:MAX_EXTRA_COLUMNS]
 
     ranked = key_info(metric).get(key)
-    metric_columns = [Column("metric", f"{metric}.{key} {ARROWS[higher]}", metric, key, higher,
+    # The ranking metric is the first metric column. Which way it is better is the page glossary's
+    # to say, as for every other key.
+    metric_columns = [Column("metric", f"{metric}.{key}", metric, key, higher,
                              ranked.description if ranked else "")]
     for name, inner in extra:
         info = key_info(name).get(inner)
