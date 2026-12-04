@@ -575,7 +575,27 @@
         "train_tokens": true
       }
     },
-    "producer_commit": "36ff8f6d677a00595df5eed135b2a3eedc6d3083 (dirty)"
+    "producer_commit": "36ff8f6d677a00595df5eed135b2a3eedc6d3083 (dirty)",
+    "lineage": [
+      {
+        "kind": "run",
+        "experiment": "large_inputs_nisb",
+        "config": "w256_1cube",
+        "run": "large_inputs_nisb__w256_1cube_20261003_141051",
+        "run_dir": "/nrs/scicompsoft/orhane/mia-train-experiments/large_inputs_nisb/runs/large_inputs_nisb__w256_1cube_20261003_141051",
+        "algorithm": "affinity_seg",
+        "decoder": "unetr",
+        "model": "dinov3_vit3d",
+        "patch_size": 16,
+        "window": 256,
+        "steps": 500000,
+        "seed": 0
+      },
+      {
+        "kind": "checkpoint",
+        "path": "/groups/miaai/miaai/pretrained_models/dinov3/dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth"
+      }
+    ]
   },
   "views": {},
   "versions": {

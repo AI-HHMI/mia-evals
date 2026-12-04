@@ -907,7 +907,26 @@
         "train_tokens": true
       }
     },
-    "producer_commit": "4ad2462eecc2ff629077a0025994de14536460aa (dirty)"
+    "producer_commit": "4ad2462eecc2ff629077a0025994de14536460aa (dirty)",
+    "lineage": [
+      {
+        "kind": "run",
+        "experiment": "sam_lmd_v1",
+        "config": "arm12_8nm_gb16_musam128_sat493m_r0",
+        "run": "sam1__arm12_8nm_gb16_musam128_sat493m_r0_20260923_110837",
+        "run_dir": "/nrs/scicompsoft/orhane/mia-train-experiments/sam_lmd_v1/runs/sam1__arm12_8nm_gb16_musam128_sat493m_r0_20260923_110837",
+        "algorithm": "promptable_seg",
+        "model": "dinov3_vit3d",
+        "patch_size": 16,
+        "window": 256,
+        "steps": 200000,
+        "seed": 0
+      },
+      {
+        "kind": "checkpoint",
+        "path": "/groups/miaai/miaai/pretrained_models/dinov3/dinov3_vitl16_pretrain_sat493m-eadcf0ff.pth"
+      }
+    ]
   },
   "views": {
     "kasthuri15_ac4": {

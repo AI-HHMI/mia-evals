@@ -2674,7 +2674,40 @@
         "train_tokens": true
       }
     },
-    "producer_commit": "d5e9b3e4edf3047b4c0bf95e64d355e57f0464c7"
+    "producer_commit": "d5e9b3e4edf3047b4c0bf95e64d355e57f0464c7",
+    "lineage": [
+      {
+        "kind": "run",
+        "experiment": "lmd_ssl_v2",
+        "config": "2g_affinity_unetr_simmim_scratch",
+        "run": "lmd2__2g_affinity_unetr_simmim_scratch_20261020_124554",
+        "run_dir": "/nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v2/runs/lmd2__2g_affinity_unetr_simmim_scratch_20261020_124554",
+        "algorithm": "affinity_seg",
+        "decoder": "unetr",
+        "model": "dinov3_vit3d",
+        "patch_size": 8,
+        "window": 256,
+        "steps": 100000,
+        "seed": 0
+      },
+      {
+        "kind": "run",
+        "experiment": "lmd_ssl_v2",
+        "config": "1b_simmim_scratch_b32",
+        "run": "lmd2__1b_simmim_scratch_b32_20261017_205909",
+        "run_dir": "/nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v2/runs/lmd2__1b_simmim_scratch_b32_20261017_205909",
+        "step": 100000,
+        "algorithm": "simmim",
+        "model": "dinov3_vit3d",
+        "patch_size": 8,
+        "window": 256,
+        "steps": 100000,
+        "seed": 0
+      },
+      {
+        "kind": "scratch"
+      }
+    ]
   },
   "views": {
     "cns_mito_crop164_crop512": {

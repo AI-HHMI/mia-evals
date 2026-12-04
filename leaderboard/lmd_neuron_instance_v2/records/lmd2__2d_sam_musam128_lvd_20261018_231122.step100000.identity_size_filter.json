@@ -2609,7 +2609,26 @@
         "train_tokens": true
       }
     },
-    "producer_commit": "d5e9b3e4edf3047b4c0bf95e64d355e57f0464c7"
+    "producer_commit": "d5e9b3e4edf3047b4c0bf95e64d355e57f0464c7",
+    "lineage": [
+      {
+        "kind": "run",
+        "experiment": "lmd_ssl_v2",
+        "config": "2d_sam_musam128_lvd",
+        "run": "lmd2__2d_sam_musam128_lvd_20261018_231122",
+        "run_dir": "/nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v2/runs/lmd2__2d_sam_musam128_lvd_20261018_231122",
+        "algorithm": "promptable_seg",
+        "model": "dinov3_vit3d",
+        "patch_size": 8,
+        "window": 256,
+        "steps": 100000,
+        "seed": 0
+      },
+      {
+        "kind": "checkpoint",
+        "path": "/groups/miaai/miaai/pretrained_models/dinov3/dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth"
+      }
+    ]
   },
   "views": {
     "cns_mito_crop164": {

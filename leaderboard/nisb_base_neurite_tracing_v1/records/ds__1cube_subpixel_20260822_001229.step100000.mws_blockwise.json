@@ -553,7 +553,31 @@
         "train_tokens": true
       }
     },
-    "producer_commit": "13db75c2f467545b9085c9991eda94a50ee91723"
+    "producer_commit": "13db75c2f467545b9085c9991eda94a50ee91723",
+    "lineage": [
+      {
+        "kind": "run",
+        "experiment": "data_scaling",
+        "config": "1cube_subpixel",
+        "run": "ds__1cube_subpixel_20260822_001229",
+        "run_dir": "/nrs/scicompsoft/orhane/mia-train-experiments/data_scaling/runs/ds__1cube_subpixel_20260822_001229",
+        "algorithm": "affinity_seg",
+        "decoder": "subpixel",
+        "model": "dinov3_vit3d",
+        "patch_size": 16,
+        "window": 256,
+        "steps": 100000,
+        "seed": 0
+      },
+      {
+        "kind": "run",
+        "config": "1cube_interp",
+        "run": "ds__1cube_interp_20260821_094435",
+        "run_dir": "/nrs/scicompsoft/orhane/mia-train-runs/ds__1cube_interp_20260821_094435",
+        "step": 200000,
+        "found": false
+      }
+    ]
   },
   "views": {
     "nisb_base_seed101": {

@@ -495,7 +495,27 @@
         "train_tokens": true
       }
     },
-    "producer_commit": "8231bd66cfeeabd4c336358c30ea41c9344ef749 (dirty)"
+    "producer_commit": "8231bd66cfeeabd4c336358c30ea41c9344ef749 (dirty)",
+    "lineage": [
+      {
+        "kind": "run",
+        "experiment": "gary_comparison",
+        "config": "4b_dinov3sat_axial_subpixel_p8",
+        "run": "gary__4b_dinov3sat_axial_subpixel_p8_20260923_173431",
+        "run_dir": "/nrs/scicompsoft/orhane/mia-train-experiments/gary_comparison/runs/gary__4b_dinov3sat_axial_subpixel_p8_20260923_173431",
+        "algorithm": "affinity_seg",
+        "decoder": "subpixel",
+        "model": "dinov3_vit3d",
+        "patch_size": 8,
+        "window": 256,
+        "steps": 500000,
+        "seed": 0
+      },
+      {
+        "kind": "checkpoint",
+        "path": "/groups/miaai/miaai/pretrained_models/dinov3/dinov3_vitl16_pretrain_sat493m-eadcf0ff.pth"
+      }
+    ]
   },
   "views": {
     "hemibrain_eb_test": {

@@ -13406,7 +13406,41 @@
         "train_tokens": true
       }
     },
-    "producer_commit": "no git repository at /nrs/scicompsoft/orhane/probes/mia-train-pinned/a1812c2; run provenance unavailable"
+    "producer_commit": "no git repository at /nrs/scicompsoft/orhane/probes/mia-train-pinned/a1812c2; run provenance unavailable",
+    "lineage": [
+      {
+        "kind": "run",
+        "experiment": "lmd_ssl_v3_cellmap",
+        "config": "1a_simmim_lvd_b32_100k_task_fewshot_v1",
+        "run": "lmd3cm__1a_simmim_lvd_b32_100k_task_fewshot_v1_20261202_160210",
+        "run_dir": "/nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v3_cellmap/runs/lmd3cm__1a_simmim_lvd_b32_100k_task_fewshot_v1_20261202_160210",
+        "algorithm": "semantic_seg",
+        "decoder": "unetr",
+        "model": "dinov3_vit3d",
+        "patch_size": 8,
+        "window": 256,
+        "steps": 10000,
+        "seed": 0
+      },
+      {
+        "kind": "run",
+        "experiment": "lmd_ssl_v2",
+        "config": "1a_simmim_lvd_b32",
+        "run": "lmd2__1a_simmim_lvd_b32_20261017_185845",
+        "run_dir": "/nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v2/runs/lmd2__1a_simmim_lvd_b32_20261017_185845",
+        "step": 100000,
+        "algorithm": "simmim",
+        "model": "dinov3_vit3d",
+        "patch_size": 8,
+        "window": 256,
+        "steps": 100000,
+        "seed": 0
+      },
+      {
+        "kind": "checkpoint",
+        "path": "/groups/miaai/miaai/pretrained_models/dinov3/dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth"
+      }
+    ]
   },
   "views": {
     "jrc_cos7-1a_crop234": {

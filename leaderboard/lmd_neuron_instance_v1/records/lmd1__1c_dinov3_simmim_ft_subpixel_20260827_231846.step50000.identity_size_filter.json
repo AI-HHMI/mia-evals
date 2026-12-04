@@ -741,7 +741,46 @@
         "train_tokens": true
       }
     },
-    "producer_commit": "f05830c2bad8279b533360fab0dbbe33dde5d755"
+    "producer_commit": "f05830c2bad8279b533360fab0dbbe33dde5d755",
+    "lineage": [
+      {
+        "kind": "run",
+        "experiment": "lmd_ssl_v1",
+        "config": "1c_dinov3_simmim_ft_subpixel",
+        "run": "lmd1__1c_dinov3_simmim_ft_subpixel_20260827_231846",
+        "run_dir": "/nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v1/runs/lmd1__1c_dinov3_simmim_ft_subpixel_20260827_231846",
+        "algorithm": "affinity_seg",
+        "decoder": "subpixel",
+        "model": "dinov3_vit3d",
+        "patch_size": 16,
+        "window": 256,
+        "steps": 50000,
+        "seed": 0
+      },
+      {
+        "kind": "run",
+        "experiment": "lmd_ssl_v1",
+        "config": "1b_dinov3_simmim_ft_interpolate",
+        "run": "lmd1__1b_dinov3_simmim_ft_interpolate_20260827_192022",
+        "run_dir": "/nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v1/runs/lmd1__1b_dinov3_simmim_ft_interpolate_20260827_192022",
+        "step": 50000,
+        "algorithm": "affinity_seg",
+        "decoder": "interpolate",
+        "model": "dinov3_vit3d",
+        "patch_size": 16,
+        "window": 256,
+        "steps": 50000,
+        "seed": 0
+      },
+      {
+        "kind": "run",
+        "config": "1a_dinov3_simmim_pretrain",
+        "run": "lmd1__1a_dinov3_simmim_pretrain_20260825_122541",
+        "run_dir": "/nrs/scicompsoft/orhane/mia-train-runs/lmd1__1a_dinov3_simmim_pretrain_20260825_122541",
+        "step": 100000,
+        "found": false
+      }
+    ]
   },
   "views": {
     "kasthuri15_ac4": {

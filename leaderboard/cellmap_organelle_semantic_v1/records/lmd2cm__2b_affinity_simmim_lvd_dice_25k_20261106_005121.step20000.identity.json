@@ -11495,7 +11495,56 @@
         "train_tokens": true
       }
     },
-    "producer_commit": "4e719562dcafc4761c3a30359899467af2ba38cb (dirty)"
+    "producer_commit": "4e719562dcafc4761c3a30359899467af2ba38cb (dirty)",
+    "lineage": [
+      {
+        "kind": "run",
+        "experiment": "lmd_ssl_v2_cellmap",
+        "config": "2b_affinity_simmim_lvd_dice_25k",
+        "run": "lmd2cm__2b_affinity_simmim_lvd_dice_25k_20261106_005121",
+        "run_dir": "/nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v2_cellmap/runs/lmd2cm__2b_affinity_simmim_lvd_dice_25k_20261106_005121",
+        "algorithm": "semantic_seg",
+        "decoder": "unetr",
+        "model": "dinov3_vit3d",
+        "patch_size": 8,
+        "window": 256,
+        "steps": 25000,
+        "seed": 0
+      },
+      {
+        "kind": "run",
+        "experiment": "lmd_ssl_v2",
+        "config": "2f_affinity_unetr_simmim_lvd",
+        "run": "lmd2__2f_affinity_unetr_simmim_lvd_20261020_200659",
+        "run_dir": "/nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v2/runs/lmd2__2f_affinity_unetr_simmim_lvd_20261020_200659",
+        "step": 100000,
+        "algorithm": "affinity_seg",
+        "decoder": "unetr",
+        "model": "dinov3_vit3d",
+        "patch_size": 8,
+        "window": 256,
+        "steps": 100000,
+        "seed": 0
+      },
+      {
+        "kind": "run",
+        "experiment": "lmd_ssl_v2",
+        "config": "1a_simmim_lvd_b32",
+        "run": "lmd2__1a_simmim_lvd_b32_20261017_185845",
+        "run_dir": "/nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v2/runs/lmd2__1a_simmim_lvd_b32_20261017_185845",
+        "step": 100000,
+        "algorithm": "simmim",
+        "model": "dinov3_vit3d",
+        "patch_size": 8,
+        "window": 256,
+        "steps": 100000,
+        "seed": 0
+      },
+      {
+        "kind": "checkpoint",
+        "path": "/groups/miaai/miaai/pretrained_models/dinov3/dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth"
+      }
+    ]
   },
   "views": {
     "jrc_cos7-1a_crop236": {

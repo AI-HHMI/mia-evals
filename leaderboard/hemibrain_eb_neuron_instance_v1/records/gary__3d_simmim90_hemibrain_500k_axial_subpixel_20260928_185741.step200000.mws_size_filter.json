@@ -492,7 +492,40 @@
         "train_tokens": true
       }
     },
-    "producer_commit": "75f7494374fda644f847dc81985af79bb5e3ec0f (dirty)"
+    "producer_commit": "75f7494374fda644f847dc81985af79bb5e3ec0f (dirty)",
+    "lineage": [
+      {
+        "kind": "run",
+        "experiment": "gary_comparison",
+        "config": "3d_simmim90_hemibrain_500k_axial_subpixel",
+        "run": "gary__3d_simmim90_hemibrain_500k_axial_subpixel_20260928_185741",
+        "run_dir": "/nrs/scicompsoft/orhane/mia-train-experiments/gary_comparison/runs/gary__3d_simmim90_hemibrain_500k_axial_subpixel_20260928_185741",
+        "algorithm": "affinity_seg",
+        "decoder": "subpixel",
+        "model": "dinov3_vit3d",
+        "patch_size": 16,
+        "window": 256,
+        "steps": 500000,
+        "seed": 0
+      },
+      {
+        "kind": "run",
+        "experiment": "gary_comparison",
+        "config": "2c_simmim_hemibrain_mask90",
+        "run": "gary__2c_simmim_hemibrain_mask90_20260926_212813",
+        "run_dir": "/nrs/scicompsoft/orhane/mia-train-experiments/gary_comparison/runs/gary__2c_simmim_hemibrain_mask90_20260926_212813",
+        "step": 500000,
+        "algorithm": "simmim",
+        "model": "dinov3_vit3d",
+        "patch_size": 16,
+        "window": 256,
+        "steps": 500000,
+        "seed": 0
+      },
+      {
+        "kind": "scratch"
+      }
+    ]
   },
   "views": {
     "hemibrain_eb_test": {

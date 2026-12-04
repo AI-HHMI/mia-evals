@@ -2674,7 +2674,26 @@
         "train_tokens": true
       }
     },
-    "producer_commit": "d5e9b3e4edf3047b4c0bf95e64d355e57f0464c7"
+    "producer_commit": "d5e9b3e4edf3047b4c0bf95e64d355e57f0464c7",
+    "lineage": [
+      {
+        "kind": "run",
+        "experiment": "lmd_ssl_v2",
+        "config": "2b_affinity_unetr_scratch",
+        "run": "lmd2__2b_affinity_unetr_scratch_20261018_215937",
+        "run_dir": "/nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v2/runs/lmd2__2b_affinity_unetr_scratch_20261018_215937",
+        "algorithm": "affinity_seg",
+        "decoder": "unetr",
+        "model": "dinov3_vit3d",
+        "patch_size": 8,
+        "window": 256,
+        "steps": 100000,
+        "seed": 0
+      },
+      {
+        "kind": "scratch"
+      }
+    ]
   },
   "views": {
     "cns_mito_crop164_crop512": {
