@@ -153,6 +153,9 @@ write_artifact(
     "prediction.zarr", labels, kind="instances",
     background_id=0, origin=(0, 0, 0),
     run="my_run", step=50000,          # any extra keyword is kept as provenance
+    # The following arguments are optional. They provide additional information about the model 
+    # that produced these artifacts and appear on the leaderboard entry.
+    pretraining="Cellpose-SAM (cpsam)", description="fine-tuned on the task's fit split",
 )
 ```
 
