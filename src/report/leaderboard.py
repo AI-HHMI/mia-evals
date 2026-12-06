@@ -176,7 +176,7 @@ def _runs(group: Group) -> list[str]:
         if block.details:
             first = block.rows[0].cells
             out.append(f"- **{first[rank].text}. {first[model].text}**")
-            out.extend(f"  - {line}" for line in block.details)
+            out.extend("  - " + "".join(text for _, text in line) for line in block.details)
     return [f"**{RUNS_LABEL}**\n", *out, ""] if out else []
 
 

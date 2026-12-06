@@ -412,15 +412,24 @@ def test_model_pretraining_and_stages_read_the_same_in_both():
 
     outside, ours, bare = content["groups"][0]["blocks"]
     assert outside["run"] == ["1", "cellpose-sam_ft", "Cellpose-SAM | cpsam"]
-    assert outside["details"] == ["fine-tuned on frames 1 and 25"]
+    assert outside["details"] == ["description: fine-tuned on frames 1 and 25"]
     assert ours["run"] == ["2", "1a_base_250k", "lmd_ssl_v3 / 1a_base / step 250k"]
     assert ours["details"] == [
-        "lmd_ssl_v3_cellmap / lmd3cm__1a_base_250k_20261201_100754: semantic_seg, unetr decoder"
-        " · dinov3_vit3d, patch 8, window 256 · 25k steps · seed 0",
-        "from step 250k of lmd_ssl_v3 / lmd3__1a_base_20261125_011836: simmim"
-        " · dinov3_vit3d, patch 8, window 256 · 250k steps · seed 0",
-        "from dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth (external checkpoint)",
+        "finetuning: lmd_ssl_v3_cellmap / lmd3cm__1a_base_250k_20261201_100754 · semantic_seg,"
+        " unetr decoder · dinov3_vit3d, patch 8, window 256 · 25k steps · seed 0"
+        " · started 2026-12-01",
+        "pretraining: lmd_ssl_v3 / lmd3__1a_base_20261125_011836 / step 250k of 250k · simmim"
+        " · dinov3_vit3d, patch 8, window 256 · seed 0 · started 2026-11-25",
+        "base model: dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth",
     ]
+    # The page sets a line's label apart and colors its name as it colors a pretraining cell.
+    assert ('<li><span class="lab">pretraining:</span><span class="sep"> </span>'
+            '<span class="exp">lmd_ssl_v3</span><span class="sep"> / </span>'
+            '<span class="cfg">lmd3__1a_base_20261125_011836</span><span class="sep"> / </span>'
+            '<span class="stp">step 250k of 250k</span><span class="sep"> · </span>'
+            '<span class="fac">simmim · dinov3_vit3d, patch 8, window 256 · seed 0</span>'
+            '<span class="sep"> · </span><span class="fac">started 2026-11-25</span></li>'
+            ) in page.section(table)
     assert bare["run"] == ["3", "ffn", "—"] and bare["details"] == []
     # The page sets the pieces of a pretraining cell apart: experiment, config and step.
     assert ('<td><span class="run"><span class="exp">lmd_ssl_v3</span><span class="sep"> / </span>'
@@ -478,7 +487,7 @@ def test_a_long_region_list_is_set_in_columns_and_still_reads_the_same():
 @pytest.mark.unit
 def test_the_crops_sit_in_a_box_of_their_own_under_the_glossary_folded_away():
     """Each table is followed by its glossary, then by a box holding its test crops: a `<details>`
-    that stays closed until its label is clicked."""
+    that stays closed until its label, which gives their number, is clicked."""
     table = build("t", [_row("a", 0.5), _row("c", 0.6, shape=8)], None, None)   # two regions
     html = page.section(table)
     sets = html.split('<div class="set">')[1:]
@@ -486,7 +495,7 @@ def test_the_crops_sit_in_a_box_of_their_own_under_the_glossary_folded_away():
     for part in sets:
         order = [part.index(mark) for mark in (
             "<table>", '<dl class="legend card">', '<div class="crops card">',
-            f'<details class="region"><summary>{REGION_LABEL}</summary><ul>')]
+            '<details class="region"><summary>Test crops (1):</summary><ul>')]
         assert order == sorted(order)
         # Closed: the tag carries no `open`. One list only: no record holds a fit split.
         assert part.count("<details") == part.count('<details class="region">') == 1
@@ -505,13 +514,13 @@ def test_the_fit_crops_are_listed_under_the_test_crops_where_a_record_holds_them
     table = build("t", [fitted("a", 0.9, None), fitted("b", 0.5, ["f1", "f2"])], None, None)
     assert table.groups[0].fit == ("f1", "f2")
     html, readme = page.section(table), leaderboard.markdown(table)
-    assert (f'</ul></details><details class="fit"><summary>{FIT_LABEL}</summary>'
+    assert ('</ul></details><details class="fit"><summary>Fit crops (2):</summary>'
             "<ul><li>f1</li><li>f2</li></ul></details></div>") in html
     assert html.count("<details") == 2 and html.count('<details class="region">') == 1
     assert FIT_LABEL not in readme and read_markdown(readme) == read_page(html)["t"]
 
     many = [f"f{i:02d}" for i in range(page.REGION_ROWS + 1)]
-    assert f'<details class="fit"><summary>{FIT_LABEL}</summary><ul class="cols">' in \
+    assert f'<details class="fit"><summary>Fit crops ({len(many)}):</summary><ul class="cols">' in \
         page.section(build("t", [fitted("a", 0.9, many)], None, None))
     assert '<details class="fit">' not in \
         page.section(build("t", [fitted("a", 0.9, None)], None, None))

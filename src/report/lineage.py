@@ -22,6 +22,8 @@ _CHECKPOINT = re.compile(r"(?P<run_dir>.+)/checkpoints/step_(?P<step>\d+)/?")
 _STAMP = re.compile(r"_\d{8}_\d{6}$")
 #: The hash a published checkpoint's file name ends in (`..._lvd1689m-8aa4cbdd.pth`).
 _HASH = re.compile(r"-[0-9a-f]{8}$")
+#: The day in that launch time: when the run started.
+_DAY = re.compile(r"_(\d{4})(\d{2})(\d{2})_\d{6}$")
 
 NOT_STATED = "—"
 
@@ -132,11 +134,6 @@ def short_count(value: Any) -> str:
     return f"{value // 1_000}k" if value % 1_000 == 0 else str(value)
 
 
-def _run(stage: dict[str, Any], name: str) -> str:
-    """A run by its experiment and its `config` or `run` name: `lmd_ssl_v3 / 1a_base`."""
-    return " / ".join(str(part) for part in (stage.get("experiment"), stage.get(name)) if part)
-
-
 def _parts(stage: dict[str, Any]) -> tuple[tuple[str, str], ...]:
     """A stage in a few words, as `(role, text)` pieces: `lmd_ssl_v3 / 1a_base / step 250k` is an
     experiment, a config and a step, with what joins them under the role `""`."""
@@ -166,9 +163,9 @@ def _extent(value: Any) -> str:
     return str(value)
 
 
-def _facts(stage: dict[str, Any]) -> str:
+def _facts(stage: dict[str, Any], steps: bool = True) -> str:
     """What a run trained: `semantic_seg, unetr decoder · dinov3_vit3d, patch 8, window 256 · 25k
-    steps · seed 0`, each part only when the stage records it."""
+    steps · seed 0`, each part only when the stage records it; `steps` off leaves its length out."""
     trained = [str(stage["algorithm"])] if stage.get("algorithm") else []
     if stage.get("decoder"):
         trained.append(f"{stage['decoder']} decoder")
@@ -176,7 +173,7 @@ def _facts(stage: dict[str, Any]) -> str:
     network += [f"{word} {_extent(stage[key])}"
                 for word, key in (("patch", "patch_size"), ("window", "window")) if key in stage]
     parts = [", ".join(trained), ", ".join(network)]
-    if "steps" in stage:
+    if steps and "steps" in stage:
         parts.append(f"{short_count(stage['steps'])} steps")
     if "seed" in stage:
         parts.append(f"seed {stage['seed']}")
@@ -203,22 +200,50 @@ def pretraining(submission: Submission) -> str:
     return "".join(text for _, text in pretraining_parts(submission))
 
 
-def details(submission: Submission) -> tuple[str, ...]:
-    """A run's panel: the artifact's description, the scored run, then a line per earlier stage."""
+def _line(label: str, name: list[tuple[str, str]],
+          *more: tuple[str, str]) -> tuple[tuple[str, str], ...]:
+    """One line of a run's panel in `(role, text)` pieces: its label, the pieces of its name
+    joined by ` / `, then each further piece that has any text after a ` · `."""
+    pieces = [("label", f"{label}:"), ("", " ")]
+    for position, piece in enumerate(name):
+        pieces += [("", " / ")] * bool(position) + [piece]
+    for piece in more:
+        if piece[1]:
+            pieces += [("", " · ")] * (len(pieces) > 2) + [piece]
+    return tuple(pieces)
+
+
+def _run_line(label: str, stage: dict[str, Any], scored: bool) -> tuple[tuple[str, str], ...]:
+    """A training run's line: its experiment and directory name, what it trained, the day it
+    started. An earlier run also names the checkpoint the next stage took: `step 25k of 250k`."""
+    name = [(role, str(stage[role])) for role in ("experiment", "run") if stage.get(role)]
+    if not scored and "step" in stage:
+        whole = f" of {short_count(stage['steps'])}" if "steps" in stage else ""
+        name.append(("step", f"step {short_count(stage['step'])}{whole}"))
+    day = _DAY.search(str(stage.get("run") or ""))
+    gone = stage.get("found") is False
+    return _line(label, name, ("facts", _facts(stage, steps=scored)),
+                 ("date", f"started {day[1]}-{day[2]}-{day[3]}" if day else ""),
+                 ("note", "run directory not found; earlier stages unknown" if gone else ""))
+
+
+def details(submission: Submission) -> tuple[tuple[tuple[str, str], ...], ...]:
+    """A run's panel, each line in `(role, text)` pieces: the artifact's `description`; the scored
+    run as `finetuning` (`training` when it started from nothing); every earlier run as
+    `pretraining`; and the `base model`, the published checkpoint the first run started from."""
     described = _declared(submission, "description")
-    lines = [described] if described else []
-    for position, stage in enumerate(stages(submission)):
-        kind, facts = stage.get("kind"), _facts(stage)
+    lines = [_line("description", [("declared", described)])] if described else []
+    chain = stages(submission)
+    started_from_something = len(chain) > 1 and chain[1].get("kind") != "scratch"
+    for position, stage in enumerate(chain):
+        kind = stage.get("kind")
         if kind == "scratch":
-            lines.append("from scratch")
+            lines.append(_line("base model", [("none", "none (trained from scratch)")]))
         elif kind == "checkpoint":
-            lines.append(f"from {Path(str(stage.get('path'))).name} (external checkpoint)")
+            lines.append(_line("base model", [("checkpoint", Path(str(stage.get("path"))).name)]))
+        elif position:
+            lines.append(_run_line("pretraining", stage, scored=False))
         else:
-            # The scored run by its directory's name; an earlier one with the checkpoint taken.
-            run = _run(stage, "run")
-            where = f"from step {short_count(stage.get('step'))} of {run}" if position else run
-            if stage.get("found") is False:
-                lines.append(f"{where} (run directory not found; earlier stages unknown)")
-            else:
-                lines.append(where + (f": {facts}" if facts else ""))
+            label = "finetuning" if started_from_something else "training"
+            lines.append(_run_line(label, stage, scored=True))
     return tuple(lines)

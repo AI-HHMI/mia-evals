@@ -19,14 +19,14 @@ The artifact/checkpoint/view links below point to locations on the Janelia clust
 **Runs:**
 
 - **1. 1c_dinov3_simmim_ft_subpixel**
-  - lmd_ssl_v1 / lmd1__1c_dinov3_simmim_ft_subpixel_20260827_231846: affinity_seg, subpixel decoder · dinov3_vit3d, patch 16, window 256 · 50k steps · seed 0
-  - from step 50k of lmd_ssl_v1 / lmd1__1b_dinov3_simmim_ft_interpolate_20260827_192022: affinity_seg, interpolate decoder · dinov3_vit3d, patch 16, window 256 · 50k steps · seed 0
-  - from step 100k of lmd1__1a_dinov3_simmim_pretrain_20260825_122541 (run directory not found; earlier stages unknown)
+  - finetuning: lmd_ssl_v1 / lmd1__1c_dinov3_simmim_ft_subpixel_20260827_231846 · affinity_seg, subpixel decoder · dinov3_vit3d, patch 16, window 256 · 50k steps · seed 0 · started 2026-08-27
+  - pretraining: lmd_ssl_v1 / lmd1__1b_dinov3_simmim_ft_interpolate_20260827_192022 / step 50k of 50k · affinity_seg, interpolate decoder · dinov3_vit3d, patch 16, window 256 · seed 0 · started 2026-08-27
+  - pretraining: lmd1__1a_dinov3_simmim_pretrain_20260825_122541 / step 100k · started 2026-08-25 · run directory not found; earlier stages unknown
 - **2. 2c_dinov3_lvd_ft_subpixel**
-  - lmd_ssl_v1 / lmd1__2c_dinov3_lvd_ft_subpixel_20260824_183919: affinity_seg, subpixel decoder · dinov3_vit3d, patch 16, window 256 · 50k steps · seed 0
-  - from step 50k of lmd_ssl_v1 / lmd1__2b_dinov3_lvd_ft_interpolate_20260824_143418: affinity_seg, interpolate decoder · dinov3_vit3d, patch 16, window 256 · 50k steps · seed 0
-  - from dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth (external checkpoint)
+  - finetuning: lmd_ssl_v1 / lmd1__2c_dinov3_lvd_ft_subpixel_20260824_183919 · affinity_seg, subpixel decoder · dinov3_vit3d, patch 16, window 256 · 50k steps · seed 0 · started 2026-08-24
+  - pretraining: lmd_ssl_v1 / lmd1__2b_dinov3_lvd_ft_interpolate_20260824_143418 / step 50k of 50k · affinity_seg, interpolate decoder · dinov3_vit3d, patch 16, window 256 · seed 0 · started 2026-08-24
+  - base model: dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth
 - **3. 3c_muvit_mae_ft_subpixel**
-  - lmd_ssl_v1 / lmd1__3c_muvit_mae_ft_subpixel_20260905_074206: affinity_seg, subpixel decoder · muvit3d, patch 16, window 256 · 50k steps · seed 0
-  - from step 50k of lmd_ssl_v1 / lmd1__3b_muvit_mae_ft_interpolate_20260904_193519: affinity_seg, interpolate decoder · muvit3d, patch 16, window 256 · 50k steps · seed 0
-  - from step 80k of lmd1__3a_muvit_mae_pretrain_20260825_122541 (run directory not found; earlier stages unknown)
+  - finetuning: lmd_ssl_v1 / lmd1__3c_muvit_mae_ft_subpixel_20260905_074206 · affinity_seg, subpixel decoder · muvit3d, patch 16, window 256 · 50k steps · seed 0 · started 2026-09-05
+  - pretraining: lmd_ssl_v1 / lmd1__3b_muvit_mae_ft_interpolate_20260904_193519 / step 50k of 50k · affinity_seg, interpolate decoder · muvit3d, patch 16, window 256 · seed 0 · started 2026-09-04
+  - pretraining: lmd1__3a_muvit_mae_pretrain_20260825_122541 / step 80k · started 2026-08-25 · run directory not found; earlier stages unknown

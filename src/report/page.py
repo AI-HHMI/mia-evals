@@ -149,6 +149,11 @@ PAGE = """<!doctype html>
  tr.more ul { position: sticky; left: 42px; width: fit-content; max-width: calc(100vw - 120px);
   margin: 0 0 0 28px; padding: 0; list-style: none; }
  tr.more li + li { margin-top: 2px; }
+ /* a stage's line: its label, then its name in the colors of a pretraining cell */
+ .lab { display: inline-block; min-width: 88px; color: var(--ink); font-weight: 600; }
+ tr.more .exp, tr.more .cfg, tr.more .stp { font-family: ui-monospace, SFMono-Regular, Menlo,
+  Consolas, monospace; font-size: 12px; }
+ tr.more .cfg { color: var(--ink); }
  button.fold { all: unset; cursor: pointer; }
  button.fold::before { content: "\\25B8"; display: inline-block; width: 14px;
   color: var(--muted); font-size: 11px; }
@@ -240,7 +245,9 @@ ARROWS = {True: "↑", False: "↓", None: ""}
 
 #: The class of each piece of a pretraining cell (`lineage.pretraining_parts`), which sets its
 #: color; a checkpoint's file and a declared text read as the config does.
-ROLES = {"experiment": "exp", "config": "cfg", "step": "stp", "none": "non", "": "sep"}
+ROLES = {"experiment": "exp", "config": "cfg", "run": "cfg", "checkpoint": "cfg",
+         "declared": "cfg", "step": "stp", "none": "non", "": "sep",
+         "label": "lab", "facts": "fac", "date": "fac", "note": "fac"}
 
 #: A list of crops is one volume per row up to this many volumes, and set in columns above
 #: it: the CellMap task scores 43 crops.
@@ -309,11 +316,14 @@ def _links(links: tuple[Link, ...]) -> str:
     return "".join(out)
 
 
+def _pieces(parts: Sequence[tuple[str, str]]) -> str:
+    """`(role, text)` pieces as spans, each in its role's class."""
+    return "".join(f'<span class="{ROLES[role]}">{escape(text)}</span>' for role, text in parts)
+
+
 def _cell(column: Column, cell: Cell) -> str:
     if column.kind == "pretraining" and cell.parts:
-        pieces = "".join(f'<span class="{ROLES.get(role, "cfg")}">{escape(text)}</span>'
-                         for role, text in cell.parts)
-        return f'<td><span class="run">{pieces}</span></td>'
+        return f'<td><span class="run">{_pieces(cell.parts)}</span></td>'
     if column.kind in ("model", "pretraining"):
         return f'<td><span class="run">{escape(cell.text)}</span></td>'
     if column.kind == "links":
@@ -353,7 +363,7 @@ def _block(columns: tuple[Column, ...], block: Block) -> str:
         rows.append(f'<tr class="entry{" top" if marked else ""}" '
                     f'data-id="{escape(row.identifier)}">{cells}</tr>')
     if block.details:
-        items = "".join(f"<li>{escape(line)}</li>" for line in block.details)
+        items = "".join(f"<li>{_pieces(line)}</li>" for line in block.details)
         rows.append(f'<tr class="more"><td colspan="{len(columns)}"><ul>{items}</ul></td></tr>')
     return f'<tbody class="block">{"".join(rows)}</tbody>'
 
@@ -375,10 +385,11 @@ def _legend(columns: tuple[Column, ...]) -> str:
 
 
 def _crops(kind: str, label: str, volumes: Sequence[str]) -> str:
-    """A list of crops under its label, folded away until the label is clicked."""
+    """A list of crops under its label and their number, folded away until the label is clicked."""
     items = "".join(f"<li>{escape(volume)}</li>" for volume in volumes)
     columns = ' class="cols"' if len(volumes) > REGION_ROWS else ""
-    return (f'<details class="{kind}"><summary>{escape(label)}</summary>'
+    counted = f"{label.removesuffix(':')} ({len(volumes)}):"
+    return (f'<details class="{kind}"><summary>{escape(counted)}</summary>'
             f"<ul{columns}>{items}</ul></details>")
 
 

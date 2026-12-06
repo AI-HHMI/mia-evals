@@ -38,6 +38,11 @@ def _derive(run_dir: Path) -> list[dict[str, Any]]:
     return lineage.derive(json.loads((run_dir / "resolved_config.json").read_text()), run_dir)
 
 
+def _lines(record: Submission) -> list[str]:
+    """A run's panel as text, a line per stage."""
+    return ["".join(text for _, text in line) for line in lineage.details(record)]
+
+
 def _record(stages: list[dict[str, Any]] | None = None, **attrs: Any) -> Submission:
     return Submission(
         task_name="t", producer={"run": "the_run_20260101_000000", "step": 5000,
@@ -73,13 +78,19 @@ def test_the_chain_runs_from_the_scored_run_back_to_a_published_checkpoint(tmp_p
     assert lineage.pretraining_parts(record) == (
         ("experiment", "lmd_ssl_v3"), ("", " / "), ("config", "1a_base"), ("", " / "),
         ("step", "step 250k"))
-    assert lineage.details(record) == (
-        "lmd_ssl_v3_cellmap / lmd3cm__1a_base_250k_20261201_100754: semantic_seg, unetr decoder"
-        " · dinov3_vit3d, patch 8, window 256 · 25k steps · seed 0",
-        "from step 250k of lmd_ssl_v3 / lmd3__1a_base_20261125_011836: simmim"
-        " · dinov3_vit3d, patch 8, window 256 · 250k steps · seed 0",
-        "from dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth (external checkpoint)",
-    )
+    # Each stage says what it is; a run says the day it started, an earlier one which of its
+    # checkpoints was taken.
+    assert _lines(record) == [
+        "finetuning: lmd_ssl_v3_cellmap / lmd3cm__1a_base_250k_20261201_100754 · semantic_seg,"
+        " unetr decoder · dinov3_vit3d, patch 8, window 256 · 25k steps · seed 0"
+        " · started 2026-12-01",
+        "pretraining: lmd_ssl_v3 / lmd3__1a_base_20261125_011836 / step 250k of 250k · simmim"
+        " · dinov3_vit3d, patch 8, window 256 · seed 0 · started 2026-11-25",
+        "base model: dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth",
+    ]
+    assert lineage.details(record)[1][:7] == (
+        ("label", "pretraining:"), ("", " "), ("experiment", "lmd_ssl_v3"), ("", " / "),
+        ("run", "lmd3__1a_base_20261125_011836"), ("", " / "), ("step", "step 250k of 250k"))
 
 
 @pytest.mark.unit
@@ -91,7 +102,11 @@ def test_a_run_without_initialization_ends_the_chain_at_scratch(tmp_path):
     record = _record(stages)
     assert lineage.pretraining(record) == "none"
     assert lineage.pretraining_parts(record) == (("none", "none"),)
-    assert lineage.details(record)[-1] == "from scratch"
+    assert _lines(record) == [
+        "training: gary_comparison / gary__1b_scratch_20260917_093923 · affinity_seg, subpixel"
+        " decoder · dinov3_vit3d, patch 8, window 256 · 1k steps · seed 0 · started 2026-09-17",
+        "base model: none (trained from scratch)",
+    ]
 
     # Started from a published checkpoint directly: the cell names the file without its hash.
     direct = _run(tmp_path, "gary_comparison", "gary__1a_dinov3_20260916_215544",
@@ -114,9 +129,10 @@ def test_a_deleted_ancestor_ends_the_chain_with_its_name_and_step(tmp_path):
                          "run_dir": str(gone), "step": 100000, "found": False}
     record = _record(stages)
     assert lineage.pretraining(record) == "lmd_ssl_v1 / 1a_dinov3_simmim_pretrain / step 100k"
-    assert lineage.details(record)[-1] == (
-        f"from step 100k of lmd_ssl_v1 / {gone.name} (run directory not found; "
-        "earlier stages unknown)")
+    assert _lines(record)[0].startswith("finetuning: lmd_ssl_v1 / lmd1__1b_ft_20260827_192022 · ")
+    assert _lines(record)[1:] == [
+        f"pretraining: lmd_ssl_v1 / {gone.name} / step 100k · started 2026-08-25"
+        " · run directory not found; earlier stages unknown"]
 
 
 @pytest.mark.unit
@@ -151,7 +167,7 @@ def test_a_producer_without_a_run_directory_declares_its_own_start():
 
     declared = _record(pretraining="Cellpose-SAM (cpsam)", description=" fine-tuned on\n t1 ")
     assert lineage.pretraining_parts(declared) == (("declared", "Cellpose-SAM (cpsam)"),)
-    assert lineage.details(declared) == ("fine-tuned on t1",)
+    assert _lines(declared) == ["description: fine-tuned on t1"]
     assert lineage.pretraining(_record(pretraining="none")) == "none"
 
     both = _record([{"kind": "run", "config": "a"}, {"kind": "scratch"}], pretraining="stated")

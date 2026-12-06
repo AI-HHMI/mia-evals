@@ -95,7 +95,7 @@ class Block:
 
     rows: tuple[Row, ...]
     best: int
-    details: tuple[str, ...]
+    details: tuple[tuple[tuple[str, str], ...], ...]
 
 
 @dataclass(frozen=True)
