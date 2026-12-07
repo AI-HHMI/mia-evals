@@ -52,23 +52,23 @@ The artifact/checkpoint/view links below point to locations on the Janelia clust
 **Runs:**
 
 - **1. w512_5cube**
-  - finetuning: large_inputs_nisb / large_inputs_nisb__w512_5cube_20261003_141342 · affinity_seg, unetr decoder · dinov3_vit3d, patch 16, window 512 · 500k steps · seed 0 · started 2026-10-03
+  - finetuning: large_inputs_nisb / w512_5cube · affinity_seg, unetr decoder · dinov3_vit3d, patch 16, window 512 · 500k steps · seed 0 · started 2026-10-03
   - base model: dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth
 - **2. w512_3cube**
-  - finetuning: large_inputs_nisb / large_inputs_nisb__w512_3cube_20261003_141341 · affinity_seg, unetr decoder · dinov3_vit3d, patch 16, window 512 · 500k steps · seed 0 · started 2026-10-03
+  - finetuning: large_inputs_nisb / w512_3cube · affinity_seg, unetr decoder · dinov3_vit3d, patch 16, window 512 · 500k steps · seed 0 · started 2026-10-03
   - base model: dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth
 - **3. w256_5cube**
-  - finetuning: large_inputs_nisb / large_inputs_nisb__w256_5cube_20261003_141051 · affinity_seg, unetr decoder · dinov3_vit3d, patch 16, window 256 · 500k steps · seed 0 · started 2026-10-03
+  - finetuning: large_inputs_nisb / w256_5cube · affinity_seg, unetr decoder · dinov3_vit3d, patch 16, window 256 · 500k steps · seed 0 · started 2026-10-03
   - base model: dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth
 - **4. w256_1cube**
-  - finetuning: large_inputs_nisb / large_inputs_nisb__w256_1cube_20261003_141051 · affinity_seg, unetr decoder · dinov3_vit3d, patch 16, window 256 · 500k steps · seed 0 · started 2026-10-03
+  - finetuning: large_inputs_nisb / w256_1cube · affinity_seg, unetr decoder · dinov3_vit3d, patch 16, window 256 · 500k steps · seed 0 · started 2026-10-03
   - base model: dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth
 - **5. 1cube_subpixel**
-  - finetuning: data_scaling / ds__1cube_subpixel_20260822_001229 · affinity_seg, subpixel decoder · dinov3_vit3d, patch 16, window 256 · 100k steps · seed 0 · started 2026-08-22
-  - pretraining: ds__1cube_interp_20260821_094435 / step 200k · started 2026-08-21 · run directory not found; earlier stages unknown
+  - finetuning: data_scaling / 1cube_subpixel · affinity_seg, subpixel decoder · dinov3_vit3d, patch 16, window 256 · 100k steps · seed 0 · started 2026-08-22
+  - pretraining: 1cube_interp / step 200k · started 2026-08-21 · run directory not found; earlier stages unknown
 - **6. w256_3cube**
-  - finetuning: large_inputs_nisb / large_inputs_nisb__w256_3cube_20261003_141055 · affinity_seg, unetr decoder · dinov3_vit3d, patch 16, window 256 · 500k steps · seed 0 · started 2026-10-03
+  - finetuning: large_inputs_nisb / w256_3cube · affinity_seg, unetr decoder · dinov3_vit3d, patch 16, window 256 · 500k steps · seed 0 · started 2026-10-03
   - base model: dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth
 - **7. w512_1cube**
-  - finetuning: large_inputs_nisb / large_inputs_nisb__w512_1cube_20261003_141329 · affinity_seg, unetr decoder · dinov3_vit3d, patch 16, window 512 · 500k steps · seed 0 · started 2026-10-03
+  - finetuning: large_inputs_nisb / w512_1cube · affinity_seg, unetr decoder · dinov3_vit3d, patch 16, window 512 · 500k steps · seed 0 · started 2026-10-03
   - base model: dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth

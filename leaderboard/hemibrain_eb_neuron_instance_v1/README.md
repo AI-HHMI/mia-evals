@@ -39,28 +39,28 @@ The artifact/checkpoint/view links below point to locations on the Janelia clust
 **Runs:**
 
 - **1. 4b_dinov3sat_axial_subpixel_p8**
-  - finetuning: gary_comparison / gary__4b_dinov3sat_axial_subpixel_p8_20260923_173431 · affinity_seg, subpixel decoder · dinov3_vit3d, patch 8, window 256 · 500k steps · seed 0 · started 2026-09-23
+  - finetuning: gary_comparison / 4b_dinov3sat_axial_subpixel_p8 · affinity_seg, subpixel decoder · dinov3_vit3d, patch 8, window 256 · 500k steps · seed 0 · started 2026-09-23
   - base model: dinov3_vitl16_pretrain_sat493m-eadcf0ff.pth
 - **2. 5a_dinov3_axial_unetr**
-  - finetuning: gary_comparison / gary__5a_dinov3_axial_unetr_20260924_001902 · affinity_seg, unetr decoder · dinov3_vit3d, patch 16, window 256 · 500k steps · seed 0 · started 2026-09-24
+  - finetuning: gary_comparison / 5a_dinov3_axial_unetr · affinity_seg, unetr decoder · dinov3_vit3d, patch 16, window 256 · 500k steps · seed 0 · started 2026-09-24
   - base model: dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth
 - **3. 1c_dinov3_axial_subpixel_1m**
-  - finetuning: gary_comparison / gary__1c_dinov3_axial_subpixel_1m_20260919_124840 · affinity_seg, subpixel decoder · dinov3_vit3d, patch 16, window 256 · 1M steps · seed 0 · started 2026-09-19
+  - finetuning: gary_comparison / 1c_dinov3_axial_subpixel_1m · affinity_seg, subpixel decoder · dinov3_vit3d, patch 16, window 256 · 1M steps · seed 0 · started 2026-09-19
   - base model: dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth
 - **4. 1a_dinov3_axial_subpixel**
-  - finetuning: gary_comparison / gary__1a_dinov3_axial_subpixel_20260916_215544 · affinity_seg, subpixel decoder · dinov3_vit3d, patch 16, window 256 · 500k steps · seed 0 · started 2026-09-16
+  - finetuning: gary_comparison / 1a_dinov3_axial_subpixel · affinity_seg, subpixel decoder · dinov3_vit3d, patch 16, window 256 · 500k steps · seed 0 · started 2026-09-16
   - base model: dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth
 - **5. 3b_simmim85_axial_subpixel**
-  - finetuning: gary_comparison / gary__3b_simmim85_axial_subpixel_20260922_163950 · affinity_seg, subpixel decoder · dinov3_vit3d, patch 16, window 256 · 500k steps · seed 0 · started 2026-09-22
-  - pretraining: gary_comparison / gary__2b_simmim_lmd_mask85_20260920_154350 / step 500k of 500k · simmim · dinov3_vit3d, patch 16, window 256 · seed 0 · started 2026-09-20
+  - finetuning: gary_comparison / 3b_simmim85_axial_subpixel · affinity_seg, subpixel decoder · dinov3_vit3d, patch 16, window 256 · 500k steps · seed 0 · started 2026-09-22
+  - pretraining: gary_comparison / 2b_simmim_lmd_mask85 / step 500k of 500k · simmim · dinov3_vit3d, patch 16, window 256 · seed 0 · started 2026-09-20
   - base model: none (trained from scratch)
 - **6. 6a_dinov3_axial_subpixel_erode1**
-  - finetuning: gary_comparison / gary__6a_dinov3_axial_subpixel_erode1_20260926_212744 · affinity_seg, subpixel decoder · dinov3_vit3d, patch 16, window 256 · 500k steps · seed 0 · started 2026-09-26
+  - finetuning: gary_comparison / 6a_dinov3_axial_subpixel_erode1 · affinity_seg, subpixel decoder · dinov3_vit3d, patch 16, window 256 · 500k steps · seed 0 · started 2026-09-26
   - base model: dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth
 - **7. 3d_simmim90_hemibrain_500k_axial_subpixel**
-  - finetuning: gary_comparison / gary__3d_simmim90_hemibrain_500k_axial_subpixel_20260928_185741 · affinity_seg, subpixel decoder · dinov3_vit3d, patch 16, window 256 · 500k steps · seed 0 · started 2026-09-28
-  - pretraining: gary_comparison / gary__2c_simmim_hemibrain_mask90_20260926_212813 / step 500k of 500k · simmim · dinov3_vit3d, patch 16, window 256 · seed 0 · started 2026-09-26
+  - finetuning: gary_comparison / 3d_simmim90_hemibrain_500k_axial_subpixel · affinity_seg, subpixel decoder · dinov3_vit3d, patch 16, window 256 · 500k steps · seed 0 · started 2026-09-28
+  - pretraining: gary_comparison / 2c_simmim_hemibrain_mask90 / step 500k of 500k · simmim · dinov3_vit3d, patch 16, window 256 · seed 0 · started 2026-09-26
   - base model: none (trained from scratch)
 - **8. 1b_scratch_axial_subpixel**
-  - training: gary_comparison / gary__1b_scratch_axial_subpixel_20260917_093923 · affinity_seg, subpixel decoder · dinov3_vit3d, patch 16, window 256 · 500k steps · seed 0 · started 2026-09-17
+  - training: gary_comparison / 1b_scratch_axial_subpixel · affinity_seg, subpixel decoder · dinov3_vit3d, patch 16, window 256 · 500k steps · seed 0 · started 2026-09-17
   - base model: none (trained from scratch)

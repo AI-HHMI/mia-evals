@@ -78,19 +78,18 @@ def test_the_chain_runs_from_the_scored_run_back_to_a_published_checkpoint(tmp_p
     assert lineage.pretraining_parts(record) == (
         ("experiment", "lmd_ssl_v3"), ("", " / "), ("config", "1a_base"), ("", " / "),
         ("step", "step 250k"))
-    # Each stage says what it is; a run says the day it started, an earlier one which of its
-    # checkpoints was taken.
+    # Each stage says what it is. A run goes by its config name and says the day it started; an
+    # earlier one also says which of its checkpoints was taken.
     assert _lines(record) == [
-        "finetuning: lmd_ssl_v3_cellmap / lmd3cm__1a_base_250k_20261201_100754 · semantic_seg,"
-        " unetr decoder · dinov3_vit3d, patch 8, window 256 · 25k steps · seed 0"
-        " · started 2026-12-01",
-        "pretraining: lmd_ssl_v3 / lmd3__1a_base_20261125_011836 / step 250k of 250k · simmim"
+        "finetuning: lmd_ssl_v3_cellmap / 1a_base_250k · semantic_seg, unetr decoder"
+        " · dinov3_vit3d, patch 8, window 256 · 25k steps · seed 0 · started 2026-12-01",
+        "pretraining: lmd_ssl_v3 / 1a_base / step 250k of 250k · simmim"
         " · dinov3_vit3d, patch 8, window 256 · seed 0 · started 2026-11-25",
         "base model: dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth",
     ]
     assert lineage.details(record)[1][:7] == (
         ("label", "pretraining:"), ("", " "), ("experiment", "lmd_ssl_v3"), ("", " / "),
-        ("run", "lmd3__1a_base_20261125_011836"), ("", " / "), ("step", "step 250k of 250k"))
+        ("config", "1a_base"), ("", " / "), ("step", "step 250k of 250k"))
 
 
 @pytest.mark.unit
@@ -103,8 +102,8 @@ def test_a_run_without_initialization_ends_the_chain_at_scratch(tmp_path):
     assert lineage.pretraining(record) == "none"
     assert lineage.pretraining_parts(record) == (("none", "none"),)
     assert _lines(record) == [
-        "training: gary_comparison / gary__1b_scratch_20260917_093923 · affinity_seg, subpixel"
-        " decoder · dinov3_vit3d, patch 8, window 256 · 1k steps · seed 0 · started 2026-09-17",
+        "training: gary_comparison / 1b_scratch · affinity_seg, subpixel decoder"
+        " · dinov3_vit3d, patch 8, window 256 · 1k steps · seed 0 · started 2026-09-17",
         "base model: none (trained from scratch)",
     ]
 
@@ -129,9 +128,9 @@ def test_a_deleted_ancestor_ends_the_chain_with_its_name_and_step(tmp_path):
                          "run_dir": str(gone), "step": 100000, "found": False}
     record = _record(stages)
     assert lineage.pretraining(record) == "lmd_ssl_v1 / 1a_dinov3_simmim_pretrain / step 100k"
-    assert _lines(record)[0].startswith("finetuning: lmd_ssl_v1 / lmd1__1b_ft_20260827_192022 · ")
+    assert _lines(record)[0].startswith("finetuning: lmd_ssl_v1 / 1b_ft · ")
     assert _lines(record)[1:] == [
-        f"pretraining: lmd_ssl_v1 / {gone.name} / step 100k · started 2026-08-25"
+        "pretraining: lmd_ssl_v1 / 1a_dinov3_simmim_pretrain / step 100k · started 2026-08-25"
         " · run directory not found; earlier stages unknown"]
 
 

@@ -71,48 +71,48 @@ The artifact/checkpoint/view links below point to locations on the Janelia clust
 **Runs:**
 
 - **1. 3b_simmim_lvd_native_dice_25k**
-  - finetuning: lmd_ssl_v2_cellmap / lmd2cm__3b_simmim_lvd_native_dice_25k_20261110_160834 · semantic_seg, unetr decoder · dinov3_vit3d, patch 8, window 256 · 25k steps · seed 0 · started 2026-11-10
-  - pretraining: lmd_ssl_v2 / lmd2__1a_simmim_lvd_b32_20261017_185845 / step 100k of 100k · simmim · dinov3_vit3d, patch 8, window 256 · seed 0 · started 2026-10-17
+  - finetuning: lmd_ssl_v2_cellmap / 3b_simmim_lvd_native_dice_25k · semantic_seg, unetr decoder · dinov3_vit3d, patch 8, window 256 · 25k steps · seed 0 · started 2026-11-10
+  - pretraining: lmd_ssl_v2 / 1a_simmim_lvd_b32 / step 100k of 100k · simmim · dinov3_vit3d, patch 8, window 256 · seed 0 · started 2026-10-17
   - base model: dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth
 - **2. 1a_base_250k_task_v1**
-  - finetuning: lmd_ssl_v3_cellmap / lmd3cm__1a_base_250k_task_v1_20261201_100754 · semantic_seg, unetr decoder · dinov3_vit3d, patch 8, window 256 · 25k steps · seed 0 · started 2026-12-01
-  - pretraining: lmd_ssl_v3 / lmd3__1a_base_20261125_011836 / step 250k of 250k · simmim · dinov3_vit3d, patch 8, window 256 · seed 0 · started 2026-11-25
+  - finetuning: lmd_ssl_v3_cellmap / 1a_base_250k_task_v1 · semantic_seg, unetr decoder · dinov3_vit3d, patch 8, window 256 · 25k steps · seed 0 · started 2026-12-01
+  - pretraining: lmd_ssl_v3 / 1a_base / step 250k of 250k · simmim · dinov3_vit3d, patch 8, window 256 · seed 0 · started 2026-11-25
   - base model: dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth
 - **3. 3a_simmim_lvd_native_25k**
-  - finetuning: lmd_ssl_v2_cellmap / lmd2cm__3a_simmim_lvd_native_25k_20261107_101659 · semantic_seg, unetr decoder · dinov3_vit3d, patch 8, window 256 · 25k steps · seed 0 · started 2026-11-07
-  - pretraining: lmd_ssl_v2 / lmd2__1a_simmim_lvd_b32_20261017_185845 / step 100k of 100k · simmim · dinov3_vit3d, patch 8, window 256 · seed 0 · started 2026-10-17
+  - finetuning: lmd_ssl_v2_cellmap / 3a_simmim_lvd_native_25k · semantic_seg, unetr decoder · dinov3_vit3d, patch 8, window 256 · 25k steps · seed 0 · started 2026-11-07
+  - pretraining: lmd_ssl_v2 / 1a_simmim_lvd_b32 / step 100k of 100k · simmim · dinov3_vit3d, patch 8, window 256 · seed 0 · started 2026-10-17
   - base model: dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth
 - **4. 2a_affinity_simmim_lvd_native_25k**
-  - finetuning: lmd_ssl_v2_cellmap / lmd2cm__2a_affinity_simmim_lvd_native_25k_20261106_005120 · semantic_seg, unetr decoder · dinov3_vit3d, patch 8, window 256 · 25k steps · seed 0 · started 2026-11-06
-  - pretraining: lmd_ssl_v2 / lmd2__2f_affinity_unetr_simmim_lvd_20261020_200659 / step 100k of 100k · affinity_seg, unetr decoder · dinov3_vit3d, patch 8, window 256 · seed 0 · started 2026-10-20
-  - pretraining: lmd_ssl_v2 / lmd2__1a_simmim_lvd_b32_20261017_185845 / step 100k of 100k · simmim · dinov3_vit3d, patch 8, window 256 · seed 0 · started 2026-10-17
+  - finetuning: lmd_ssl_v2_cellmap / 2a_affinity_simmim_lvd_native_25k · semantic_seg, unetr decoder · dinov3_vit3d, patch 8, window 256 · 25k steps · seed 0 · started 2026-11-06
+  - pretraining: lmd_ssl_v2 / 2f_affinity_unetr_simmim_lvd / step 100k of 100k · affinity_seg, unetr decoder · dinov3_vit3d, patch 8, window 256 · seed 0 · started 2026-10-20
+  - pretraining: lmd_ssl_v2 / 1a_simmim_lvd_b32 / step 100k of 100k · simmim · dinov3_vit3d, patch 8, window 256 · seed 0 · started 2026-10-17
   - base model: dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth
 - **5. 2b_affinity_simmim_lvd_dice_25k**
-  - finetuning: lmd_ssl_v2_cellmap / lmd2cm__2b_affinity_simmim_lvd_dice_25k_20261106_005121 · semantic_seg, unetr decoder · dinov3_vit3d, patch 8, window 256 · 25k steps · seed 0 · started 2026-11-06
-  - pretraining: lmd_ssl_v2 / lmd2__2f_affinity_unetr_simmim_lvd_20261020_200659 / step 100k of 100k · affinity_seg, unetr decoder · dinov3_vit3d, patch 8, window 256 · seed 0 · started 2026-10-20
-  - pretraining: lmd_ssl_v2 / lmd2__1a_simmim_lvd_b32_20261017_185845 / step 100k of 100k · simmim · dinov3_vit3d, patch 8, window 256 · seed 0 · started 2026-10-17
+  - finetuning: lmd_ssl_v2_cellmap / 2b_affinity_simmim_lvd_dice_25k · semantic_seg, unetr decoder · dinov3_vit3d, patch 8, window 256 · 25k steps · seed 0 · started 2026-11-06
+  - pretraining: lmd_ssl_v2 / 2f_affinity_unetr_simmim_lvd / step 100k of 100k · affinity_seg, unetr decoder · dinov3_vit3d, patch 8, window 256 · seed 0 · started 2026-10-20
+  - pretraining: lmd_ssl_v2 / 1a_simmim_lvd_b32 / step 100k of 100k · simmim · dinov3_vit3d, patch 8, window 256 · seed 0 · started 2026-10-17
   - base model: dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth
 - **6. 1c_simmim_lvd_25k**
-  - finetuning: lmd_ssl_v2_cellmap / lmd2cm__1c_simmim_lvd_25k_20261106_005123 · semantic_seg, unetr decoder · dinov3_vit3d, patch 8, window 256 · 25k steps · seed 0 · started 2026-11-06
-  - pretraining: lmd_ssl_v2 / lmd2__1a_simmim_lvd_b32_20261017_185845 / step 100k of 100k · simmim · dinov3_vit3d, patch 8, window 256 · seed 0 · started 2026-10-17
+  - finetuning: lmd_ssl_v2_cellmap / 1c_simmim_lvd_25k · semantic_seg, unetr decoder · dinov3_vit3d, patch 8, window 256 · 25k steps · seed 0 · started 2026-11-06
+  - pretraining: lmd_ssl_v2 / 1a_simmim_lvd_b32 / step 100k of 100k · simmim · dinov3_vit3d, patch 8, window 256 · seed 0 · started 2026-10-17
   - base model: dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth
 - **7. 1e_affinity_simmim_lvd_25k**
-  - finetuning: lmd_ssl_v2_cellmap / lmd2cm__1e_affinity_simmim_lvd_25k_20261106_005122 · semantic_seg, unetr decoder · dinov3_vit3d, patch 8, window 256 · 25k steps · seed 0 · started 2026-11-06
-  - pretraining: lmd_ssl_v2 / lmd2__2f_affinity_unetr_simmim_lvd_20261020_200659 / step 100k of 100k · affinity_seg, unetr decoder · dinov3_vit3d, patch 8, window 256 · seed 0 · started 2026-10-20
-  - pretraining: lmd_ssl_v2 / lmd2__1a_simmim_lvd_b32_20261017_185845 / step 100k of 100k · simmim · dinov3_vit3d, patch 8, window 256 · seed 0 · started 2026-10-17
+  - finetuning: lmd_ssl_v2_cellmap / 1e_affinity_simmim_lvd_25k · semantic_seg, unetr decoder · dinov3_vit3d, patch 8, window 256 · 25k steps · seed 0 · started 2026-11-06
+  - pretraining: lmd_ssl_v2 / 2f_affinity_unetr_simmim_lvd / step 100k of 100k · affinity_seg, unetr decoder · dinov3_vit3d, patch 8, window 256 · seed 0 · started 2026-10-20
+  - pretraining: lmd_ssl_v2 / 1a_simmim_lvd_b32 / step 100k of 100k · simmim · dinov3_vit3d, patch 8, window 256 · seed 0 · started 2026-10-17
   - base model: dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth
 - **8. 1b_lvd_25k**
-  - finetuning: lmd_ssl_v2_cellmap / lmd2cm__1b_lvd_25k_20261106_005120 · semantic_seg, unetr decoder · dinov3_vit3d, patch 8, window 256 · 25k steps · seed 0 · started 2026-11-06
+  - finetuning: lmd_ssl_v2_cellmap / 1b_lvd_25k · semantic_seg, unetr decoder · dinov3_vit3d, patch 8, window 256 · 25k steps · seed 0 · started 2026-11-06
   - base model: dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth
 - **9. 1d_simmim_scratch_25k**
-  - finetuning: lmd_ssl_v2_cellmap / lmd2cm__1d_simmim_scratch_25k_20261106_005122 · semantic_seg, unetr decoder · dinov3_vit3d, patch 8, window 256 · 25k steps · seed 0 · started 2026-11-06
-  - pretraining: lmd_ssl_v2 / lmd2__1b_simmim_scratch_b32_20261017_205909 / step 100k of 100k · simmim · dinov3_vit3d, patch 8, window 256 · seed 0 · started 2026-10-17
+  - finetuning: lmd_ssl_v2_cellmap / 1d_simmim_scratch_25k · semantic_seg, unetr decoder · dinov3_vit3d, patch 8, window 256 · 25k steps · seed 0 · started 2026-11-06
+  - pretraining: lmd_ssl_v2 / 1b_simmim_scratch_b32 / step 100k of 100k · simmim · dinov3_vit3d, patch 8, window 256 · seed 0 · started 2026-10-17
   - base model: none (trained from scratch)
 - **10. 2c_affinity_simmim_lvd_seed1_25k**
-  - finetuning: lmd_ssl_v2_cellmap / lmd2cm__2c_affinity_simmim_lvd_seed1_25k_20261107_102328 · semantic_seg, unetr decoder · dinov3_vit3d, patch 8, window 256 · 25k steps · seed 1 · started 2026-11-07
-  - pretraining: lmd_ssl_v2 / lmd2__2f_affinity_unetr_simmim_lvd_20261020_200659 / step 100k of 100k · affinity_seg, unetr decoder · dinov3_vit3d, patch 8, window 256 · seed 0 · started 2026-10-20
-  - pretraining: lmd_ssl_v2 / lmd2__1a_simmim_lvd_b32_20261017_185845 / step 100k of 100k · simmim · dinov3_vit3d, patch 8, window 256 · seed 0 · started 2026-10-17
+  - finetuning: lmd_ssl_v2_cellmap / 2c_affinity_simmim_lvd_seed1_25k · semantic_seg, unetr decoder · dinov3_vit3d, patch 8, window 256 · 25k steps · seed 1 · started 2026-11-07
+  - pretraining: lmd_ssl_v2 / 2f_affinity_unetr_simmim_lvd / step 100k of 100k · affinity_seg, unetr decoder · dinov3_vit3d, patch 8, window 256 · seed 0 · started 2026-10-20
+  - pretraining: lmd_ssl_v2 / 1a_simmim_lvd_b32 / step 100k of 100k · simmim · dinov3_vit3d, patch 8, window 256 · seed 0 · started 2026-10-17
   - base model: dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth
 - **11. 1a_scratch_25k**
-  - training: lmd_ssl_v2_cellmap / lmd2cm__1a_scratch_25k_20261106_005136 · semantic_seg, unetr decoder · dinov3_vit3d, patch 8, window 256 · 25k steps · seed 0 · started 2026-11-06
+  - training: lmd_ssl_v2_cellmap / 1a_scratch_25k · semantic_seg, unetr decoder · dinov3_vit3d, patch 8, window 256 · 25k steps · seed 0 · started 2026-11-06
   - base model: none (trained from scratch)

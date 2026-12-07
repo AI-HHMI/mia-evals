@@ -29,37 +29,37 @@ The artifact/checkpoint/view links below point to locations on the Janelia clust
 **Runs:**
 
 - **1. arm8_8nm_gb16_musam128_r0**
-  - finetuning: sam_lmd_v1 / sam1__arm8_8nm_gb16_musam128_r0_20260916_223719 · promptable_seg · dinov3_vit3d, patch 16, window 256 · 200k steps · seed 0 · started 2026-09-16
+  - finetuning: sam_lmd_v1 / arm8_8nm_gb16_musam128_r0 · promptable_seg · dinov3_vit3d, patch 16, window 256 · 200k steps · seed 0 · started 2026-09-16
   - base model: dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth
 - **2. arm12_8nm_gb16_musam128_sat493m_r0**
-  - finetuning: sam_lmd_v1 / sam1__arm12_8nm_gb16_musam128_sat493m_r0_20260923_110837 · promptable_seg · dinov3_vit3d, patch 16, window 256 · 200k steps · seed 0 · started 2026-09-23
+  - finetuning: sam_lmd_v1 / arm12_8nm_gb16_musam128_sat493m_r0 · promptable_seg · dinov3_vit3d, patch 16, window 256 · 200k steps · seed 0 · started 2026-09-23
   - base model: dinov3_vitl16_pretrain_sat493m-eadcf0ff.pth
 - **3. arm7_8nm_gb16_musam64_r0**
-  - finetuning: sam_lmd_v1 / sam1__arm7_8nm_gb16_musam64_r0_20260916_105148 · promptable_seg · dinov3_vit3d, patch 16, window 256 · 200k steps · seed 0 · started 2026-09-16
+  - finetuning: sam_lmd_v1 / arm7_8nm_gb16_musam64_r0 · promptable_seg · dinov3_vit3d, patch 16, window 256 · 200k steps · seed 0 · started 2026-09-16
   - base model: dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth
 - **4. 1c_dinov3_simmim_ft_subpixel**
-  - finetuning: lmd_ssl_v1 / lmd1__1c_dinov3_simmim_ft_subpixel_20260827_231846 · affinity_seg, subpixel decoder · dinov3_vit3d, patch 16, window 256 · 50k steps · seed 0 · started 2026-08-27
-  - pretraining: lmd_ssl_v1 / lmd1__1b_dinov3_simmim_ft_interpolate_20260827_192022 / step 50k of 50k · affinity_seg, interpolate decoder · dinov3_vit3d, patch 16, window 256 · seed 0 · started 2026-08-27
-  - pretraining: lmd1__1a_dinov3_simmim_pretrain_20260825_122541 / step 100k · started 2026-08-25 · run directory not found; earlier stages unknown
+  - finetuning: lmd_ssl_v1 / 1c_dinov3_simmim_ft_subpixel · affinity_seg, subpixel decoder · dinov3_vit3d, patch 16, window 256 · 50k steps · seed 0 · started 2026-08-27
+  - pretraining: lmd_ssl_v1 / 1b_dinov3_simmim_ft_interpolate / step 50k of 50k · affinity_seg, interpolate decoder · dinov3_vit3d, patch 16, window 256 · seed 0 · started 2026-08-27
+  - pretraining: 1a_dinov3_simmim_pretrain / step 100k · started 2026-08-25 · run directory not found; earlier stages unknown
 - **5. 2c_dinov3_lvd_ft_subpixel**
-  - finetuning: lmd_ssl_v1 / lmd1__2c_dinov3_lvd_ft_subpixel_20260824_183919 · affinity_seg, subpixel decoder · dinov3_vit3d, patch 16, window 256 · 50k steps · seed 0 · started 2026-08-24
-  - pretraining: lmd_ssl_v1 / lmd1__2b_dinov3_lvd_ft_interpolate_20260824_143418 / step 50k of 50k · affinity_seg, interpolate decoder · dinov3_vit3d, patch 16, window 256 · seed 0 · started 2026-08-24
+  - finetuning: lmd_ssl_v1 / 2c_dinov3_lvd_ft_subpixel · affinity_seg, subpixel decoder · dinov3_vit3d, patch 16, window 256 · 50k steps · seed 0 · started 2026-08-24
+  - pretraining: lmd_ssl_v1 / 2b_dinov3_lvd_ft_interpolate / step 50k of 50k · affinity_seg, interpolate decoder · dinov3_vit3d, patch 16, window 256 · seed 0 · started 2026-08-24
   - base model: dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth
 - **6. arm11_8nm_gb16_musam128_scratch_r0**
-  - training: sam_lmd_v1 / sam1__arm11_8nm_gb16_musam128_scratch_r0_20260923_110902 · promptable_seg · dinov3_vit3d, patch 16, window 256 · 200k steps · seed 0 · started 2026-09-23
+  - training: sam_lmd_v1 / arm11_8nm_gb16_musam128_scratch_r0 · promptable_seg · dinov3_vit3d, patch 16, window 256 · 200k steps · seed 0 · started 2026-09-23
   - base model: none (trained from scratch)
 - **7. arm6_8nm_gb16_musam_r0**
-  - finetuning: sam_lmd_v1 / sam1__arm6_8nm_gb16_musam_r0_20260915_124216 · promptable_seg · dinov3_vit3d, patch 16, window 256 · 200k steps · seed 0 · started 2026-09-15
+  - finetuning: sam_lmd_v1 / arm6_8nm_gb16_musam_r0 · promptable_seg · dinov3_vit3d, patch 16, window 256 · 200k steps · seed 0 · started 2026-09-15
   - base model: dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth
 - **8. arm4_8nm_gb16_r0**
-  - finetuning: sam_lmd_v1 / sam1__arm4_8nm_gb16_r0_20260913_221637 · promptable_seg · dinov3_vit3d, patch 16, window 256 · 200k steps · seed 0 · started 2026-09-13
+  - finetuning: sam_lmd_v1 / arm4_8nm_gb16_r0 · promptable_seg · dinov3_vit3d, patch 16, window 256 · 200k steps · seed 0 · started 2026-09-13
   - base model: dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth
 - **9. arm5_8nm_gb32_r0**
-  - finetuning: sam_lmd_v1 / sam1__arm5_8nm_gb32_r0_20260913_223406 · promptable_seg · dinov3_vit3d, patch 16, window 256 · 200k steps · seed 0 · started 2026-09-13
+  - finetuning: sam_lmd_v1 / arm5_8nm_gb32_r0 · promptable_seg · dinov3_vit3d, patch 16, window 256 · 200k steps · seed 0 · started 2026-09-13
   - base model: dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth
 - **10. arm9_8nm_gb64_musam32_c128_r0**
-  - finetuning: sam_lmd_v1 / sam1__arm9_8nm_gb64_musam32_c128_r0_20260921_004737 · promptable_seg · dinov3_vit3d, patch 16, window 128 · 200k steps · seed 0 · started 2026-09-21
+  - finetuning: sam_lmd_v1 / arm9_8nm_gb64_musam32_c128_r0 · promptable_seg · dinov3_vit3d, patch 16, window 128 · 200k steps · seed 0 · started 2026-09-21
   - base model: dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth
 - **11. arm3_p8_r0**
-  - finetuning: sam_lmd_v1 / sam1__arm3_p8_r0_20260913_200809 · promptable_seg · dinov3_vit3d, patch 8, window 256 · 200k steps · seed 0 · started 2026-09-13
+  - finetuning: sam_lmd_v1 / arm3_p8_r0 · promptable_seg · dinov3_vit3d, patch 8, window 256 · 200k steps · seed 0 · started 2026-09-13
   - base model: dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth

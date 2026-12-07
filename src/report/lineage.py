@@ -214,9 +214,13 @@ def _line(label: str, name: list[tuple[str, str]],
 
 
 def _run_line(label: str, stage: dict[str, Any], scored: bool) -> tuple[tuple[str, str], ...]:
-    """A training run's line: its experiment and directory name, what it trained, the day it
-    started. An earlier run also names the checkpoint the next stage took: `step 25k of 250k`."""
-    name = [(role, str(stage[role])) for role in ("experiment", "run") if stage.get(role)]
+    """A training run's line: its experiment and config name, what it trained, the day it
+    started. An earlier run also names the checkpoint the next stage took: `step 25k of 250k`.
+
+    The config name, as the `model` cell has it: the directory's name adds only the experiment's
+    tag and the launch time, which the experiment and the day already say.
+    """
+    name = [(role, str(stage[role])) for role in ("experiment", "config") if stage.get(role)]
     if not scored and "step" in stage:
         whole = f" of {short_count(stage['steps'])}" if "steps" in stage else ""
         name.append(("step", f"step {short_count(stage['step'])}{whole}"))

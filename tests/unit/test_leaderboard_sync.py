@@ -415,17 +415,16 @@ def test_model_pretraining_and_stages_read_the_same_in_both():
     assert outside["details"] == ["description: fine-tuned on frames 1 and 25"]
     assert ours["run"] == ["2", "1a_base_250k", "lmd_ssl_v3 / 1a_base / step 250k"]
     assert ours["details"] == [
-        "finetuning: lmd_ssl_v3_cellmap / lmd3cm__1a_base_250k_20261201_100754 · semantic_seg,"
-        " unetr decoder · dinov3_vit3d, patch 8, window 256 · 25k steps · seed 0"
-        " · started 2026-12-01",
-        "pretraining: lmd_ssl_v3 / lmd3__1a_base_20261125_011836 / step 250k of 250k · simmim"
+        "finetuning: lmd_ssl_v3_cellmap / 1a_base_250k · semantic_seg, unetr decoder"
+        " · dinov3_vit3d, patch 8, window 256 · 25k steps · seed 0 · started 2026-12-01",
+        "pretraining: lmd_ssl_v3 / 1a_base / step 250k of 250k · simmim"
         " · dinov3_vit3d, patch 8, window 256 · seed 0 · started 2026-11-25",
         "base model: dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth",
     ]
     # The page sets a line's label apart and colors its name as it colors a pretraining cell.
     assert ('<li><span class="lab">pretraining:</span><span class="sep"> </span>'
             '<span class="exp">lmd_ssl_v3</span><span class="sep"> / </span>'
-            '<span class="cfg">lmd3__1a_base_20261125_011836</span><span class="sep"> / </span>'
+            '<span class="cfg">1a_base</span><span class="sep"> / </span>'
             '<span class="stp">step 250k of 250k</span><span class="sep"> · </span>'
             '<span class="fac">simmim · dinov3_vit3d, patch 8, window 256 · seed 0</span>'
             '<span class="sep"> · </span><span class="fac">started 2026-11-25</span></li>'

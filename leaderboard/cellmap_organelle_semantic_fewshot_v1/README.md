@@ -36,10 +36,10 @@ The artifact/checkpoint/view links below point to locations on the Janelia clust
 **Runs:**
 
 - **1. 1a_simmim_lvd_b32_100k_task_fewshot_v1**
-  - finetuning: lmd_ssl_v3_cellmap / lmd3cm__1a_simmim_lvd_b32_100k_task_fewshot_v1_20261202_160210 · semantic_seg, unetr decoder · dinov3_vit3d, patch 8, window 256 · 10k steps · seed 0 · started 2026-12-02
-  - pretraining: lmd_ssl_v2 / lmd2__1a_simmim_lvd_b32_20261017_185845 / step 100k of 100k · simmim · dinov3_vit3d, patch 8, window 256 · seed 0 · started 2026-10-17
+  - finetuning: lmd_ssl_v3_cellmap / 1a_simmim_lvd_b32_100k_task_fewshot_v1 · semantic_seg, unetr decoder · dinov3_vit3d, patch 8, window 256 · 10k steps · seed 0 · started 2026-12-02
+  - pretraining: lmd_ssl_v2 / 1a_simmim_lvd_b32 / step 100k of 100k · simmim · dinov3_vit3d, patch 8, window 256 · seed 0 · started 2026-10-17
   - base model: dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth
 - **2. 1a_base_250k_task_fewshot_v1**
-  - finetuning: lmd_ssl_v3_cellmap / lmd3cm__1a_base_250k_task_fewshot_v1_20261202_193004 · semantic_seg, unetr decoder · dinov3_vit3d, patch 8, window 256 · 10k steps · seed 0 · started 2026-12-02
-  - pretraining: lmd_ssl_v3 / lmd3__1a_base_20261125_011836 / step 250k of 250k · simmim · dinov3_vit3d, patch 8, window 256 · seed 0 · started 2026-11-25
+  - finetuning: lmd_ssl_v3_cellmap / 1a_base_250k_task_fewshot_v1 · semantic_seg, unetr decoder · dinov3_vit3d, patch 8, window 256 · 10k steps · seed 0 · started 2026-12-02
+  - pretraining: lmd_ssl_v3 / 1a_base / step 250k of 250k · simmim · dinov3_vit3d, patch 8, window 256 · seed 0 · started 2026-11-25
   - base model: dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth
