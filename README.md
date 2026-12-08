@@ -143,8 +143,7 @@ must be an integer type, because float32 represents integers exactly only below 
 labelling stored as float would silently merge distinct ids while still reading back as a valid
 labelling.
 
-The simplest way to produce a conforming artifact is the helper, which validates by reading back
-what it wrote:
+The simplest way to produce a conforming artifact is by using the helper function `write_artifact`, *e.g.*:
 
 ```python
 from artifact import write_artifact
@@ -153,13 +152,13 @@ write_artifact(
     "prediction.zarr", labels, kind="instances",
     background_id=0, origin=(0, 0, 0),
     run="my_run", step=50000,          # any extra keyword is kept as provenance
-    # The following arguments are optional. They provide additional information about the model 
-    # that produced these artifacts and appear on the leaderboard entry.
+    # The following arguments are optional. These appear on the leaderboard entry and provide 
+    # additional information about the model that produced these artifacts.
     pretraining="Cellpose-SAM (cpsam)", description="fine-tuned on the task's fit split",
 )
 ```
 
-A producer that writes tile by tile sets the same attributes itself; nothing requires this helper.
+This helper function needs the whole prediction array in memory (`labels` in the above example). If you write the zarr store yourself, for example, because your program predicts a large volume tile by tile, you must set the same attributes on it yourself. The scorer reads only the store and its attributes, so it treats both kinds of artifact the same way.
 
 ## Scoring
 
