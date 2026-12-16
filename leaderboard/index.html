@@ -52,6 +52,22 @@
   background: var(--card); color: var(--ink); font-size: 12px; }
  .ver:hover, .ver.on { border-color: var(--accent); color: var(--accent); text-decoration: none; }
  .ver.on { font-weight: 600; }
+ /* under the current tasks: the archived ones, folded away until their title is clicked */
+ .archived { margin-top: 28px; }
+ .archived summary { width: fit-content; list-style: none; cursor: pointer; user-select: none; }
+ .archived summary::-webkit-details-marker { display: none; }
+ .archived summary b { font-size: 16px; font-weight: 650; letter-spacing: -.01em; }
+ .archived summary b::before { content: "\25B8"; display: inline-block; width: 18px;
+  color: var(--muted); font-size: 15px; }
+ .archived[open] summary b::before { content: "\25BE"; }
+ .archived summary:hover b { color: var(--accent); }
+ .archived summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px;
+  border-radius: 4px; }
+ .archived summary small { display: block; padding-left: 18px; color: var(--muted);
+  font-size: 13px; }
+ /* auto-fill: a card here is as wide as a current task's card, however few there are */
+ .archived .groups { margin-top: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); }
  /* a benchmark is open: the header is one row, and the list is the menu its button opens */
  .board header .wrap { padding-top: 12px; padding-bottom: 12px; }
  .board h1 { font-size: 17px; letter-spacing: -.01em; }
@@ -60,10 +76,14 @@
  .board #menu { display: inline-flex; }
  .board nav { display: none; position: absolute; left: 0; right: 0; z-index: 10; padding-top: 8px; }
  .board nav.open { display: block; }
- .board .groups { gap: 6px 16px; padding: 6px; max-height: calc(100vh - 80px); overflow: auto;
+ .board .panel { padding: 6px; max-height: calc(100vh - 80px); overflow: auto;
   background: var(--card); border: 1px solid var(--line); border-radius: 12px;
   box-shadow: var(--pop); }
+ .board .groups { gap: 6px 16px; }
  .board .group { border: 0; box-shadow: none; background: none; }
+ .board .archived { margin-top: 6px; padding: 12px 0 6px; border-top: 1px solid var(--line); }
+ .board .archived summary { margin-left: 14px; }
+ .board .archived .groups { margin-top: 6px; }
  main.wrap { padding-bottom: 56px; }
  section { padding-top: 32px; scroll-margin-top: 120px; }
  h2 { margin: 0 0 4px; font-size: 20px; font-weight: 650; letter-spacing: -.01em; }
@@ -150,10 +170,18 @@
  </button></div>
  <p class="lede">Model predictions scored on volumetric segmentation benchmarks.</p>
 </div></header>
-<nav id="benchmarks" aria-label="Benchmarks"><div class="groups">
-<div class="group card"><h2>Instance segmentation<small>ranked by pq</small></h2><ul><li><a href="#hemibrain_eb_neuron_instance_v1"><b>hemibrain_<wbr>eb_<wbr>neuron_<wbr>instance</b></a><span class="vers"><a class="ver" href="#hemibrain_eb_neuron_instance_v1">v1</a></span></li><li><a href="#lm_zebrafish_cell_instance_v1"><b>lm_<wbr>zebrafish_<wbr>cell_<wbr>instance</b></a><span class="vers"><a class="ver" href="#lm_zebrafish_cell_instance_v1">v1</a></span></li><li><a href="#lmd_neuron_instance_v2"><b>lmd_<wbr>neuron_<wbr>instance</b></a><span class="vers"><a class="ver" href="#lmd_neuron_instance_v2">v2</a><a class="ver" href="#lmd_neuron_instance_v1">v1</a></span></li><li><a href="#lmd_neuron_instance_crop512_v2"><b>lmd_<wbr>neuron_<wbr>instance_<wbr>crop512</b></a><span class="vers"><a class="ver" href="#lmd_neuron_instance_crop512_v2">v2</a></span></li><li><a href="#lmd_zebrafish_neuron_instance_v1"><b>lmd_<wbr>zebrafish_<wbr>neuron_<wbr>instance</b></a><span class="vers"><a class="ver" href="#lmd_zebrafish_neuron_instance_v1">v1</a></span></li></ul></div>
-<div class="group card"><h2>Neurite tracing<small>ranked by nerl</small></h2><ul><li><a href="#hemibrain_eb_neurite_tracing_v1"><b>hemibrain_<wbr>eb_<wbr>neurite_<wbr>tracing</b></a><span class="vers"><a class="ver" href="#hemibrain_eb_neurite_tracing_v1">v1</a></span></li><li><a href="#nisb_base_neurite_tracing_v1"><b>nisb_<wbr>base_<wbr>neurite_<wbr>tracing</b></a><span class="vers"><a class="ver" href="#nisb_base_neurite_tracing_v1">v1</a></span></li><li><a href="#zebrafinch_neurite_tracing_v1"><b>zebrafinch_<wbr>neurite_<wbr>tracing</b></a><span class="vers"><a class="ver" href="#zebrafinch_neurite_tracing_v1">v1</a></span></li><li><a href="#zebrafinch_neurite_tracing_11um_v1"><b>zebrafinch_<wbr>neurite_<wbr>tracing_<wbr>11um</b></a><span class="vers"><a class="ver" href="#zebrafinch_neurite_tracing_11um_v1">v1</a></span></li></ul></div>
+<nav id="benchmarks" aria-label="Benchmarks"><div class="panel">
+<div class="groups">
+<div class="group card"><h2>Instance segmentation<small>ranked by pq</small></h2><ul><li><a href="#lm_zebrafish_cell_instance_v1"><b>lm_<wbr>zebrafish_<wbr>cell_<wbr>instance</b></a><span class="vers"><a class="ver" href="#lm_zebrafish_cell_instance_v1">v1</a></span></li><li><a href="#lmd_neuron_instance_v2"><b>lmd_<wbr>neuron_<wbr>instance</b></a><span class="vers"><a class="ver" href="#lmd_neuron_instance_v2">v2</a><a class="ver" href="#lmd_neuron_instance_v1">v1</a></span></li><li><a href="#lmd_neuron_instance_crop512_v2"><b>lmd_<wbr>neuron_<wbr>instance_<wbr>crop512</b></a><span class="vers"><a class="ver" href="#lmd_neuron_instance_crop512_v2">v2</a></span></li></ul></div>
+<div class="group card"><h2>Neurite tracing<small>ranked by nerl</small></h2><ul><li><a href="#hemibrain_eb_neurite_tracing_v1"><b>hemibrain_<wbr>eb_<wbr>neurite_<wbr>tracing</b></a><span class="vers"><a class="ver" href="#hemibrain_eb_neurite_tracing_v1">v1</a></span></li><li><a href="#zebrafinch_neurite_tracing_v1"><b>zebrafinch_<wbr>neurite_<wbr>tracing</b></a><span class="vers"><a class="ver" href="#zebrafinch_neurite_tracing_v1">v1</a></span></li><li><a href="#zebrafinch_neurite_tracing_11um_v1"><b>zebrafinch_<wbr>neurite_<wbr>tracing_<wbr>11um</b></a><span class="vers"><a class="ver" href="#zebrafinch_neurite_tracing_11um_v1">v1</a></span></li></ul></div>
 <div class="group card"><h2>Semantic segmentation<small>ranked by mean_iou</small></h2><ul><li><a href="#cellmap_organelle_semantic_v2"><b>cellmap_<wbr>organelle_<wbr>semantic</b></a><span class="vers"><a class="ver" href="#cellmap_organelle_semantic_v2">v2</a><a class="ver" href="#cellmap_organelle_semantic_v1">v1</a></span></li><li><a href="#cellmap_organelle_semantic_fewshot_v1"><b>cellmap_<wbr>organelle_<wbr>semantic_<wbr>fewshot</b></a><span class="vers"><a class="ver" href="#cellmap_organelle_semantic_fewshot_v1">v1</a></span></li></ul></div>
+</div>
+<details class="archived"><summary><b>Archived tasks</b><small>Old tasks, not actively worked on, but users can still submit entries</small></summary>
+<div class="groups">
+<div class="group card"><h2>Instance segmentation<small>ranked by pq</small></h2><ul><li><a href="#hemibrain_eb_neuron_instance_v1"><b>hemibrain_<wbr>eb_<wbr>neuron_<wbr>instance</b></a><span class="vers"><a class="ver" href="#hemibrain_eb_neuron_instance_v1">v1</a></span></li><li><a href="#lmd_zebrafish_neuron_instance_v1"><b>lmd_<wbr>zebrafish_<wbr>neuron_<wbr>instance</b></a><span class="vers"><a class="ver" href="#lmd_zebrafish_neuron_instance_v1">v1</a></span></li></ul></div>
+<div class="group card"><h2>Neurite tracing<small>ranked by nerl</small></h2><ul><li><a href="#nisb_base_neurite_tracing_v1"><b>nisb_<wbr>base_<wbr>neurite_<wbr>tracing</b></a><span class="vers"><a class="ver" href="#nisb_base_neurite_tracing_v1">v1</a></span></li></ul></div>
+</div>
+</details>
 </div></nav>
 <main class="wrap">
 <section id="cellmap_organelle_semantic_v1"><div class="head"><h2 class="mono">cellmap_organelle_semantic</h2><span class="vers"><a class="ver" href="#cellmap_organelle_semantic_v2">v2</a><a class="ver on" href="#cellmap_organelle_semantic_v1">v1</a></span></div>
@@ -242,7 +270,7 @@ function show() {
 addEventListener("hashchange", show); show();
 menu.onclick = () => drop(!nav.classList.contains("open"));
 nav.onclick = e => { if (e.target.closest("a")) { drop(false); scrollTo(0, 0); } };
-addEventListener("click", e => { if (!e.target.closest(".groups, #menu")) drop(false); });
+addEventListener("click", e => { if (!e.target.closest(".panel, #menu")) drop(false); });
 addEventListener("keydown", e => {
   if (e.key === "Escape" && nav.classList.contains("open")) { drop(false); menu.focus(); }
 });

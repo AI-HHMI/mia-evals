@@ -11,12 +11,13 @@ One task is shown at a time, the one the URL's `#task` names. Without one the pa
 benchmarks (`index`), and above a task that same list is the menu its header's one button opens,
 so the header is one row however many tasks there are. The list gives a task one row with a link
 to each of its versions (`<task>_v<N>`), and a task's section shows those links by its title.
+The tasks named in `ARCHIVED` sit under the others, in a fold that starts closed.
 """
 
 from __future__ import annotations
 
 import re
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from html import escape
 from pathlib import Path
 
@@ -93,6 +94,22 @@ PAGE = """<!doctype html>
   background: var(--card); color: var(--ink); font-size: 12px; }
  .ver:hover, .ver.on { border-color: var(--accent); color: var(--accent); text-decoration: none; }
  .ver.on { font-weight: 600; }
+ /* under the current tasks: the archived ones, folded away until their title is clicked */
+ .archived { margin-top: 28px; }
+ .archived summary { width: fit-content; list-style: none; cursor: pointer; user-select: none; }
+ .archived summary::-webkit-details-marker { display: none; }
+ .archived summary b { font-size: 16px; font-weight: 650; letter-spacing: -.01em; }
+ .archived summary b::before { content: "\\25B8"; display: inline-block; width: 18px;
+  color: var(--muted); font-size: 15px; }
+ .archived[open] summary b::before { content: "\\25BE"; }
+ .archived summary:hover b { color: var(--accent); }
+ .archived summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px;
+  border-radius: 4px; }
+ .archived summary small { display: block; padding-left: 18px; color: var(--muted);
+  font-size: 13px; }
+ /* auto-fill: a card here is as wide as a current task's card, however few there are */
+ .archived .groups { margin-top: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); }
  /* a benchmark is open: the header is one row, and the list is the menu its button opens */
  .board header .wrap { padding-top: 12px; padding-bottom: 12px; }
  .board h1 { font-size: 17px; letter-spacing: -.01em; }
@@ -101,10 +118,14 @@ PAGE = """<!doctype html>
  .board #menu { display: inline-flex; }
  .board nav { display: none; position: absolute; left: 0; right: 0; z-index: 10; padding-top: 8px; }
  .board nav.open { display: block; }
- .board .groups { gap: 6px 16px; padding: 6px; max-height: calc(100vh - 80px); overflow: auto;
+ .board .panel { padding: 6px; max-height: calc(100vh - 80px); overflow: auto;
   background: var(--card); border: 1px solid var(--line); border-radius: 12px;
   box-shadow: var(--pop); }
+ .board .groups { gap: 6px 16px; }
  .board .group { border: 0; box-shadow: none; background: none; }
+ .board .archived { margin-top: 6px; padding: 12px 0 6px; border-top: 1px solid var(--line); }
+ .board .archived summary { margin-left: 14px; }
+ .board .archived .groups { margin-top: 6px; }
  main.wrap { padding-bottom: 56px; }
  section { padding-top: 32px; scroll-margin-top: 120px; }
  h2 { margin: 0 0 4px; font-size: 20px; font-weight: 650; letter-spacing: -.01em; }
@@ -191,7 +212,7 @@ PAGE = """<!doctype html>
  </button></div>
  <p class="lede">Model predictions scored on volumetric segmentation benchmarks.</p>
 </div></header>
-<nav id="benchmarks" aria-label="Benchmarks"><div class="groups">
+<nav id="benchmarks" aria-label="Benchmarks"><div class="panel">
 __NAV__
 </div></nav>
 <main class="wrap">
@@ -217,7 +238,7 @@ function show() {
 addEventListener("hashchange", show); show();
 menu.onclick = () => drop(!nav.classList.contains("open"));
 nav.onclick = e => { if (e.target.closest("a")) { drop(false); scrollTo(0, 0); } };
-addEventListener("click", e => { if (!e.target.closest(".groups, #menu")) drop(false); });
+addEventListener("click", e => { if (!e.target.closest(".panel, #menu")) drop(false); });
 addEventListener("keydown", e => {
   if (e.key === "Escape" && nav.classList.contains("open")) { drop(false); menu.focus(); }
 });
@@ -260,6 +281,17 @@ KINDS = {
     "skeleton_erl": "Neurite tracing",
     "semantic": "Semantic segmentation",
 }
+
+#: The tasks that the list of benchmarks shows under "Archived tasks", by name without the
+#: version. To move a task in or out, edit this list and run `mia-evals leaderboard`. Only the
+#: list changes: an archived task is scored, and its table rendered, like any other.
+ARCHIVED = (
+    "hemibrain_eb_neuron_instance",
+    "lmd_zebrafish_neuron_instance",
+    "nisb_base_neurite_tracing",
+)
+ARCHIVED_TITLE = "Archived tasks"
+ARCHIVED_NOTE = "Old tasks, not actively worked on, but users can still submit entries"
 
 
 def _versions(tables: Sequence[TaskTable]) -> dict[tuple[str, bool], list[TaskTable]]:
@@ -453,13 +485,9 @@ def _task(task: str, versioned: bool, versions: list[TaskTable]) -> str:
     return f'<li><a href="#{escape(newest.name)}"><b>{label}</b></a>{links}</li>'
 
 
-def index(tables: list[TaskTable]) -> str:
-    """The list of benchmarks: every task once, with a link to each of its versions, under what
-    it ranks on.
-
-    Shown as the page itself when no task is open, and as the menu above an open one. The groups
-    are the `KINDS`, then any other metric, then the tasks without records.
-    """
+def _groups(tables: Sequence[TaskTable]) -> str:
+    """`tables` as cards, one per ranking: the `KINDS`, then any other metric, then the tasks
+    without records. A card lists each task once, with a link to each of its versions."""
     by_ranking: dict[tuple[str, str], list[TaskTable]] = {}
     for table in tables:
         by_ranking.setdefault((_metric(table), table.ranking_key), []).append(table)
@@ -479,7 +507,23 @@ def index(tables: list[TaskTable]) -> str:
         )
         groups.append(f'<div class="group card"><h2>{escape(title)}{ranked}</h2>'
                       f"<ul>{items}</ul></div>")
-    return "\n".join(groups)
+    return '<div class="groups">\n' + "\n".join(groups) + "\n</div>"
+
+
+def index(tables: Sequence[TaskTable], archived: Collection[str] = ARCHIVED) -> str:
+    """The list of benchmarks: every task once, with a link to each of its versions, under what
+    it ranks on. The `archived` tasks come after the others, in cards of the same kind, inside
+    a fold that starts closed.
+
+    Shown as the page itself when no task is open, and as the menu above an open one.
+    """
+    old = [table for table in tables if task_version(table.name)[0] in archived]
+    current = [table for table in tables if task_version(table.name)[0] not in archived]
+    if not old:
+        return _groups(current)
+    return (f'{_groups(current)}\n<details class="archived"><summary>'
+            f"<b>{escape(ARCHIVED_TITLE)}</b><small>{escape(ARCHIVED_NOTE)}</small></summary>\n"
+            f"{_groups(old)}\n</details>")
 
 
 def render_page(root: Path) -> str:

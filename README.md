@@ -365,6 +365,12 @@ the records already under its `task_name`, and rendering or checking a task whos
 fails the same way. Anything scored on a different set, or ranked differently, needs its own task
 name.
 
+**Archived tasks:** The page lists old tasks that are no longer actively worked on in a fold named
+"Archived tasks". The fold sits below the current tasks and stays closed until its title is
+clicked. `ARCHIVED` in `src/report/page.py` names these tasks, without their version. To move a
+task in or out, edit that list and run `mia-evals leaderboard`. Only the page's list changes:
+`mia-evals` scores an archived task and renders its table like any other.
+
 ## Task versions
 
 Every task name ends with a version number, `<task>_v<N>`, and each version is a complete task of its own.
