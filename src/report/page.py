@@ -67,6 +67,7 @@ PAGE = """<!doctype html>
  .bar { display: flex; align-items: center; gap: 16px; }
  h1 { flex: 1; margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -.02em; }
  h1 a { color: inherit; } h1 a:hover { text-decoration: none; }
+ .repo { font-size: 14px; }
  .lede { margin: 6px 0 0; color: var(--muted); max-width: 70ch; }
  #menu { display: none; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid
   var(--line); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit;
@@ -208,6 +209,7 @@ PAGE = """<!doctype html>
 </style></head><body>
 <header><div class="wrap">
  <div class="bar"><h1><a href="#">mia-evals leaderboard</a></h1>
+ <a class="repo" href="https://github.com/AI-HHMI/mia-evals">GitHub</a>
  <button id="menu" type="button" aria-expanded="false" aria-controls="benchmarks">All benchmarks
  </button></div>
  <p class="lede">Model predictions scored on volumetric segmentation benchmarks.</p>
