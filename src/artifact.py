@@ -443,7 +443,7 @@ def write_scored(
     with `like`'s geometry (the same voxel size; the translation shifted when the scored region
     starts inside the artifact), as the narrowest unsigned type that holds its ids. A `like` that
     carries no geometry (a plain array) takes `geometry` instead, the OME of the grid the caller
-    knows it lies on (`store_ome`); with neither, the copy is a plain array too. `kind` is
+    knows it lies on (`BaseTask.grid_ome`); with neither, the copy is a plain array too. `kind` is
     "class_labels" for a semantic task's labelling.
     """
     if kind not in LABELLING_KINDS:

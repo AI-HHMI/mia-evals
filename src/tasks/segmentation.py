@@ -16,7 +16,7 @@ from typing import Any
 import numpy as np
 import zarr
 
-from artifact import Artifact, Geometry
+from artifact import Artifact, Geometry, _shifted_ome
 
 from .base import BaseTask, Volume, store_box
 from .registry import TaskRegistry
@@ -150,6 +150,19 @@ class InstanceSegmentation(BaseTask):
         if self.truth_kind == "instances_resampled":
             return artifact.origin, artifact.spatial_shape
         return super().region(volume, artifact)
+
+    def grid_ome(
+        self, volume: Volume, artifact: Artifact, origin: tuple[int, ...]
+    ) -> dict[str, Any] | None:
+        """A resampled artifact lies on the grid of the `<volume>.gt.zarr` it is scored against."""
+        if self.truth_kind != "instances_resampled":
+            return super().grid_ome(volume, artifact, origin)
+        truth = self._resampled_truth(volume, artifact)
+        # The two arrays match voxel for voxel, whatever `origin` each one declares.
+        first = tuple(
+            t + o - a for t, o, a in zip(truth.origin, origin, artifact.origin, strict=True)
+        )
+        return _shifted_ome(truth, first)
 
     def truth_artifact_path(self, volume: Volume, artifact: Artifact) -> Path:
         """`<volume>.gt.zarr` beside the prediction."""

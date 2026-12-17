@@ -28,7 +28,7 @@ from typing import Any
 
 import numpy as np
 
-from artifact import Artifact, open_artifact, store_ome, write_scored
+from artifact import Artifact, open_artifact, write_scored
 from config import ScoringConfig, load_scoring_config
 from metrics.base import BaseMetric
 from postprocess.base import BasePostprocess
@@ -285,12 +285,11 @@ def score_once(
         if keep is not None:
             if isinstance(prediction, np.ndarray):
                 keep.mkdir(parents=True, exist_ok=True)
-                # A plain-array artifact carries no geometry for a viewer to place the copy with;
-                # on a task counting the store's own voxels it lies on the store's grid, so the
-                # copy takes the store's.
+                # A plain-array artifact carries no geometry for a viewer to place the copy with,
+                # so the copy takes that of the grid the task scored it on.
                 geometry = (
-                    store_ome(volume.path, volume.image_key, volume.format, window_origin)
-                    if artifact.array_path is None and task.in_volume_frame() else None
+                    task.grid_ome(volume, artifact, window_origin)
+                    if artifact.array_path is None else None
                 )
                 regions[volume.name]["scored_artifact"] = str(write_scored(
                     keep / f"{volume.name}.zarr", prediction, artifact, window_origin,

@@ -21,7 +21,7 @@ from typing import Any
 
 import numpy as np
 
-from artifact import CANONICAL_FORMS, Artifact
+from artifact import CANONICAL_FORMS, Artifact, store_ome
 
 
 @dataclass(frozen=True)
@@ -137,6 +137,18 @@ class BaseTask(abc.ABC):
         artifact's extent and no position in the volume is needed.
         """
         return True
+
+    def grid_ome(
+        self, volume: Volume, artifact: Artifact, origin: tuple[int, ...]
+    ) -> dict[str, Any] | None:
+        """OME multiscales of the grid `artifact` is scored on, first voxel at `origin`, or None.
+
+        For the scored copy of a plain array, which declares no geometry. A task that counts the
+        store's own voxels scores on the store's level-0 grid.
+        """
+        if not self.in_volume_frame():
+            return None
+        return store_ome(volume.path, volume.image_key, volume.format, origin)
 
     def place(self, artifact: Artifact) -> Artifact:
         """The artifact at its position in the volume's own voxels, where boxes and truth count.

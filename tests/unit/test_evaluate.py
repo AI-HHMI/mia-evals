@@ -416,6 +416,59 @@ def test_a_plain_submission_is_kept_on_the_stores_grid(instances):
     assert dataset["coordinateTransformations"][0]["scale"] == [8.0, 8.0, 8.0]
 
 
+def test_a_plain_submission_is_kept_on_the_grid_of_its_resampled_truth(instances):
+    """End to end: a plain-array labelling scored against `<volume>.gt.zarr` is kept with that
+    truth's geometry, whatever `origin` the labelling declares. A truth that is a plain array too
+    has no geometry to give, and the copy stays a plain array."""
+    tmp_path, data, _ = instances
+    truth, prediction = _truth_and_split()
+    config = _task_config(tmp_path, data, textwrap.dedent("""\
+        [task]
+        name = "instance_seg"
+        truth_kind = "instances_resampled"
+
+        [postprocess]
+        name = "identity"
+
+        [metric]
+        names = ["voxel_instance"]
+        """))
+    transforms = [{"type": "scale", "scale": [8.0, 8.0, 10.0]},
+                  {"type": "translation", "translation": [100.0, 200.0, 300.0]}]
+
+    import evaluate
+
+    def kept(name: str, origin: tuple[int, ...], placed_truth: bool) -> dict:
+        """Score one labelling in a folder of its own; the attributes of its scored copy."""
+        folder = tmp_path / name
+        folder.mkdir()
+        artifact = write_artifact(folder / "cube.zarr", prediction, "instances", background_id=0,
+                                  origin=origin, run="unit_run", step=42)
+        if placed_truth:
+            group = zarr.open_group(str(folder / "cube.gt.zarr"), mode="w", zarr_format=3)
+            level = group.create_array("s0", shape=truth.shape, dtype=truth.dtype)
+            level[:] = truth
+            group.attrs.update(kind="instances", background_id=0, ome={
+                "version": "0.5", "multiscales": [{
+                    "axes": [{"name": a, "type": "space", "unit": "nanometer"} for a in "xyz"],
+                    "datasets": [{"path": "s0", "coordinateTransformations": transforms}]}]})
+        else:
+            write_artifact(folder / "cube.gt.zarr", truth, "instances", background_id=0)
+        evaluate.cmd_score(type("Args", (), {
+            "config": config, "test": artifact, "val": None, "leaderboard": folder / "board",
+            "run_dir": None, "scored_out": None, "no_scored": False, "scratch": folder / "s",
+        })())
+        record_ = json.loads(
+            _only_record(folder / "board" / "unit_task_v1" / "records").read_text())
+        (path,) = record_["postprocess"]["scored_artifacts"].values()
+        return dict(zarr.open(path, mode="r").attrs)
+
+    for name, origin in (("at_zero", (0, 0, 0)), ("at_five", (5, 0, 0))):
+        (dataset,) = kept(name, origin, placed_truth=True)["ome"]["multiscales"][0]["datasets"]
+        assert dataset["coordinateTransformations"] == transforms
+    assert "ome" not in kept("plain_truth", (0, 0, 0), placed_truth=False)
+
+
 INSTANCES_BODY = textwrap.dedent("""\
     [task]
     name = "instance_seg"
