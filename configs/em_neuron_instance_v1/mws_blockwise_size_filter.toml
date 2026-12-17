@@ -1,0 +1,45 @@
+# em_neuron_instance_v1 -- neuron/cell instance segmentation over the EM volumes of the v3 lmd eval set
+# (13 test volumes), from affinities through BLOCKWISE mutex watershed and a size filter:
+# fitted on the fit split ([data.fit]), applied once to the test split ([data.test]).
+#
+#   mia-evals score configs/em_neuron_instance_v1/mws_blockwise_size_filter.toml \
+#       --test <artifacts>/test --val <artifacts>/fit --run-dir <mia-train run dir> --scratch <dir>
+#
+# Blockwise rather than exact mws, for volumes whose exact watershed needs more memory than a node has. Each
+# volume's watershed is built once under --scratch, from the artifact, by 8 processes, and every size filter
+# candidate reuses it.
+
+task_name = "em_neuron_instance_v1"
+
+notes = """
+Voxel metrics, not skeleton ones: these volumes ship dense label arrays and no skeletons, so panoptic
+quality ranks. The task holds the EM test and fit volumes of lmd_neuron_instance_v3, as the same
+entries. Numbers from the two tasks do not compare.
+
+Scored region per volume is mia-train predict.py's lattice-aligned sub-box of the volume's box, at 8 nm.
+The fit volumes are fine-tuning volumes of lmd_ssl_v3_affinity or boxes inside them, so a model may have
+trained on them. Blockwise mutex watershed decides every edge inside a 512^3 block before any edge
+crossing a block face; on gary's 896^3 test block that moved pq from 0.1637 (exact) to 0.1630.
+"""
+
+[data.test]
+config_path = "data/test.yaml"
+
+[data.fit]
+config_path = "data/fit.yaml"
+
+[task]
+name = "instance_seg"
+truth_kind = "instances_resampled"   # <volume>.gt.zarr beside each prediction, written by mia-train's predict.py
+
+[postprocess]
+name = "mws_blockwise"
+block = [512, 512, 512]
+repulsive_strides = [1]
+processes = 8
+# lmd_neuron_instance_v2's candidates. A typical object is ~2e4 (CREMI A) to ~6e5 (Kasthuri) voxels at 8 nm.
+min_sizes = [0, 500, 5000, 20000, 50000, 150000, 300000, 600000]
+
+[metric]
+names = ["voxel_instance"]
+rank_by = "voxel_instance"        # primary key: pq

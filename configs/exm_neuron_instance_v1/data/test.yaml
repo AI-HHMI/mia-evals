@@ -1,0 +1,196 @@
+# exm_neuron_instance_v1 -- the TEST split: scored once, as `--test`. None of its boxes meets a
+# box of the fine-tuning data of lmd_ssl_v3_affinity.
+#
+# Copied on 2026-12-17 from lmd-configs (commit f06c645),
+#   /groups/miaai/miaai/lmd-v0.0.1/configs/configs/lmd_ssl_v3/labeled/test/sel-exm_8nm_p256_census20261216.yaml
+# Everything below this header is that file, byte for byte. mia-train's predict.py predicts every volume in
+# it and this task scores those predictions against it, so prediction and scoring cannot disagree about the
+# volumes. The other split is fit.yaml (in this directory).
+#
+# lmd-v0.0.1 lmd_ssl_v3 test set (cells / neurons), ExM only — single scale (8 nm) — p0.1-99.9 windows, clipped
+#
+# GENERATED FILE — do not edit by hand. Every setting that decides what is in here
+# lives in the recipe below; there are no command-line options that change content.
+#
+#   rebuild   python build.py recipes/lmd_ssl_v3/labeled/test/sel-exm_8nm_p256.yaml
+#   verify    python build.py --check          # regenerates, diffs, writes nothing
+#
+#   recipe    recipes/lmd_ssl_v3/labeled/test/sel-exm_8nm_p256.yaml  sha256:ab87427e02bb915d
+#   corpus    corpus/census-20261216.csv  sha256:8a669a25b27bebfd  (1205 stores)
+#   input     corpus/gt_regions.json  sha256:7a43375965a70f0a
+#   input     corpus/gt_subboxes.json  sha256:cc2ed621b9aeb54d
+#   input     corpus/windows.yaml  sha256:814d1073bebc7536
+#   builder   lmd/build_labeled.py  sha256:236b5b494d70e446
+#   miao      0.6.0
+#
+# NOTE: 1259 stores are under data/ now; this census pinned 1205. The config is
+# unaffected -- that is what pinning is for. To adopt the newer corpus, take a snapshot
+# (python measure.py --census) and bump `corpus:` in the recipe.
+#
+# 7 volumes, 2.5 G level-0 voxels total, 0 with a ladder override.
+# window: p0.1-99.9 of each volume's stored values -> [0, 1]; from corpus/windows.yaml
+#
+# selection    this recipe keeps PART of the volumes it lists:
+#   modality     exm
+#              7 of its 20 volumes match; the other 13 are left out as not selected.
+#              modality / species / source are the first three tokens of a volume's name in the census.
+#
+#
+# Every entry carries a `bounding_box`: the MEASURED non-zero extent of the label, in
+# image level-0 voxels, xyz order. It is not a crop for speed. Several volumes annotate
+# an offset sub-box, and two have 0.0% GT foreground in their own central block — drop
+# the box and the eval scores unannotated space as background.
+#
+# 2 of the entries carry a box the recipe gives instead (`region: {x, y, z}`): one piece of a
+# label that supplies several, so that only its position sets it apart. Their GT density and
+# instance counts below are measured inside that box.
+#
+# Scoring: take rung 0. A multi-scale eval returns one label PER SCALE, not one shared
+# label. Rung 0 is the finest and matches the stored GT; coarser rungs cover a larger
+# physical extent and are context, not targets. nERL is not comparable across extents.
+#
+# There are deliberately NO task / metric / split keys: miao sets extra="forbid", so a
+# config carrying them raises on load rather than having them ignored.
+#
+# Contents (delivered = median distinct label ids over 16 seeded patches):
+#   liconn_mouse_hippocampus       0.045 G   63.0% GT      285 instances  ~41 delivered per patch
+#     mouse hippocampus CA1, LICONN. Its specimen has no fine-tuning volume; the similar ones
+#     are the dentate gyrus and cortex boxes.
+#   liconn_mouse_dg_box2           0.090 G   58.5% GT      616 instances  ~57 delivered per patch
+#     mouse dentate gyrus, LICONN: the store's second box, a proofread segmentation, expert
+#     reviewed (exported 2026-12-09). The hand-painted box of this store is the fine-tuning
+#     volume.
+#   liconn_expid82_box1            1.102 G   59.8% GT    1,672 instances  ~47 delivered per patch
+#     mouse hippocampus CA1, LICONN at connectomic scale, dense agglomerated labels: a 1024 x
+#     1024 box, 1,051 planes deep. The fine-tuning parts of this store keep 128 voxels from
+#     the two test boxes. Read from crop-001_fullvol: crop-002_sub holds the same voxels with
+#     the label one image voxel off along z and x (measured 2026-12-15).
+#     box given in the recipe
+#   liconn_expid82_box2            1.102 G   60.2% GT    1,631 instances  ~47 delivered per patch
+#     ExPID82, a second 1024 x 1024 box, 1,051 planes deep, 24 um from the first.
+#     box given in the recipe
+#   flyid49_40xw006                0.111 G   67.7% GT      173 instances  ~72 delivered per patch
+#     Drosophila LICONN, FlyID49 field 40XW006. Fine-tuning partner field 40XW005.
+#   flyid49_40xw005_box2           0.041 G   47.6% GT      252 instances  ~181 delivered per patch
+#     FlyID49 field 40XW005, its second box (a proofread segmentation, expert reviewed). The
+#     first box of this store (manual_gt-cell-final) is the fine-tuning volume.
+#   phdye19_opticlobes             0.045 G   58.1% GT      164 instances  ~155 delivered per patch
+#     Drosophila optic lobe, FlyLICONN 60x, the annotator's final export. Its specimen has no
+#     fine-tuning volume; the similar one is the PPS optic-lobe box.
+
+# ---------------------------------------------------------------------------
+# Global settings — apply to every volume unless overridden per volume below.
+# ---------------------------------------------------------------------------
+resolutions:
+- - 8.0
+  - 8.0
+  - 8.0
+patch_size:
+- 256
+- 256
+- 256
+output_axes: lcxyz
+samples_per_epoch: 1000
+
+# ---------------------------------------------------------------------------
+# Volumes (7).
+# ---------------------------------------------------------------------------
+volumes:
+- name: liconn_mouse_hippocampus
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-hippocampus-202507013_ExPID10-02_2percentAA_S2_Atto488_40XW_004/crop-001.zarr
+  image_key: raw
+  format: zarr3
+  label_key: labels/manual_gt-cell-final
+  bounding_box:
+  - - 496
+    - 978
+  - - 495
+    - 977
+  - - 44
+    - 238
+  normalize_max: 943
+  normalize_min: 220
+- name: liconn_mouse_dg_box2
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-DG-20250809_ExPID19-02_2ndGel_C5_Atto488_40XW_002/crop-001.zarr
+  image_key: raw
+  format: zarr3
+  label_key: labels/manual_gt-cell-final_lsd_proofread
+  bounding_box:
+  - - 751
+    - 1382
+  - - 1282
+    - 1913
+  - - 155
+    - 381
+  normalize_max: 1085
+  normalize_min: 295
+- name: liconn_expid82_box1
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-ExPID82-1/crop-001_fullvol.zarr
+  image_key: raw
+  format: zarr3
+  label_key: labels/proofread-cell-agglom-dense-v20240123
+  bounding_box:
+  - - 2461
+    - 3485
+  - - 2938
+    - 3962
+  - - 158
+    - 1209
+  normalize_max: 255
+  normalize_min: 1
+- name: liconn_expid82_box2
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-ExPID82-1/crop-001_fullvol.zarr
+  image_key: raw
+  format: zarr3
+  label_key: labels/proofread-cell-agglom-dense-v20240123
+  bounding_box:
+  - - 2717
+    - 3741
+  - - 6394
+    - 7418
+  - - 158
+    - 1209
+  normalize_max: 255
+  normalize_min: 1
+- name: flyid49_40xw006
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-FlyID49-2ndgel-DUP-BIS-40XW006-20260625/crop-001.zarr
+  image_key: raw
+  format: zarr3
+  label_key: labels/manual_gt-cell-final
+  bounding_box:
+  - - 911
+    - 1393
+  - - 911
+    - 1393
+  - - 350
+    - 828
+  normalize_max: 1475
+  normalize_min: 210
+- name: flyid49_40xw005_box2
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-FlyID49-2ndgel-DUP-BIS-40XW005-20260625/crop-001.zarr
+  image_key: raw
+  format: zarr3
+  label_key: labels/manual_gt-neuron-final
+  bounding_box:
+  - - 1079
+    - 1547
+  - - 1267
+    - 1740
+  - - 229
+    - 412
+  normalize_max: 1613
+  normalize_min: 206
+- name: phdye19_opticlobes
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-matt-phDye19-Gel2-OpticLobes-60x/crop-001_fullvol.zarr
+  image_key: raw
+  format: zarr3
+  label_key: labels/manual_gt-cell-final
+  bounding_box:
+  - - 1013
+    - 1495
+  - - 1013
+    - 1495
+  - - 580
+    - 774
+  normalize_max: 5281.46
+  normalize_min: 503.352

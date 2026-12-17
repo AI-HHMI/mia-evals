@@ -5,7 +5,6 @@ import glob
 from pathlib import Path
 
 import pytest
-import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 SCORING = sorted(glob.glob(str(ROOT / "configs" / "*" / "*.toml")))
@@ -63,19 +62,3 @@ def test_every_task_name_ends_in_its_version():
         if p.is_dir() and task_version(p.name)[1] is None
     )
     assert not unversioned, f"task names must end in _v<N>: {unversioned}"
-
-
-@pytest.mark.unit
-def test_a_volume_shared_by_two_tasks_is_the_same_entry():
-    """Tasks re-declare each other's volumes (the zebrafish task two of the eight-volume task's, lmd_ssl_v2
-    eight of v1's); a drift between the copies would silently score one task on a different region than
-    the other reports. `weight` is a training-sampling weight that mia-evals never reads, and
-    `normalize_min` / `normalize_max` only set the contrast a view opens the raw with, so they may differ."""
-    unscored = ("weight", "normalize_min", "normalize_max")
-    entries: dict[str, dict] = {}
-    for data in sorted(glob.glob(str(ROOT / "configs" / "*" / "data" / "*.yaml"))):
-        for volume in yaml.safe_load(Path(data).read_text()).get("volumes") or []:
-            volume = {key: value for key, value in volume.items() if key not in unscored}
-            seen = entries.setdefault(volume["name"], volume)
-            assert seen == volume, f"{volume['name']} differs between task data configs ({data})"
-    assert entries

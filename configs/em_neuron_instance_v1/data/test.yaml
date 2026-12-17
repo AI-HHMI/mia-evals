@@ -1,0 +1,288 @@
+# em_neuron_instance_v1 -- the TEST split: scored once, as `--test`. None of its boxes meets a
+# box of the fine-tuning data of lmd_ssl_v3_affinity.
+#
+# Copied on 2026-12-17 from lmd-configs (commit f06c645),
+#   /groups/miaai/miaai/lmd-v0.0.1/configs/configs/lmd_ssl_v3/labeled/test/sel-em_8nm_p256_census20261216.yaml
+# Everything below this header is that file, byte for byte. mia-train's predict.py predicts every volume in
+# it and this task scores those predictions against it, so prediction and scoring cannot disagree about the
+# volumes. The other split is fit.yaml (in this directory).
+#
+# lmd-v0.0.1 lmd_ssl_v3 test set (cells / neurons), EM only — single scale (8 nm) — p0.1-99.9 windows, clipped
+#
+# GENERATED FILE — do not edit by hand. Every setting that decides what is in here
+# lives in the recipe below; there are no command-line options that change content.
+#
+#   rebuild   python build.py recipes/lmd_ssl_v3/labeled/test/sel-em_8nm_p256.yaml
+#   verify    python build.py --check          # regenerates, diffs, writes nothing
+#
+#   recipe    recipes/lmd_ssl_v3/labeled/test/sel-em_8nm_p256.yaml  sha256:70c5503d4a90548b
+#   corpus    corpus/census-20261216.csv  sha256:8a669a25b27bebfd  (1205 stores)
+#   input     corpus/gt_regions.json  sha256:7a43375965a70f0a
+#   input     corpus/gt_subboxes.json  sha256:cc2ed621b9aeb54d
+#   input     corpus/windows.yaml  sha256:814d1073bebc7536
+#   builder   lmd/build_labeled.py  sha256:236b5b494d70e446
+#   miao      0.6.0
+#
+# NOTE: 1259 stores are under data/ now; this census pinned 1205. The config is
+# unaffected -- that is what pinning is for. To adopt the newer corpus, take a snapshot
+# (python measure.py --census) and bump `corpus:` in the recipe.
+#
+# 13 volumes, 24.7 G level-0 voxels total, 0 with a ladder override.
+# window: p0.1-99.9 of each volume's stored values -> [0, 1]; from corpus/windows.yaml
+#
+# selection    this recipe keeps PART of the volumes it lists:
+#   modality     em
+#              13 of its 20 volumes match; the other 7 are left out as not selected.
+#              modality / species / source are the first three tokens of a volume's name in the census.
+#
+#
+# Every entry carries a `bounding_box`: the MEASURED non-zero extent of the label, in
+# image level-0 voxels, xyz order. It is not a crop for speed. Several volumes annotate
+# an offset sub-box, and two have 0.0% GT foreground in their own central block — drop
+# the box and the eval scores unannotated space as background.
+#
+# 2 of the entries carry a box the recipe gives instead (`region: {x, y, z}`): one piece of a
+# label that supplies several, so that only its position sets it apart. Their GT density and
+# instance counts below are measured inside that box.
+#
+# Scoring: take rung 0. A multi-scale eval returns one label PER SCALE, not one shared
+# label. Rung 0 is the finest and matches the stored GT; coarser rungs cover a larger
+# physical extent and are context, not targets. nERL is not comparable across extents.
+#
+# There are deliberately NO task / metric / split keys: miao sets extra="forbid", so a
+# config carrying them raises on load rather than having them ignored.
+#
+# Contents (delivered = median distinct label ids over 16 seeded patches):
+#   kasthuri15_ac4                 0.105 G   89.8% GT      400 instances  ~83 delivered per patch
+#     mouse cortex, ATUM-SEM 6 x 6 x 29 nm. Fine-tuning partner AC3.
+#   cremi_sample_c                 0.195 G  100.0% GT    1,978 instances  ~222 delivered per patch
+#     CREMI sample C, ssTEM 4 x 4 x 40 nm. Fine-tuning partners samples A and B.
+#   fish2_doublecube1              8.464 G   52.6% GT   13,140 instances  ~114 delivered per patch
+#     zebrafish brain, 8 x 8 x 7.5 nm. Fine-tuning partner doublecube2.
+#   fish2_quadcube4                5.456 G   51.4% GT    7,102 instances  ~126 delivered per patch
+#     zebrafish brain, a second test cube, away from the fine-tuning cubes quadcube1 to 3.
+#   hemibrain_al                   1.000 G   99.9% GT    2,850 instances  ~121 delivered per patch
+#     hemibrain v1.2, a 1000^3 cube in the alpha lobe (also the cube of the alpha-lobe tracing
+#     task). The four hemibrain cubes share no voxel with the 10,000^3 fine-tuning crop.
+#   hemibrain_ca                   1.000 G   99.5% GT    3,018 instances  ~130 delivered per patch
+#     hemibrain v1.2, a 1000^3 cube in the calyx.
+#   hemibrain_pb                   1.000 G   98.3% GT    5,640 instances  ~196 delivered per patch
+#     hemibrain v1.2, a 1000^3 cube in the protocerebral bridge.
+#   hemibrain_gl                   1.000 G   98.5% GT    2,079 instances  ~92 delivered per patch
+#     hemibrain v1.2, a 1000^3 cube in the gamma lobe.
+#   cns_mito_crop164               2.378 G   91.2% GT   29,254 instances  ~325 delivered per patch
+#     male CNS, 8 nm, neuron segmentation v1.0: 96% neuropil. The fine-tuning recipes hold 40
+#     other crops of this volume, and its boxes read from the bucket keep 1,024 voxels or more
+#     from the three test crops.
+#   cns_mito_crop044               1.189 G   96.0% GT    7,055 instances  ~160 delivered per patch
+#     male CNS, neuropil and a fibre bundle.
+#   cns_mito_crop194               0.925 G   94.6% GT    4,563 instances  ~155 delivered per patch
+#     male CNS, 98% neuropil.
+#   manc_crop002_box1              1.000 G  100.0% GT    8,570 instances  ~245 delivered per patch
+#     MANC v1.2 (male nerve cord, 8 nm), a 1000^3 box of the second slab. The first slab,
+#     crop-001, is the fine-tuning volume.
+#     box given in the recipe
+#   manc_crop002_box2              1.000 G  100.0% GT    8,569 instances  ~205 delivered per patch
+#     MANC v1.2, a second 1000^3 box of the second slab.
+#     box given in the recipe
+
+# ---------------------------------------------------------------------------
+# Global settings — apply to every volume unless overridden per volume below.
+# ---------------------------------------------------------------------------
+resolutions:
+- - 8.0
+  - 8.0
+  - 8.0
+patch_size:
+- 256
+- 256
+- 256
+output_axes: lcxyz
+samples_per_epoch: 1000
+
+# ---------------------------------------------------------------------------
+# Volumes (13).
+# ---------------------------------------------------------------------------
+volumes:
+- name: kasthuri15_ac4
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-Kasthuri15-ac3ac4-cortex/crop-002_ac4_100slices.zarr
+  image_key: raw
+  format: zarr3
+  label_key: labels/public_gt-cell-kasthuri15
+  bounding_box:
+  - - 0
+    - 1024
+  - - 0
+    - 1024
+  - - 0
+    - 100
+  normalize_max: 249
+  normalize_min: 0
+- name: cremi_sample_c
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-cremi/crop-003_sampleC_train_padded.zarr
+  image_key: raw
+  format: zarr3
+  label_key: labels/proofread-cell-neuron_ids
+  bounding_box:
+  - - 911
+    - 2161
+  - - 911
+    - 2161
+  - - 37
+    - 162
+  normalize_max: 182
+  normalize_min: 50
+- name: fish2_doublecube1
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-zebrafish-fish2/crop-001_doublecube1_x52000_y42500_z0.zarr
+  image_key: raw
+  format: zarr3
+  label_key: labels/proofread-cell-seg230927
+  bounding_box:
+  - - 0
+    - 2000
+  - - 0
+    - 2000
+  - - 0
+    - 2116
+  normalize_max: 251
+  normalize_min: 0
+- name: fish2_quadcube4
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-zebrafish-fish2/crop-006_quadcube4_x48294_y6026_z0.zarr
+  image_key: raw
+  format: zarr3
+  label_key: labels/proofread-cell-seg230927
+  bounding_box:
+  - - 0
+    - 2000
+  - - 0
+    - 2000
+  - - 0
+    - 1364
+  normalize_max: 253
+  normalize_min: 1
+- name: hemibrain_al
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-hemibrain/crop-004_aL_R_x16000_y28000_z6000.zarr
+  image_key: raw
+  format: zarr3
+  label_key: labels/proofread-cell-hemibrain-v1.2
+  bounding_box:
+  - - 0
+    - 1000
+  - - 0
+    - 1000
+  - - 0
+    - 1000
+  normalize_max: 255
+  normalize_min: 6
+- name: hemibrain_ca
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-hemibrain/crop-006_CA_R_x12000_y12000_z11000.zarr
+  image_key: raw
+  format: zarr3
+  label_key: labels/proofread-cell-hemibrain-v1.2
+  bounding_box:
+  - - 0
+    - 1000
+  - - 0
+    - 1000
+  - - 0
+    - 1000
+  normalize_max: 255
+  normalize_min: 0
+- name: hemibrain_pb
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-hemibrain/crop-007_PB_x22000_y14000_z15000.zarr
+  image_key: raw
+  format: zarr3
+  label_key: labels/proofread-cell-hemibrain-v1.2
+  bounding_box:
+  - - 0
+    - 1000
+  - - 0
+    - 1000
+  - - 0
+    - 1000
+  normalize_max: 254
+  normalize_min: 6
+- name: hemibrain_gl
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-hemibrain/crop-008_gL_R_x21000_y32000_z19000.zarr
+  image_key: raw
+  format: zarr3
+  label_key: labels/proofread-cell-hemibrain-v1.2
+  bounding_box:
+  - - 0
+    - 1000
+  - - 0
+    - 1000
+  - - 0
+    - 1000
+  normalize_max: 255
+  normalize_min: 1
+- name: cns_mito_crop164
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-164_box163.zarr
+  image_key: raw
+  format: zarr3
+  label_key: labels/proofread-cell-v1.0
+  bounding_box:
+  - - 0
+    - 1152
+  - - 0
+    - 1152
+  - - 0
+    - 1792
+  normalize_max: 255
+  normalize_min: 0
+- name: cns_mito_crop044
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-044_box043.zarr
+  image_key: raw
+  format: zarr3
+  label_key: labels/proofread-cell-v1.0
+  bounding_box:
+  - - 0
+    - 1152
+  - - 0
+    - 1152
+  - - 0
+    - 896
+  normalize_max: 255
+  normalize_min: 0
+- name: cns_mito_crop194
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-194_box193.zarr
+  image_key: raw
+  format: zarr3
+  label_key: labels/proofread-cell-v1.0
+  bounding_box:
+  - - 0
+    - 896
+  - - 0
+    - 1152
+  - - 0
+    - 896
+  normalize_max: 255
+  normalize_min: 0
+- name: manc_crop002_box1
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-manc/crop-002.zarr
+  image_key: raw
+  format: zarr3
+  label_key: labels/proofread-cell-manc-v1.2-crop002
+  bounding_box:
+  - - 4000
+    - 5000
+  - - 13000
+    - 14000
+  - - 0
+    - 1000
+  normalize_max: 255
+  normalize_min: 0
+- name: manc_crop002_box2
+  path: /groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-manc/crop-002.zarr
+  image_key: raw
+  format: zarr3
+  label_key: labels/proofread-cell-manc-v1.2-crop002
+  bounding_box:
+  - - 15000
+    - 16000
+  - - 11000
+    - 12000
+  - - 0
+    - 1000
+  normalize_max: 255
+  normalize_min: 0
