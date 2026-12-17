@@ -1,0 +1,853 @@
+{
+  "task_name": "lmd_neuron_instance_v2",
+  "producer": {
+    "artifacts": {
+      "cns_mito_crop164": "/groups/troidl/home/troidlj/seg-agent/experiment/rl/lmd_neuron_instance_v2/head/segmentation/test/cns_mito_crop164.zarr",
+      "cremi_sample_c": "/groups/troidl/home/troidlj/seg-agent/experiment/rl/lmd_neuron_instance_v2/head/segmentation/test/cremi_sample_c.zarr",
+      "flyid49_40xw006": "/groups/troidl/home/troidlj/seg-agent/experiment/rl/lmd_neuron_instance_v2/head/segmentation/test/flyid49_40xw006.zarr",
+      "kasthuri15_ac4": "/groups/troidl/home/troidlj/seg-agent/experiment/rl/lmd_neuron_instance_v2/head/segmentation/test/kasthuri15_ac4.zarr",
+      "liconn_expid82": "/groups/troidl/home/troidlj/seg-agent/experiment/rl/lmd_neuron_instance_v2/head/segmentation/test/liconn_expid82.zarr",
+      "liconn_mouse_hippocampus": "/groups/troidl/home/troidlj/seg-agent/experiment/rl/lmd_neuron_instance_v2/head/segmentation/test/liconn_mouse_hippocampus.zarr",
+      "zebrafish_fish2_doublecube1": "/groups/troidl/home/troidlj/seg-agent/experiment/rl/lmd_neuron_instance_v2/head/segmentation/test/zebrafish_fish2_doublecube1.zarr"
+    },
+    "run": "rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519",
+    "step": 200,
+    "kind": "instances",
+    "convention": "mutex watershed segments kept or dropped by a learned policy",
+    "artifact_attrs": {
+      "kind": "instances",
+      "origin": [
+        0,
+        0,
+        0
+      ],
+      "convention": "mutex watershed segments kept or dropped by a learned policy",
+      "background_id": 0,
+      "run": "rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519",
+      "description": "RL fine-tuning: the decoder's last layer (102 parameters), by evolution strategy, reward: panoptic quality after mutex watershed and the 20,000-voxel size filter \u00b7 RL post-processing: blockwise mutex watershed (512^3 blocks), then a keep-or-drop policy for every segment of at least 1,000 voxels in place of the size filter (MLP on 8 segment features, GRPO, reward: panoptic quality) \u00b7 both trained on the fit volumes only",
+      "axes": "zyx",
+      "source_path": "/groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-Kasthuri15-ac3ac4-cortex/crop-002_ac4_100slices.zarr",
+      "source_image_key": "raw",
+      "source_label_key": "labels/public_gt-cell-kasthuri15",
+      "image_level": 0,
+      "label_level": 0,
+      "native_box": [
+        [
+          14,
+          86
+        ],
+        [
+          84,
+          939
+        ],
+        [
+          84,
+          939
+        ]
+      ],
+      "annotated_box": [
+        [
+          0,
+          100
+        ],
+        [
+          0,
+          1024
+        ],
+        [
+          0,
+          1024
+        ]
+      ],
+      "read_shape": [
+        72,
+        342,
+        342
+      ],
+      "scale": [
+        3.5555555555555554,
+        0.7485380116959064,
+        0.7485380116959064
+      ],
+      "effective_voxel_nm": [
+        8.15625,
+        8.015625,
+        8.015625
+      ],
+      "covers_full_box": false,
+      "box_coverage": 0.501955,
+      "step": 200,
+      "run_dir": "/groups/troidl/home/troidlj/seg-agent/experiment/rl_posttrain/runs/rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519"
+    }
+  },
+  "scores": {
+    "voxel_instance": {
+      "adapted_rand_error": 0.31245985939165216,
+      "false_negative": 5505.142857142857,
+      "false_positive": 2564.0,
+      "instances_predicted": 3487.714285714286,
+      "instances_truth": 6428.857142857143,
+      "iou_threshold": 0.5,
+      "pq": 0.29835103546648595,
+      "rq": 0.3937263568905966,
+      "sq": 0.741486841071752,
+      "true_positive": 923.7142857142857,
+      "voi_merge": 1.0999711149061775,
+      "voi_split": 0.9578140065058688,
+      "voi_sum": 2.057785121412046,
+      "volumes_scored": 7.0
+    }
+  },
+  "ranking": {
+    "metric": "voxel_instance",
+    "key": "pq",
+    "value": 0.29835103546648595,
+    "higher_is_better": true
+  },
+  "postprocess": {
+    "name": "identity",
+    "params": {
+      "min_size": 0
+    },
+    "describe": "identity(no filter)",
+    "fitted_on": "/groups/troidl/home/troidlj/seg-agent/experiment/rl/lmd_neuron_instance_v2/head/segmentation/fit",
+    "fitted_on_data_config": "/groups/troidl/home/troidlj/mia-evals/configs/lmd_neuron_instance_v2/data/fit.yaml",
+    "validation_scores": {
+      "voxel_instance": {
+        "adapted_rand_error": 0.11045380104315874,
+        "false_negative": 6367.125,
+        "false_positive": 569.25,
+        "instances_predicted": 1620.375,
+        "instances_truth": 7418.25,
+        "iou_threshold": 0.5,
+        "pq": 0.4895766979142593,
+        "rq": 0.5487400378384955,
+        "sq": 0.8753708470465031,
+        "true_positive": 1051.125,
+        "voi_merge": 0.280160196704469,
+        "voi_split": 0.35041262921208494,
+        "voi_sum": 0.630572825916554,
+        "volumes_scored": 8.0
+      }
+    },
+    "scored_artifacts": {
+      "kasthuri15_ac4": "/groups/troidl/home/troidlj/seg-agent/experiment/rl/lmd_neuron_instance_v2/head/submission/scored/rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter/kasthuri15_ac4.zarr",
+      "zebrafish_fish2_doublecube1": "/groups/troidl/home/troidlj/seg-agent/experiment/rl/lmd_neuron_instance_v2/head/submission/scored/rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter/zebrafish_fish2_doublecube1.zarr",
+      "liconn_mouse_hippocampus": "/groups/troidl/home/troidlj/seg-agent/experiment/rl/lmd_neuron_instance_v2/head/submission/scored/rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter/liconn_mouse_hippocampus.zarr",
+      "liconn_expid82": "/groups/troidl/home/troidlj/seg-agent/experiment/rl/lmd_neuron_instance_v2/head/submission/scored/rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter/liconn_expid82.zarr",
+      "cremi_sample_c": "/groups/troidl/home/troidlj/seg-agent/experiment/rl/lmd_neuron_instance_v2/head/submission/scored/rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter/cremi_sample_c.zarr",
+      "flyid49_40xw006": "/groups/troidl/home/troidlj/seg-agent/experiment/rl/lmd_neuron_instance_v2/head/submission/scored/rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter/flyid49_40xw006.zarr",
+      "cns_mito_crop164": "/groups/troidl/home/troidlj/seg-agent/experiment/rl/lmd_neuron_instance_v2/head/submission/scored/rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter/cns_mito_crop164.zarr"
+    }
+  },
+  "region": {
+    "volumes": {
+      "kasthuri15_ac4": {
+        "origin": [
+          0,
+          0,
+          0
+        ],
+        "shape": [
+          256,
+          640,
+          640
+        ],
+        "whole_region": false,
+        "artifact": "/groups/troidl/home/troidlj/seg-agent/experiment/rl/lmd_neuron_instance_v2/head/segmentation/test/kasthuri15_ac4.zarr",
+        "scored_artifact": "/groups/troidl/home/troidlj/seg-agent/experiment/rl/lmd_neuron_instance_v2/head/submission/scored/rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter/kasthuri15_ac4.zarr"
+      },
+      "zebrafish_fish2_doublecube1": {
+        "origin": [
+          0,
+          0,
+          0
+        ],
+        "shape": [
+          1920,
+          1920,
+          1920
+        ],
+        "whole_region": false,
+        "artifact": "/groups/troidl/home/troidlj/seg-agent/experiment/rl/lmd_neuron_instance_v2/head/segmentation/test/zebrafish_fish2_doublecube1.zarr",
+        "scored_artifact": "/groups/troidl/home/troidlj/seg-agent/experiment/rl/lmd_neuron_instance_v2/head/submission/scored/rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter/zebrafish_fish2_doublecube1.zarr"
+      },
+      "liconn_mouse_hippocampus": {
+        "origin": [
+          0,
+          0,
+          0
+        ],
+        "shape": [
+          512,
+          512,
+          512
+        ],
+        "whole_region": false,
+        "artifact": "/groups/troidl/home/troidlj/seg-agent/experiment/rl/lmd_neuron_instance_v2/head/segmentation/test/liconn_mouse_hippocampus.zarr",
+        "scored_artifact": "/groups/troidl/home/troidlj/seg-agent/experiment/rl/lmd_neuron_instance_v2/head/submission/scored/rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter/liconn_mouse_hippocampus.zarr"
+      },
+      "liconn_expid82": {
+        "origin": [
+          0,
+          0,
+          0
+        ],
+        "shape": [
+          768,
+          1152,
+          1152
+        ],
+        "whole_region": false,
+        "artifact": "/groups/troidl/home/troidlj/seg-agent/experiment/rl/lmd_neuron_instance_v2/head/segmentation/test/liconn_expid82.zarr",
+        "scored_artifact": "/groups/troidl/home/troidlj/seg-agent/experiment/rl/lmd_neuron_instance_v2/head/submission/scored/rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter/liconn_expid82.zarr"
+      },
+      "cremi_sample_c": {
+        "origin": [
+          0,
+          0,
+          0
+        ],
+        "shape": [
+          512,
+          512,
+          512
+        ],
+        "whole_region": false,
+        "artifact": "/groups/troidl/home/troidlj/seg-agent/experiment/rl/lmd_neuron_instance_v2/head/segmentation/test/cremi_sample_c.zarr",
+        "scored_artifact": "/groups/troidl/home/troidlj/seg-agent/experiment/rl/lmd_neuron_instance_v2/head/submission/scored/rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter/cremi_sample_c.zarr"
+      },
+      "flyid49_40xw006": {
+        "origin": [
+          0,
+          0,
+          0
+        ],
+        "shape": [
+          640,
+          256,
+          256
+        ],
+        "whole_region": false,
+        "artifact": "/groups/troidl/home/troidlj/seg-agent/experiment/rl/lmd_neuron_instance_v2/head/segmentation/test/flyid49_40xw006.zarr",
+        "scored_artifact": "/groups/troidl/home/troidlj/seg-agent/experiment/rl/lmd_neuron_instance_v2/head/submission/scored/rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter/flyid49_40xw006.zarr"
+      },
+      "cns_mito_crop164": {
+        "origin": [
+          0,
+          0,
+          0
+        ],
+        "shape": [
+          1152,
+          1152,
+          1792
+        ],
+        "whole_region": true,
+        "artifact": "/groups/troidl/home/troidlj/seg-agent/experiment/rl/lmd_neuron_instance_v2/head/segmentation/test/cns_mito_crop164.zarr",
+        "scored_artifact": "/groups/troidl/home/troidlj/seg-agent/experiment/rl/lmd_neuron_instance_v2/head/submission/scored/rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter/cns_mito_crop164.zarr"
+      }
+    }
+  },
+  "config": {
+    "task_name": "lmd_neuron_instance_v2",
+    "task": {
+      "name": "instance_seg",
+      "kwargs": {
+        "truth_kind": "instances_resampled"
+      }
+    },
+    "postprocess": {
+      "name": "identity",
+      "kwargs": {
+        "min_sizes": [
+          0,
+          500,
+          5000,
+          20000,
+          50000,
+          150000,
+          300000,
+          600000
+        ]
+      }
+    },
+    "metrics": [
+      "voxel_instance"
+    ],
+    "rank_by": "voxel_instance",
+    "metric_kwargs": {},
+    "data_config_path": "/groups/troidl/home/troidlj/mia-evals/configs/lmd_neuron_instance_v2/data/test.yaml",
+    "volumes": [
+      {
+        "name": "kasthuri15_ac4",
+        "path": "/groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-Kasthuri15-ac3ac4-cortex/crop-002_ac4_100slices.zarr",
+        "label_key": "labels/public_gt-cell-kasthuri15",
+        "bounding_box": [
+          [
+            0,
+            1024
+          ],
+          [
+            0,
+            1024
+          ],
+          [
+            0,
+            100
+          ]
+        ]
+      },
+      {
+        "name": "zebrafish_fish2_doublecube1",
+        "path": "/groups/miaai/miaai/lmd-v0.0.1/data/em-zebrafish-fish2/crop-001_doublecube1_x52000_y42500_z0.zarr",
+        "label_key": "labels/proofread-cell-seg230927",
+        "bounding_box": [
+          [
+            0,
+            2000
+          ],
+          [
+            0,
+            2000
+          ],
+          [
+            0,
+            2112
+          ]
+        ]
+      },
+      {
+        "name": "liconn_mouse_hippocampus",
+        "path": "/groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-hippocampus-202507013_ExPID10-02_2percentAA_S2_Atto488_40XW_004/crop-001.zarr",
+        "label_key": "labels/manual_gt-cell-final",
+        "bounding_box": [
+          [
+            496,
+            976
+          ],
+          [
+            496,
+            976
+          ],
+          [
+            44,
+            236
+          ]
+        ]
+      },
+      {
+        "name": "liconn_expid82",
+        "path": "/groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-ExPID82-1/crop-002_sub.zarr",
+        "label_key": "labels/proofread-cell-agglom-dense-v20240123",
+        "bounding_box": [
+          [
+            1229,
+            2253
+          ],
+          [
+            1642,
+            2666
+          ],
+          [
+            0,
+            534
+          ]
+        ]
+      },
+      {
+        "name": "cremi_sample_c",
+        "path": "/groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-cremi/crop-003_sampleC_train_padded.zarr",
+        "label_key": "labels/proofread-cell-neuron_ids",
+        "bounding_box": [
+          [
+            913,
+            2162
+          ],
+          [
+            913,
+            2162
+          ],
+          [
+            37,
+            162
+          ]
+        ]
+      },
+      {
+        "name": "flyid49_40xw006",
+        "path": "/groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-FlyID49-2ndgel-DUP-BIS-40XW006-20260625/crop-001.zarr",
+        "label_key": "labels/manual_gt-cell-final",
+        "bounding_box": [
+          [
+            912,
+            1392
+          ],
+          [
+            912,
+            1392
+          ],
+          [
+            351,
+            828
+          ]
+        ]
+      },
+      {
+        "name": "cns_mito_crop164",
+        "path": "/groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-164_box163.zarr",
+        "label_key": "labels/proofread-cell-v1.0",
+        "bounding_box": [
+          [
+            0,
+            1152
+          ],
+          [
+            0,
+            1152
+          ],
+          [
+            0,
+            1792
+          ]
+        ]
+      }
+    ],
+    "fit_data_config_path": "/groups/troidl/home/troidlj/mia-evals/configs/lmd_neuron_instance_v2/data/fit.yaml",
+    "fit_volumes": [
+      {
+        "name": "kasthuri15_ac3",
+        "path": "/groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-Kasthuri15-ac3ac4-cortex/crop-001_ac3_100slices.zarr",
+        "label_key": "labels/public_gt-cell-kasthuri15",
+        "bounding_box": [
+          [
+            0,
+            1024
+          ],
+          [
+            0,
+            1024
+          ],
+          [
+            0,
+            100
+          ]
+        ]
+      },
+      {
+        "name": "zebrafish_fish2_quadcube1",
+        "path": "/groups/miaai/miaai/lmd-v0.0.1/data/em-zebrafish-fish2/crop-003_quadcube1_x23908_y18314_z0.zarr",
+        "label_key": "labels/proofread-cell-seg230927",
+        "bounding_box": [
+          [
+            0,
+            2000
+          ],
+          [
+            0,
+            2000
+          ],
+          [
+            0,
+            1364
+          ]
+        ]
+      },
+      {
+        "name": "liconn_mouse_dg",
+        "path": "/groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-DG-20250809_ExPID19-02_2ndGel_C5_Atto488_40XW_002/crop-001.zarr",
+        "label_key": "labels/manual_gt-cell-final",
+        "bounding_box": [
+          [
+            1416,
+            1892
+          ],
+          [
+            516,
+            996
+          ],
+          [
+            83,
+            276
+          ]
+        ]
+      },
+      {
+        "name": "hemibrain_ellipsoid_body",
+        "path": "/groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-hemibrain/crop-001_EllipsoidBody_x24000_y23000_z17000.zarr",
+        "label_key": "labels/proofread-cell-hemibrain-v1.2",
+        "bounding_box": [
+          [
+            1988,
+            3012
+          ],
+          [
+            1988,
+            3012
+          ],
+          [
+            1988,
+            3012
+          ]
+        ]
+      },
+      {
+        "name": "cremi_sample_a",
+        "path": "/groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-cremi/crop-001_sampleA_train_padded.zarr",
+        "label_key": "labels/proofread-cell-neuron_ids",
+        "bounding_box": [
+          [
+            913,
+            2162
+          ],
+          [
+            913,
+            2162
+          ],
+          [
+            38,
+            163
+          ]
+        ]
+      },
+      {
+        "name": "cremi_sample_b",
+        "path": "/groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-cremi/crop-002_sampleB_train_padded.zarr",
+        "label_key": "labels/proofread-cell-neuron_ids",
+        "bounding_box": [
+          [
+            913,
+            2162
+          ],
+          [
+            913,
+            2162
+          ],
+          [
+            37,
+            162
+          ]
+        ]
+      },
+      {
+        "name": "flyid49_40xw005",
+        "path": "/groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-FlyID49-2ndgel-DUP-BIS-40XW005-20260625/crop-001.zarr",
+        "label_key": "labels/manual_gt-cell-final",
+        "bounding_box": [
+          [
+            912,
+            1392
+          ],
+          [
+            912,
+            1392
+          ],
+          [
+            430,
+            619
+          ]
+        ]
+      },
+      {
+        "name": "cns_mito_crop182",
+        "path": "/groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-182_box181.zarr",
+        "label_key": "labels/proofread-cell-v1.0",
+        "bounding_box": [
+          [
+            0,
+            2048
+          ],
+          [
+            0,
+            2048
+          ],
+          [
+            0,
+            1024
+          ]
+        ]
+      }
+    ],
+    "notes": "Voxel metrics, not skeleton ones: these volumes ship dense label arrays and no skeletons, so panoptic\nquality ranks. Not comparable with lmd_neuron_instance_v1, which scores a different volume set (v1's\neight) on a different split.\n\nScored region per volume is mia-train predict.py's lattice-aligned sub-box of the volume's measured\nbounding box, at 8 nm: 10.9 G voxels on the reported half, 10.1 G on the fit half. Labellings come from\npredict.py's PromptGridPredictor pass with sam_lmd_v1's labeller settings; 0 is background.\n",
+    "route": "identity_size_filter"
+  },
+  "per_volume": {
+    "kasthuri15_ac4": {
+      "voxel_instance": {
+        "pq": 0.6747283279128277,
+        "sq": 0.8116924115703461,
+        "rq": 0.8312611012433393,
+        "true_positive": 234.0,
+        "false_positive": 56.0,
+        "false_negative": 39.0,
+        "instances_truth": 273.0,
+        "instances_predicted": 290.0,
+        "voi_split": 0.5526423541764682,
+        "voi_merge": 0.4964732635790714,
+        "voi_sum": 1.0491156177555396,
+        "adapted_rand_error": 0.1660901355314751,
+        "iou_threshold": 0.5
+      }
+    },
+    "zebrafish_fish2_doublecube1": {
+      "voxel_instance": {
+        "pq": 0.1647202360341777,
+        "sq": 0.7218284262474008,
+        "rq": 0.22819859961807765,
+        "true_positive": 3585.0,
+        "false_positive": 14856.0,
+        "false_negative": 9394.0,
+        "instances_truth": 12979.0,
+        "instances_predicted": 18441.0,
+        "voi_split": 1.884978639548759,
+        "voi_merge": 1.3288500799062941,
+        "voi_sum": 3.213828719455053,
+        "adapted_rand_error": 0.6854306225430483,
+        "iou_threshold": 0.5
+      }
+    },
+    "liconn_mouse_hippocampus": {
+      "voxel_instance": {
+        "pq": 0.40877529084519887,
+        "sq": 0.7097825504675725,
+        "rq": 0.5759162303664922,
+        "true_positive": 110.0,
+        "false_positive": 80.0,
+        "false_negative": 82.0,
+        "instances_truth": 192.0,
+        "instances_predicted": 190.0,
+        "voi_split": 0.5706057377516602,
+        "voi_merge": 0.5094620884868499,
+        "voi_sum": 1.0800678262385102,
+        "adapted_rand_error": 0.08308269985184003,
+        "iou_threshold": 0.5
+      }
+    },
+    "liconn_expid82": {
+      "voxel_instance": {
+        "pq": 0.09959824956608142,
+        "sq": 0.6288360070642788,
+        "rq": 0.15838509316770186,
+        "true_positive": 153.0,
+        "false_positive": 743.0,
+        "false_negative": 883.0,
+        "instances_truth": 1036.0,
+        "instances_predicted": 896.0,
+        "voi_split": 1.3419574236516265,
+        "voi_merge": 2.317080505148093,
+        "voi_sum": 3.6590379287997195,
+        "adapted_rand_error": 0.44784336483993614,
+        "iou_threshold": 0.5
+      }
+    },
+    "cremi_sample_c": {
+      "voxel_instance": {
+        "pq": 0.3435675065996607,
+        "sq": 0.8110519394077927,
+        "rq": 0.42360728075013787,
+        "true_positive": 384.0,
+        "false_positive": 298.0,
+        "false_negative": 747.0,
+        "instances_truth": 1131.0,
+        "instances_predicted": 682.0,
+        "voi_split": 0.9457966861631597,
+        "voi_merge": 0.682395701350198,
+        "voi_sum": 1.6281923875133577,
+        "adapted_rand_error": 0.17274386332713032,
+        "iou_threshold": 0.5
+      }
+    },
+    "flyid49_40xw006": {
+      "voxel_instance": {
+        "pq": 0.3045421042470034,
+        "sq": 0.7241334478762081,
+        "rq": 0.4205607476635514,
+        "true_positive": 45.0,
+        "false_positive": 32.0,
+        "false_negative": 92.0,
+        "instances_truth": 137.0,
+        "instances_predicted": 77.0,
+        "voi_split": 0.7779398325935301,
+        "voi_merge": 1.215479150587334,
+        "voi_sum": 1.993418983180864,
+        "adapted_rand_error": 0.32770929364130785,
+        "iou_threshold": 0.5
+      }
+    },
+    "cns_mito_crop164": {
+      "voxel_instance": {
+        "pq": 0.09252553306045212,
+        "sq": 0.7830831048686654,
+        "rq": 0.1181554454248761,
+        "true_positive": 1955.0,
+        "false_positive": 1883.0,
+        "false_negative": 27299.0,
+        "instances_truth": 29254.0,
+        "instances_predicted": 3838.0,
+        "voi_split": 0.6307773716558778,
+        "voi_merge": 1.1500570152854017,
+        "voi_sum": 1.7808343869412795,
+        "adapted_rand_error": 0.3043190360068273,
+        "iou_threshold": 0.5
+      }
+    }
+  },
+  "provenance": {
+    "mia_evals_commit": "1cbc2fd8da32a1207ce877a52e83b2c8fda5f677 (dirty)",
+    "run_dir": "/groups/troidl/home/troidlj/seg-agent/experiment/rl_posttrain/runs/rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519",
+    "resolved_config": {
+      "experiment_name": "rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy",
+      "model": {
+        "name": "dinov3_vit3d",
+        "kwargs": {
+          "img_size": 256,
+          "patch_size": 8,
+          "in_chans": 1,
+          "embed_dim": 1024,
+          "depth": 24,
+          "num_heads": 16,
+          "n_storage_tokens": 4,
+          "layerscale_init": 1e-05,
+          "mask_k_bias": true,
+          "pos_embed_rope_dtype": "fp32",
+          "pos_embed_rope_type": "vanilla",
+          "drop_path_rate": 0.0,
+          "use_fa4": false,
+          "attn_max_score": 100000.0
+        }
+      },
+      "algorithm": {
+        "name": "rl_panoptic_quality",
+        "kwargs": {
+          "decoder": "unetr",
+          "fine_tuning": {
+            "trained": "decoder.out, the 1x1x1 convolution to the 6 affinity logits (96 weights, 6 biases)",
+            "method": "evolution strategy with a group-relative baseline, antithetic samples",
+            "reward": "mia-evals panoptic quality of a tile's central block after mutex watershed and the size filter",
+            "min_size": 20000,
+            "steps": "200",
+            "tiles": "3",
+            "sample": "volumes",
+            "group": "16",
+            "crop": "192",
+            "sigma_w": "0.1",
+            "sigma_b": "1.0",
+            "lr": "0.3",
+            "seed": "0"
+          },
+          "post_processing": {
+            "watershed": {
+              "name": "mws_blockwise",
+              "block": [
+                512,
+                512,
+                512
+              ],
+              "repulsive_strides": [
+                1
+              ],
+              "processes": 8,
+              "min_sizes": [
+                0,
+                500,
+                5000,
+                20000,
+                50000,
+                150000,
+                300000,
+                600000
+              ]
+            },
+            "policy": "keep or drop per segment: MLP on 8 numbers about the segment (rl/keep.py)",
+            "method": "GRPO, KL penalty towards the size filter",
+            "reward": "panoptic quality of the kept segments, in closed form",
+            "candidate_voxels": 1000,
+            "group": 32,
+            "steps": 1500,
+            "lr": 0.001,
+            "beta_kl": 0.025,
+            "seed": 0
+          }
+        }
+      },
+      "trainer": {
+        "max_steps": 200,
+        "seed": 0
+      },
+      "init": {
+        "path": "/nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v2/runs/lmd2__2f_affinity_unetr_simmim_lvd_20261020_200659/checkpoints/step_100000",
+        "published_as": "ai-hhmi/lmd-vitl-p8-affinity-lvd"
+      },
+      "data": {
+        "task": "lmd_neuron_instance_v2",
+        "trained_on": "the task's fit volumes",
+        "route": "/groups/troidl/home/troidlj/mia-evals/configs/lmd_neuron_instance_v2/mws_blockwise_size_filter.toml"
+      },
+      "written_by": "seg-agent rl/keep.py, in mia-train's layout so that mia-evals can read this run's stages"
+    },
+    "producer_commit": "7ce4be16e228044a5afbcfe03db40f750acb2b45 (dirty)",
+    "lineage": [
+      {
+        "kind": "run",
+        "experiment": "rl_posttrain",
+        "config": "2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy",
+        "run": "rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519",
+        "run_dir": "/groups/troidl/home/troidlj/seg-agent/experiment/rl_posttrain/runs/rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519",
+        "algorithm": "rl_panoptic_quality",
+        "decoder": "unetr",
+        "model": "dinov3_vit3d",
+        "patch_size": 8,
+        "window": 256,
+        "steps": 200,
+        "seed": 0
+      },
+      {
+        "kind": "run",
+        "experiment": "lmd_ssl_v2",
+        "config": "2f_affinity_unetr_simmim_lvd",
+        "run": "lmd2__2f_affinity_unetr_simmim_lvd_20261020_200659",
+        "run_dir": "/nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v2/runs/lmd2__2f_affinity_unetr_simmim_lvd_20261020_200659",
+        "step": 100000,
+        "algorithm": "affinity_seg",
+        "decoder": "unetr",
+        "model": "dinov3_vit3d",
+        "patch_size": 8,
+        "window": 256,
+        "steps": 100000,
+        "seed": 0
+      },
+      {
+        "kind": "run",
+        "experiment": "lmd_ssl_v2",
+        "config": "1a_simmim_lvd_b32",
+        "run": "lmd2__1a_simmim_lvd_b32_20261017_185845",
+        "run_dir": "/nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v2/runs/lmd2__1a_simmim_lvd_b32_20261017_185845",
+        "step": 100000,
+        "algorithm": "simmim",
+        "model": "dinov3_vit3d",
+        "patch_size": 8,
+        "window": 256,
+        "steps": 100000,
+        "seed": 0
+      },
+      {
+        "kind": "checkpoint",
+        "path": "/groups/miaai/miaai/pretrained_models/dinov3/dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth"
+      }
+    ]
+  },
+  "views": {},
+  "details": {},
+  "versions": {
+    "python": "3.13.11",
+    "numpy": "2.4.1",
+    "zarr": "3.2.1",
+    "miao": "present",
+    "numba": "0.65.1",
+    "networkx": "3.6.1",
+    "funlib.evaluate": "absent"
+  },
+  "schema_version": 2,
+  "label": "",
+  "route": "identity_size_filter"
+}
