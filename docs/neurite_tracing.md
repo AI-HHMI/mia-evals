@@ -257,10 +257,10 @@ and took 5.3 h, so a whole NISB cube, 12.15 G voxels, would need about 2.25 TB.
   nearly all of the work -- on an LSF array first:
   `python -m postprocess.mws_blockwise <config> --test <affinities> --scratch <scratch>
   --worker $((LSB_JOBINDEX - 1)) --workers <N>`. The scorer, given the same `--scratch`, then only
-  stitches and relabels. A process holds one block, up to ~300 bytes a voxel (20 GB at the default
-  256 x 512 x 512). On the gate a 256^3 block took 13 s, about 0.8 us a voxel: on the order of 100
-  CPU-hours for the benchmark region, with low confidence, since zebrafinch's mutex density is
-  unmeasured.
+  stitches and relabels. A process holds one block, 135 to 420 bytes a voxel by how many mutexes it
+  stores (9 to 28 GB at the default 256 x 512 x 512). A 256^3 block takes 8 s (CREMI C) to 23 s
+  (LICONN hippocampus), 0.5 to 1.4 us a voxel: on the order of 100 CPU-hours for the benchmark
+  region, with low confidence, since zebrafinch's mutex density is unmeasured.
 
 ## Known overlap
 

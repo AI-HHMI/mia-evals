@@ -19,8 +19,9 @@ peak only 3.3 GB is arrays: the other 6.1 GB is the Python `dict[int, set[int]]`
 partners, which at full volume scale would be some 2.6 TB. So compiling the loop is not only a
 speed fix, it removes the dominant memory term as well.
 
-**The edge arrays are the term it does not fix**: 21 B/edge over 41.6 G edges is 0.87 TB, which
-still cannot be held. That needs priority-bucketed streaming (or blockwise processing, which
+**The edge arrays are the term it does not fix**: 41.6 G edges in order are 0.37 TB at 9 B/edge
+(`mws.ordered_edges`; 0.87 TB at the 21 B/edge of the time), on top of the state. Not holding
+them needs priority-bucketed streaming (or blockwise processing, which
 changes the answer because global edge order is what the algorithm is defined on), which
 `mws_stream.py` provides on top of this same loop. `mws.segment()` is the one entry point the scorer
 uses: it runs this kernel with every edge in memory, or streams the edges through disk when there
@@ -36,7 +37,8 @@ edge. Every decision is taken in the same order and against the same state as in
 run, so the partition is identical. Growing the pair table rehashes it and drops stale pairs, those
 naming a cluster that has since been merged into another: lookups only ever ask about current
 roots, and a cluster that stops being a root never becomes one again, so a stale pair can never be
-found.
+found. The partner pool grows as a longer view of an array with room to spare (`_longer`), so a
+growth never holds two pools.
 
 Mutex storage: partners live in one flat pool with a per-root singly-linked chain, and membership is
 tested against a global open-addressed hash set of packed root pairs. The two structures answer the
@@ -289,14 +291,38 @@ def _rehash(
     return new_a, new_b
 
 
+#: Room a partner pool is given when it first outgrows its array, as a multiple of the room asked
+#: for: enough for five more growths of 1.5x, which then cost nothing (`_longer`).
+POOL_RESERVE = 8
+
+
+def _longer(pool: np.ndarray, used: int, size: int) -> np.ndarray:
+    """`pool` with room for `size` entries, its first `used` entries kept.
+
+    A longer view of the same array when that array has the room, which copies nothing: the old
+    and the new pool never exist side by side. Otherwise a copy into a new array with
+    `POOL_RESERVE` times the room asked for. Room not yet written to is address space only; it
+    takes no memory until an entry lands there.
+    """
+    whole = pool.base if isinstance(pool.base, np.ndarray) else pool
+    if size <= whole.shape[0]:
+        return whole[:size]
+    try:
+        whole = np.empty(POOL_RESERVE * size, dtype=pool.dtype)
+    except MemoryError:                       # no address space to spare: the room asked for only
+        whole = np.empty(size, dtype=pool.dtype)
+    whole[:used] = pool[:used]
+    return whole[:size]
+
+
 def grow_state(state: tuple, pool_growth: float = 1.5) -> tuple:
     """Make room for the headroom `process_edges` asked for in `counters[2]`; the new state.
 
     The pair table is rehashed whenever it is short, which also drops stale pairs, and is only
     enlarged if the live pairs plus the request would not sit at a quarter full or less: after a
-    rehash the table has room to double before the next one. The partner pool is copied into a
-    larger one when it is short; its entries are chain links addressed by index, so they are
-    copied, never rehashed.
+    rehash the table has room to double before the next one. The partner pool is given more room
+    when it is short (`_longer`); its entries are chain links addressed by index, so they keep
+    their places and are never rehashed.
     """
     parent, key_a, key_b, head, chain_len, pool_val, pool_next, counters = state
     need = int(counters[2])
@@ -310,11 +336,7 @@ def grow_state(state: tuple, pool_growth: float = 1.5) -> tuple:
     used = int(counters[1])
     if used + 2 * need > pool_val.shape[0]:
         size = max(int(pool_val.shape[0] * pool_growth), used + 2 * need)
-        grown_val = np.empty(size, dtype=np.int64)
-        grown_next = np.empty(size, dtype=np.int64)
-        grown_val[:used] = pool_val[:used]
-        grown_next[:used] = pool_next[:used]
-        pool_val, pool_next = grown_val, grown_next
+        pool_val, pool_next = _longer(pool_val, used, size), _longer(pool_next, used, size)
     counters[2] = 0
     return parent, key_a, key_b, head, chain_len, pool_val, pool_next, counters
 
@@ -335,6 +357,92 @@ def run_edges(
         growths += 1
 
 
+#: Edges turned into the kernel's (u, v, attractive) form at a time: 16.7 M, 150 MB of buffers.
+ORDERED_CHUNK = 1 << 24
+
+
+@njit(cache=True, nogil=True)
+def _targets(
+    source: np.ndarray,
+    channel: np.ndarray,
+    steps: np.ndarray,
+    n_attractive: np.int64,
+    target: np.ndarray,
+    attractive: np.ndarray,
+) -> None:
+    """Each edge's target voxel and kind, from its source voxel and channel."""
+    for i in range(source.shape[0]):
+        c = channel[i]
+        target[i] = source[i] + steps[c]
+        attractive[i] = c < n_attractive
+
+
+def run_ordered(
+    state: tuple, source: np.ndarray, channel: np.ndarray, steps: np.ndarray, n_attractive: int
+) -> tuple[tuple, int]:
+    """`run_edges` over edges held as (source voxel, channel), in descending priority.
+
+    The channel gives the target (`steps`, its distance in linear index) and the kind (the first
+    `n_attractive` channels attract), so both are derived a chunk at a time, never for the list.
+    """
+    growths = 0
+    room = min(ORDERED_CHUNK, int(source.shape[0]))
+    target, attractive = np.empty(room, dtype=np.int64), np.empty(room, dtype=np.bool_)
+    for lo in range(0, int(source.shape[0]), ORDERED_CHUNK):
+        u = source[lo: lo + ORDERED_CHUNK]
+        v, kind = target[: u.shape[0]], attractive[: u.shape[0]]
+        _targets(u, channel[lo: lo + ORDERED_CHUNK], steps, n_attractive, v, kind)
+        state, grown = run_edges(state, u, v, kind)
+        growths += grown
+    return state, growths
+
+
+@njit(cache=True, nogil=True)
+def visit_edges(
+    bits: np.ndarray,
+    rank: np.ndarray,
+    extents: np.ndarray,
+    strides: np.ndarray,
+    steps: np.ndarray,
+    n_attractive: np.int64,
+    mask: np.ndarray,
+    use_mask: bool,
+    cursor: np.ndarray,
+    source: np.ndarray,
+    channel: np.ndarray,
+    place: bool,
+) -> None:
+    """Count the edges on each priority rank, or with `place` write each one at its rank's cursor.
+
+    Both passes walk the edges in `build_edges`' order, channel then source voxel, so placing is a
+    stable counting sort: edges of equal priority keep that order, as the stable argsort keeps it.
+    `bits` are the float16 affinities' bit patterns and `rank[kind, pattern]` that value's priority
+    rank as an attractive (0) or repulsive (1) edge. Channel c has its sources in
+    `[0, extents[c])` on every `strides[c]`-th voxel; with `use_mask`, both ends must be in `mask`.
+    """
+    size_y = bits.shape[2]
+    size_z = bits.shape[3]
+    for c in range(extents.shape[0]):
+        table = rank[0] if c < n_attractive else rank[1]
+        step = steps[c]
+        stride = strides[c]
+        for x in range(0, extents[c, 0], stride):
+            for y in range(0, extents[c, 1], stride):
+                row = (x * size_y + y) * size_z
+                for z in range(0, extents[c, 2], stride):
+                    voxel = row + z
+                    if use_mask and not (mask[voxel] and mask[voxel + step]):
+                        continue
+                    r = table[bits[c, x, y, z]]
+                    if place:
+                        at = cursor[r]
+                        source[at] = voxel
+                        channel[at] = c
+                        cursor[r] = at + 1
+                    else:
+                        cursor[r] += 1
+
+
 def initial_capacities(n_nodes: int) -> tuple[int, int]:
     """Starting pair-table and pool sizes: room for one pair insertion per voxel.
 
@@ -344,25 +452,60 @@ def initial_capacities(n_nodes: int) -> tuple[int, int]:
     return max(1025, 2 * n_nodes) | 1, max(1024, 2 * n_nodes)
 
 
-def compact_roots(roots: np.ndarray) -> np.ndarray:
-    """Root ids -> labels 1..k, uint32 while k allows, in the order of the roots' ids.
+@njit(cache=True, nogil=True)
+def _count_roots(roots: np.ndarray, inside: np.ndarray, masked: bool) -> np.int64:
+    """How many nodes are their own root (and, with a mask, inside it)."""
+    count = np.int64(0)
+    for i in range(roots.shape[0]):
+        if roots[i] == i and (not masked or inside[i]):
+            count += 1
+    return count
+
+
+@njit(cache=True, nogil=True)
+def _number_roots(
+    roots: np.ndarray, inside: np.ndarray, masked: bool, labels: np.ndarray
+) -> np.int64:
+    """Write every node's label; how many clusters there are.
+
+    The roots take 1, 2, ... in the order of their ids, then every other node takes its root's
+    number. With a mask, a root outside it is 0, and so are the nodes it holds.
+    """
+    count = np.int64(0)
+    for i in range(roots.shape[0]):
+        if roots[i] == i:
+            if masked and not inside[i]:
+                labels[i] = 0
+            else:
+                count += 1
+                labels[i] = count
+    for i in range(roots.shape[0]):
+        root = roots[i]
+        if root != i:
+            if masked and inside[i] != inside[root]:
+                raise ValueError("mws: a cluster lies on both sides of the mask")
+            labels[i] = labels[root]
+    return count
+
+
+def compact_roots(roots: np.ndarray, inside: np.ndarray | None = None) -> tuple[np.ndarray, int]:
+    """Roots as `finalize` leaves them -> (labels 1..k in the order of the roots' ids, k).
 
     Numbered from 1, never 0: mutex watershed assigns every voxel to a cluster, so there is no
-    background, and a metric reading `background_id = 0` would silently drop a real cluster.
-
-    In slabs rather than `np.unique(..., return_inverse=True)` over the whole array, which on a
-    7.08-gigavoxel volume is a 114 GB transient; two slab passes need one slab plus the id map.
-    Compacting also keeps later consumers on the metrics' counting path, which needs the id span
-    under 2**31 -- raw root ids reach the voxel count.
+    background, and a metric reading `background_id = 0` would silently drop a real cluster. Only
+    a voxel outside `inside`, a mask of `roots`' shape, is 0. uint32 while k allows. Compacting
+    also keeps later consumers on the metrics' counting path, which needs the id span under
+    2**31 -- raw root ids reach the voxel count. Two linear passes (`_number_roots`).
     """
-    slab = max(1, roots.shape[0] // 64)
-    bounds = range(0, roots.shape[0], slab)
-    distinct = np.unique(np.concatenate([np.unique(roots[lo: lo + slab]) for lo in bounds]))
-    narrow = np.uint32 if distinct.size < np.iinfo(np.uint32).max else np.int64
-    labels = np.empty(roots.shape, dtype=narrow)
-    for lo in bounds:
-        labels[lo: lo + slab] = np.searchsorted(distinct, roots[lo: lo + slab]) + 1
-    return labels
+    flat = roots.reshape(-1)
+    masked = inside is not None
+    within = (np.ascontiguousarray(inside, dtype=np.bool_).reshape(-1) if masked
+              else np.zeros(1, dtype=np.bool_))
+    limit = np.iinfo(np.uint32).max
+    wide = flat.shape[0] >= limit and _count_roots(flat, within, masked) >= limit
+    labels = np.empty(flat.shape[0], dtype=np.int64 if wide else np.uint32)
+    count = _number_roots(flat, within, masked, labels)
+    return labels.reshape(roots.shape), int(count)
 
 
 @njit(cache=True, nogil=True)

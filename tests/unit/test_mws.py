@@ -182,6 +182,113 @@ def test_streaming_without_a_scratch_directory_is_refused():
         segment(aff, 1, max_in_memory_edges=0)
 
 
+# --- the edge order: a counting sort for float16, and it must be the stable argsort's ------------
+#
+# `ordered_edges` places a float16 volume's edges by a counting sort and sorts any other dtype as
+# the reference does. The watershed is defined by this order, so the two must agree edge for edge,
+# ties included, on every value float16 can hold.
+
+
+def _stable_argsort_order(aff32, stride, mask=None):
+    """(source, channel) in the reference's order: `build_edges`, then a stable argsort."""
+    u, v, priority, attractive = build_edges(aff32, stride)
+    counts = []
+    for channel, offset in enumerate(mws_offsets()):
+        step = 1 if channel < 3 else stride
+        counts.append(int(np.prod([len(range(0, max(s - o, 0), step))
+                                   for s, o in zip(aff32.shape[1:], offset, strict=True)])))
+    channel = np.repeat(np.arange(6, dtype=np.uint8), counts)
+    assert channel.size == u.size and np.array_equal(channel < 3, attractive)
+    if mask is not None:
+        keep = mask.reshape(-1)[u] & mask.reshape(-1)[v]
+        u, priority, channel = u[keep], priority[keep], channel[keep]
+    order = np.argsort(-priority, kind="stable")
+    return u[order], channel[order]
+
+
+def mws_offsets():
+    from postprocess.mws import LONG_OFFSETS, SHORT_OFFSETS
+    return SHORT_OFFSETS + LONG_OFFSETS
+
+
+@pytest.mark.parametrize("masked", [False, True])
+@pytest.mark.parametrize("stride", [1, 2, 3])
+@pytest.mark.parametrize("shape", [(14, 14, 14), (6, 23, 11), (18, 9, 21), (3, 3, 3), (1, 12, 25),
+                                   (11, 1, 1)])
+def test_float16_edges_are_placed_in_the_stable_argsort_order(shape, stride, masked):
+    from postprocess.mws import ordered_edges
+
+    rng = np.random.default_rng(sum(shape) + stride)
+    aff16 = rng.random((6, *shape), dtype=np.float32).astype(np.float16)
+    aff16[rng.random(aff16.shape) < 0.3] = 1.0              # saturated values: long runs of ties
+    aff16[rng.random(aff16.shape) < 0.1] = 0.0
+    mask = (rng.random(shape) > 0.2) if masked else None
+    source, channel = _stable_argsort_order(aff16.astype(np.float32), stride, mask)
+
+    counted = ordered_edges(aff16, stride, mask)
+    assert counted[0].dtype == np.int64 and counted[1].dtype == np.uint8
+    assert np.array_equal(counted[0], source) and np.array_equal(counted[1], channel)
+    sorted_ = ordered_edges(aff16.astype(np.float32), stride, mask)
+    assert np.array_equal(sorted_[0], source) and np.array_equal(sorted_[1], channel)
+    view = np.concatenate([aff16, aff16])[:, ::-1][2:9]     # neither contiguous nor six channels
+    again = ordered_edges(view, stride, None if mask is None else mask[::-1])
+    expected = _stable_argsort_order(np.ascontiguousarray(view[:6]).astype(np.float32), stride,
+                                     None if mask is None else mask[::-1])
+    assert np.array_equal(again[0], expected[0]) and np.array_equal(again[1], expected[1])
+
+
+@pytest.mark.parametrize("stride", [1, 2])
+def test_every_float16_value_is_ranked_as_the_stable_argsort_ranks_it(stride):
+    """All 65,536 bit patterns in every channel: NaNs of every payload, both infinities, both
+    zeros, subnormals, and values outside [0, 1], where 1 - a rounds in float32."""
+    from postprocess.mws import ordered_edges
+
+    rng = np.random.default_rng(stride)
+    shape = (16, 64, 64)                                     # 65,536 voxels
+    aff16 = np.stack([rng.permutation(1 << 16).astype(np.uint16).view(np.float16).reshape(shape)
+                      for _ in range(6)])
+    with np.errstate(all="ignore"):
+        source, channel = _stable_argsort_order(aff16.astype(np.float32), stride)
+    counted = ordered_edges(aff16, stride)
+    assert np.array_equal(counted[0], source) and np.array_equal(counted[1], channel)
+
+
+@pytest.mark.parametrize("stride", [1, 2])
+@pytest.mark.parametrize("path", ["memory", "stream"])
+def test_segment_reads_float16_as_its_float32_copy(monkeypatch, tmp_path, stride, path):
+    """What the scorer hands over since the float32 copy went: the labels must not move."""
+    from postprocess import mws as module
+
+    aff32 = _float16_affinities((18, 13, 22), 5)
+    aff16 = aff32.astype(np.float16)
+    monkeypatch.setattr(module, "STREAM_BLOCK", 8)
+    limit = {} if path == "memory" else {"max_in_memory_edges": 0, "scratch": tmp_path}
+    info16, info32 = {}, {}
+    labels16 = segment(aff16, stride, info=info16, **limit)
+    labels32 = segment(aff32, stride, info=info32, **limit)
+    assert np.array_equal(labels16, labels32)
+    for key in ("implementation", "edges", "pair_insertions", "growths"):
+        assert info16[key] == info32[key]
+
+
+def test_the_postprocessor_watersheds_float16_without_a_float32_copy(monkeypatch):
+    from postprocess import mws as module
+    from postprocess.mws import MutexWatershed
+
+    seen = []
+    real = module.segment
+    monkeypatch.setattr(module, "segment",
+                        lambda aff, *args, **kwargs: seen.append(aff) or real(aff, *args, **kwargs))
+    aff32 = _float16_affinities((12, 12, 12), 2)
+    aff16 = aff32.astype(np.float16)
+    from16 = MutexWatershed(repulsive_strides=[1])(aff16, repulsive_stride=1, min_size=0)
+    from32 = MutexWatershed(repulsive_strides=[1])(aff32, repulsive_stride=1, min_size=0)
+    from64 = MutexWatershed(repulsive_strides=[1])(aff32.astype(np.float64), repulsive_stride=1,
+                                                   min_size=0)
+    assert seen[0] is aff16 and seen[1].dtype == np.float32 and seen[2].dtype == np.float32
+    assert np.array_equal(from16, from32) and np.array_equal(from64, from32)
+
+
 def test_the_postprocessor_streams_through_its_scratch_and_says_so(tmp_path):
     from postprocess.mws import MutexWatershed
 

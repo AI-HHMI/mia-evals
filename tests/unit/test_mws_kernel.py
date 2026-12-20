@@ -138,6 +138,168 @@ def test_growth_resumes_exactly_where_the_kernel_stopped():
     assert growths >= 1 and state[-1][3] == 3 and state[-1][2] == 0
 
 
+@pytest.mark.parametrize("chunk", [1, 7, 1 << 24])
+def test_edges_held_as_source_and_channel_run_as_the_same_edges_in_one_call(monkeypatch, chunk):
+    """`run_ordered` derives targets and kinds a chunk at a time; wherever the chunks fall, the
+    kernel must end in the very state one `run_edges` call over the whole list leaves."""
+    from postprocess import mws_kernel
+    from postprocess.mws import offset_steps, ordered_edges
+    from postprocess.mws_kernel import finalize, make_state, run_edges, run_ordered
+
+    shape = (9, 12, 14)
+    rng = np.random.default_rng(4)
+    aff = rng.random((6, *shape), dtype=np.float32).astype(np.float16)
+    source, channel = ordered_edges(aff, 1)
+    steps, nodes = offset_steps(shape), int(np.prod(shape))
+
+    whole = make_state(np.int64(nodes), np.int64(3), np.int64(2))     # far too small: both grow
+    whole, whole_growths = run_edges(whole, source, source + steps[channel], channel < 3)
+    monkeypatch.setattr(mws_kernel, "ORDERED_CHUNK", chunk)
+    chunked = make_state(np.int64(nodes), np.int64(3), np.int64(2))
+    chunked, chunked_growths = run_ordered(chunked, source, channel, steps, 3)
+
+    assert chunked_growths == whole_growths > 0
+    assert np.array_equal(chunked[-1], whole[-1]), "pairs, pool entries and insertions"
+    assert np.array_equal(finalize(chunked[0]), finalize(whole[0]))
+
+
+# --- the partner pool grows without a second copy of itself ------------------------------------
+#
+# Copying the pool into a larger array held the old and the new one together, which set the peak
+# memory of the largest volumes. It now grows as a longer view of an array with room to spare.
+
+
+@pytest.mark.parametrize("repulsive_share", [1.0, 0.5])
+def test_pool_growth_gives_the_same_state_whatever_room_it_keeps_spare(monkeypatch,
+                                                                       repulsive_share):
+    """With a reserve of 1 every growth copies, as it always did; with more, most are views. The
+    kernel must not be able to tell: same roots, counters, pool entries and number of growths."""
+    from postprocess import mws_kernel
+    from postprocess.mws_kernel import finalize, make_state, run_edges
+
+    rng = np.random.default_rng(21)
+    n, m = 200, 2000
+    u = rng.integers(0, n, size=m).astype(np.int64)
+    v = rng.integers(0, n, size=m).astype(np.int64)
+    keep = u != v
+    u, v = u[keep], v[keep]
+    priority = rng.random(u.size).astype(np.float32)
+    attractive = rng.random(u.size) >= repulsive_share
+    order = np.argsort(-priority, kind="stable")
+    u, v, attractive = u[order], v[order], attractive[order]
+    expected = canonical(mutex_watershed_reference(u, v, np.arange(u.size, 0, -1.0), attractive, n))
+
+    runs = []
+    for reserve in (1, 2, 8):
+        monkeypatch.setattr(mws_kernel, "POOL_RESERVE", reserve)
+        state, growths = run_edges(make_state(np.int64(n), np.int64(3), np.int64(2)), u, v,
+                                   attractive)
+        used = int(state[-1][1])
+        runs.append((finalize(state[0]).copy(), state[-1].copy(), state[5][:used].copy(),
+                     state[6][:used].copy(), state[5].shape[0], growths))
+    assert runs[0][-1] > 5, "the pool must actually have been outgrown, several times"
+    assert np.array_equal(canonical(runs[0][0]), expected)
+    for run in runs[1:]:
+        for copied, viewed in zip(runs[0], run, strict=True):
+            assert np.array_equal(copied, viewed)
+
+
+def test_a_pool_with_room_to_spare_grows_as_a_longer_view_of_itself(monkeypatch):
+    from postprocess import mws_kernel
+    from postprocess.mws_kernel import _longer
+
+    monkeypatch.setattr(mws_kernel, "POOL_RESERVE", 8)
+    pool = np.arange(4, dtype=np.int64)
+    first = _longer(pool, 4, 6)                           # no room in `pool`: copied, with reserve
+    assert first.shape == (6,) and first.base.shape == (48,) and first[:4].tolist() == [0, 1, 2, 3]
+    first[4:] = [4, 5]
+    second = _longer(first, 6, 9)                         # room to spare: nothing is copied
+    assert second.shape == (9,) and second.base is first.base and np.shares_memory(second, first)
+    assert second[:6].tolist() == [0, 1, 2, 3, 4, 5]
+    third = _longer(second, 9, 49)                        # past the reserve: copied again
+    assert third.shape == (49,) and third.base is not first.base
+    assert third[:6].tolist() == [0, 1, 2, 3, 4, 5]
+
+    monkeypatch.setattr(mws_kernel, "POOL_RESERVE", 1 << 56)      # more than any machine has
+    exact = _longer(pool, 4, 6)
+    assert exact.shape == (6,) and exact.base.shape == (6,) and exact[:4].tolist() == [0, 1, 2, 3]
+
+
+# --- clusters are numbered in two linear passes, as the sort numbered them ---------------------
+#
+# `compact_roots` used to sort the root ids (np.unique) and look every voxel up in the result. It
+# now numbers the roots in the order of their ids and hands each voxel its root's number. Stored
+# labellings and `mws_blockwise`'s local labels must come out the same, number for number.
+
+
+def _numbered_by_sorting(roots, inside=None):
+    """The numbering as it was computed before: sort the distinct root ids, look each voxel up."""
+    ids = roots if inside is None else np.where(inside, roots, -1)
+    distinct = np.unique(ids)
+    masked = bool(distinct.size and distinct[0] < 0)
+    return (np.searchsorted(distinct, ids) + (0 if masked else 1),
+            int(distinct.size - (1 if masked else 0)))
+
+
+def _clustered(seed, n, inside=None):
+    """Roots as the kernel leaves them for a random graph whose edges stay inside the mask."""
+    from postprocess.mws_kernel import finalize, make_state, run_edges
+
+    rng = np.random.default_rng(seed)
+    u = rng.integers(0, n, size=3 * n).astype(np.int64)
+    v = rng.integers(0, n, size=3 * n).astype(np.int64)
+    keep = u != v
+    if inside is not None:
+        keep &= inside[u] & inside[v]
+    u, v = u[keep], v[keep]
+    attractive = rng.random(u.size) < 0.25
+    room = 4 * u.size + 64
+    state, _ = run_edges(make_state(np.int64(n), np.int64(room + 1), np.int64(room)), u, v,
+                         attractive)
+    return finalize(state[0])
+
+
+@pytest.mark.parametrize("masked", [False, True])
+@pytest.mark.parametrize("seed", range(5))
+def test_clusters_are_numbered_as_sorting_their_roots_numbered_them(seed, masked):
+    from postprocess.mws_kernel import compact_roots
+
+    n = 6 * 7 * 8
+    inside = (np.random.default_rng(100 + seed).random(n) > 0.3) if masked else None
+    roots = _clustered(seed, n, inside)
+    expected, clusters = _numbered_by_sorting(roots, inside)
+    labels, count = compact_roots(roots, inside)
+    assert 1 < clusters < n, "the draw must hold both merged and single nodes"
+    assert count == clusters and labels.dtype == np.uint32 and np.array_equal(labels, expected)
+    shaped, _ = compact_roots(roots.reshape(6, 7, 8),
+                              None if inside is None else inside.reshape(6, 7, 8))
+    assert shaped.shape == (6, 7, 8) and np.array_equal(shaped.ravel(), expected)
+    assert np.array_equal(roots, _clustered(seed, n, inside)), "the roots are only read"
+
+
+def test_a_mask_that_hides_everything_or_nothing():
+    from postprocess.mws_kernel import compact_roots
+
+    roots = _clustered(3, 200)
+    everything, count = compact_roots(roots, np.ones(200, dtype=bool))
+    assert count > 0 and np.array_equal(everything, _numbered_by_sorting(roots)[0])
+    single = np.arange(50, dtype=np.int64)                 # no edges at all: every node its own
+    nothing, count = compact_roots(single, np.zeros(50, dtype=bool))
+    assert count == 0 and not nothing.any()
+    alone, count = compact_roots(single)
+    assert count == 50 and alone.tolist() == list(range(1, 51))
+
+
+def test_a_cluster_on_both_sides_of_the_mask_is_refused():
+    """Edges with an end outside the mask are never built, so this cannot arise; if it did, the
+    numbering would no longer be the sort's, and it says so instead of going on."""
+    from postprocess.mws_kernel import compact_roots
+
+    roots = np.array([0, 0, 2], dtype=np.int64)            # nodes 0 and 1 are one cluster
+    with pytest.raises(ValueError, match="both sides of the mask"):
+        compact_roots(roots, np.array([True, False, True]))
+
+
 # --- the pair table no longer needs a power-of-two capacity ------------------------------------
 #
 # It reduces by modulo rather than masking. The constraint was expensive at scale: the zebrafish

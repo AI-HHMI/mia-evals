@@ -43,7 +43,7 @@ private name and renamed into place (`_publish`). Stages 2 and 3 belong to a sin
 under its final name only after the last block is relabelled: work happens in `<name>.partial`,
 renamed into place at the end.
 
-Memory: a block peaks at about `PEAK_BYTES_PER_VOXEL` bytes a voxel in stage 1, 20 GB for
+Memory: a block peaks at up to about `PEAK_BYTES_PER_VOXEL` bytes a voxel in stage 1, 28 GB for
 256 x 512 x 512, and each pool process holds one block.
 """
 
@@ -70,8 +70,16 @@ import zarr
 from zarr.errors import ContainsArrayError
 
 from .base import BasePostprocess
-from .mws import LONG, LONG_OFFSETS, SHORT_OFFSETS, build_edges, check_offsets
-from .mws_kernel import EMPTY, finalize, initial_capacities, make_state, run_edges
+from .mws import LONG, LONG_OFFSETS, SHORT_OFFSETS, check_offsets, offset_steps, ordered_edges
+from .mws_kernel import (
+    EMPTY,
+    compact_roots,
+    finalize,
+    initial_capacities,
+    make_state,
+    run_edges,
+    run_ordered,
+)
 from .registry import PostprocessRegistry
 from .size_filter import drop_small_components, parse_min_sizes
 
@@ -80,9 +88,9 @@ N_SHORT = len(SHORT_OFFSETS)
 #: Part of every plan's fingerprint: bump it when a change could move a partition, so a half-done
 #: run of the old code cannot be finished by the new one.
 ALGORITHM = "mws_blockwise v1"
-#: Stage-1 peak per block voxel, edges in memory (`mws.MAX_IN_MEMORY_EDGES`' 37 B/edge, 6 edges a
-#: voxel) plus the kernel's state.
-PEAK_BYTES_PER_VOXEL = 300
+#: Stage-1 peak per block voxel. It grows with the mutexes a block stores: measured on 512^3 blocks,
+#: 135 on CREMI C (0.35 pair insertions a voxel) and this on the LICONN hippocampus (3.3).
+PEAK_BYTES_PER_VOXEL = 420
 CHUNK = 256                                  # the labelling's chunk edge, as `write_scored` uses
 
 Box = tuple[tuple[int, ...], tuple[int, ...]]
@@ -327,31 +335,18 @@ def segment_block(source: Any, low: tuple[int, ...], high: tuple[int, ...],
     size = tuple(h - lo for lo, h in zip(low, high, strict=True))
     raw = np.asarray(source.read(low, size))
     mask = source.read_mask(low, size)
-    affinities = np.asarray(raw, dtype=np.float32)        # as `MutexWatershed.__call__` reads them
-    u, v, priority, attractive = build_edges(affinities, stride)
-    del affinities
-    if mask is not None:
-        inside = mask.reshape(-1)
-        keep = inside[u] & inside[v]
-        u, v, priority, attractive = u[keep], v[keep], priority[keep], attractive[keep]
-        del keep
-    edges = int(u.size)
-    order = np.argsort(-priority, kind="stable")          # `mws._in_memory`'s order, exactly
-    del priority
-    u, v, attractive = u[order], v[order], attractive[order]
-    del order
+    # `mws._in_memory`'s order, exactly, less the edges with an end outside the mask.
+    sources, channels = ordered_edges(raw, stride, mask)
+    edges = int(sources.size)
     voxels = int(np.prod(size))
     pairs, pool = initial_capacities(voxels)
     state = make_state(np.int64(voxels), np.int64(pairs), np.int64(pool))
-    state, growths = run_edges(state, u, v, attractive)
-    del u, v, attractive
+    state, growths = run_ordered(state, sources, channels, offset_steps(size), N_SHORT)
+    del sources, channels
     roots, key_a, key_b = finalize(state[0]), state[1], state[2]
 
-    ids = roots if mask is None else np.where(mask.reshape(-1), roots, -1)
-    distinct = np.unique(ids)
-    masked = bool(distinct.size and distinct[0] < 0)
-    local = (np.searchsorted(distinct, ids) + (0 if masked else 1)).astype(np.uint32)
-    clusters = int(distinct.size - (1 if masked else 0))
+    local, clusters = compact_roots(roots, mask)
+    local = local.astype(np.uint32, copy=False)
     labels = local.reshape(size)
 
     # The live mutexes -- both ends still roots -- between clusters touching a face that has a

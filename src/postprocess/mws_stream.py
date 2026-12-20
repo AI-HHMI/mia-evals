@@ -1,7 +1,7 @@
 """Mutex watershed over a volume too large to hold its own edge list.
 
-A 7.08-gigavoxel volume has 41.6 G edges; at the 21 bytes/edge the in-memory form uses that is
-870 GB, so the one-shot path cannot run however fast the loop gets. The edges are never needed
+A 7.08-gigavoxel volume has 41.6 G edges. Held in memory in order they take 9 bytes each
+(`mws.ordered_edges`): 374 GB, beside a kernel state of more than 2 TB. The edges are never needed
 *simultaneously* though -- the algorithm only wants them in descending priority order -- so they can
 be streamed.
 
@@ -50,7 +50,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .mws import LONG_OFFSETS, SHORT_OFFSETS
+from .mws import LONG_OFFSETS, SHORT_OFFSETS, offset_steps
 from .mws_kernel import compact_roots, finalize, initial_capacities, make_state, run_edges
 
 OFFSETS = SHORT_OFFSETS + LONG_OFFSETS
@@ -64,12 +64,6 @@ EDGE = np.dtype([("source", "<i8"), ("offset", "u1"), ("priority", "<f4")])
 
 def _strides(shape: tuple[int, ...]) -> np.ndarray:
     return np.array([int(np.prod(shape[i + 1:])) for i in range(len(shape))], dtype=np.int64)
-
-
-def offset_steps(shape: tuple[int, ...]) -> np.ndarray:
-    """Linear-index delta per offset, so the target voxel need not be stored."""
-    strides = _strides(shape)
-    return np.array([int(np.dot(strides, off)) for off in OFFSETS], dtype=np.int64)
 
 
 def block_records(
@@ -243,8 +237,7 @@ def segment_streaming(
     # 1.66 TB of the 1.70 TB peak on a 7.08-gigavoxel volume -- and are dead the moment `finalize`
     # has run, so releasing them is what makes the next step affordable.
     del state, counters
-    labels = compact_roots(roots)
-    segments = int(labels.max()) if labels.size else 0
+    labels, segments = compact_roots(roots)
     del roots, parent
 
     stats = {

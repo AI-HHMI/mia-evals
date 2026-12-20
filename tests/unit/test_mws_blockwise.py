@@ -118,6 +118,19 @@ def test_any_cut_is_the_reference_on_the_blocks_first_order(tmp_path, block, str
         assert run.stats["segments"] < run.stats["clusters"]
 
 
+@pytest.mark.parametrize("masked", [False, True])
+@pytest.mark.parametrize("stride", [1, 2])
+def test_float16_blocks_are_labelled_as_their_float32_copy(tmp_path, stride, masked):
+    """A block's edges are placed by a counting sort when its affinities are float16 and sorted
+    otherwise (`mws.ordered_edges`); the labelling must be the same, label for label."""
+    affinities = _affinities(seed=2)
+    mask = _mask() if masked else None
+    stored, _ = _blockwise(tmp_path / "f16", affinities, (12, 12, 12), stride, mask)
+    cast, _ = _blockwise(tmp_path / "f32", affinities.astype(np.float32), (12, 12, 12), stride,
+                         mask)
+    assert affinities.dtype == np.float16 and np.array_equal(stored, cast)
+
+
 def test_a_pool_changes_nothing(tmp_path):
     affinities = _affinities(seed=3)
     alone, _ = _blockwise(tmp_path / "one", affinities, (12, 12, 12))

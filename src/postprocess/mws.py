@@ -29,7 +29,10 @@ reference's partition exactly -- the unit tests require it -- so which one runs 
 and memory of a scoring job, never its numbers. Until 2026-09-23 `segment()` ran the Python
 reference: about 2.5 hours per 896^3 block, against about 20 minutes compiled on a node of its own
 (measured that day on all seven gary_comparison mws records; a second memory-heavy job on the same
-node made it two to five times slower).
+node made it two to five times slower). Since 2026-12-19 a float16 volume's edges are put in order
+by a counting sort (`ordered_edges`) instead of a stable argsort of the built edge list: the same
+order, edge for edge, in 31 s instead of 642 s on such a block, which now takes about 7 minutes and
+109 GB.
 
 The labels come out numbered differently from the reference's, a permutation of the same clusters.
 No metric depends on numbering, but VOI sums its terms in label order, so it can move in the 15th
@@ -39,6 +42,7 @@ and VOI to within 6e-15.
 
 from __future__ import annotations
 
+import functools
 import hashlib
 import math
 import shutil
@@ -52,7 +56,14 @@ import numpy as np
 
 from .base import BasePostprocess
 from .registry import PostprocessRegistry
-from .mws_kernel import compact_roots, finalize, initial_capacities, make_state, run_edges
+from .mws_kernel import (
+    compact_roots,
+    finalize,
+    initial_capacities,
+    make_state,
+    run_ordered,
+    visit_edges,
+)
 from .size_filter import drop_small_components, fill_holes, nearest_segment
 
 SHORT_OFFSETS = ((1, 0, 0), (0, 1, 0), (0, 0, 1))
@@ -60,12 +71,12 @@ LONG = 10
 LONG_OFFSETS = ((LONG, 0, 0), (0, LONG, 0), (0, 0, LONG))
 
 #: Above this many edges, `segment()` streams them through disk instead of holding them. Held in
-#: memory the edge list peaks at about 37 bytes per edge, while it is being sorted: source and
-#: target (16), priority and its negation (8), the attractive flag (1), the sort order (8) and the
-#: sort's buffer (4). 8 G edges is therefore about 300 GB; an 896^3 block at stride 1 has 4.3 G.
-#: Streaming holds one priority band at a time instead, at the price of writing every edge to disk
-#: and reading it back. Both feed the same kernel in the same order, so the limit changes time and
-#: memory only; a scoring config can move it with `max_in_memory_edges` under `[postprocess]`.
+#: memory, the ordered edges of a float16 volume take 9 bytes each (`ordered_edges`): 39 GB for an
+#: 896^3 block at stride 1 (4.3 G edges), 72 GB at this limit. Another dtype is sorted, at about 42
+#: bytes an edge. Streaming holds one priority band at a time instead, at the price of writing
+#: every edge to disk and reading it back. Both feed the same kernel in the same order, so the
+#: limit changes time and memory only; a scoring config can move it with `max_in_memory_edges`
+#: under `[postprocess]`.
 MAX_IN_MEMORY_EDGES = 8_000_000_000
 #: Streaming block edge, in voxels. Rounded down to a multiple of the repulsive stride, so that the
 #: sources each block keeps are exactly the ones `build_edges` keeps for the whole volume.
@@ -138,15 +149,100 @@ def check_offsets(artifact: Any, expected: tuple[tuple[int, ...], ...]) -> None:
         )
 
 
-def count_edges(shape: tuple[int, ...], repulsive_stride: int) -> int:
-    """How many edges `build_edges` would emit for this shape and stride, without building them."""
-    total = 0
+def _channel_edges(shape: tuple[int, ...], repulsive_stride: int) -> list[int]:
+    """How many edges `build_edges` emits for each channel of this shape and stride."""
+    counts = []
     for channel, offset in enumerate(SHORT_OFFSETS + LONG_OFFSETS):
         extents = [max(int(s) - o, 0) for s, o in zip(shape, offset, strict=True)]
         if channel >= len(SHORT_OFFSETS) and repulsive_stride > 1:
             extents = [-(-e // repulsive_stride) for e in extents]
-        total += int(np.prod(extents))
-    return total
+        counts.append(int(np.prod(extents)))
+    return counts
+
+
+def count_edges(shape: tuple[int, ...], repulsive_stride: int) -> int:
+    """How many edges `build_edges` would emit for this shape and stride, without building them."""
+    return sum(_channel_edges(shape, repulsive_stride))
+
+
+def offset_steps(shape: tuple[int, ...]) -> np.ndarray:
+    """Linear-index distance from a source voxel to its target, per channel."""
+    strides = [int(np.prod(shape[axis + 1:])) for axis in range(len(shape))]
+    return np.array([int(np.dot(strides, offset)) for offset in SHORT_OFFSETS + LONG_OFFSETS],
+                    dtype=np.int64)
+
+
+@functools.lru_cache(maxsize=1)
+def _priority_ranks() -> tuple[np.ndarray, int]:
+    """(rank[kind, bit pattern], number of ranks): where the priority of each float16 value falls
+    in descending order, as an attractive (kind 0) and as a repulsive (kind 1) edge.
+
+    The priorities are `build_edges`' own on float32 affinities, ranked by the stable argsort
+    itself, so values it cannot tell apart share a rank: -0.0 and 0.0, and NaNs, which it puts last.
+    """
+    affinity = np.arange(1 << 16, dtype=np.uint16).view(np.float16).astype(np.float32)
+    with np.errstate(all="ignore"):
+        key = -np.concatenate([affinity, 1.0 - affinity]).astype(np.float32)
+        order = np.argsort(key, kind="stable")
+        ordered = key[order]
+        apart = (ordered[:-1] < ordered[1:]) | (np.isnan(ordered[1:]) & ~np.isnan(ordered[:-1]))
+    rank = np.empty(key.size, dtype=np.int32)
+    rank[order] = np.concatenate([[0], np.cumsum(apart)])
+    return rank.reshape(2, -1), int(rank.max()) + 1
+
+
+def _sorted_edges(
+    affinities: np.ndarray, repulsive_stride: int, inside: np.ndarray | None
+) -> tuple[np.ndarray, np.ndarray]:
+    """`ordered_edges` for float32 affinities: every edge built, then put in order by the stable
+    argsort the reference uses."""
+    u, v, priority, _ = build_edges(affinities, repulsive_stride)
+    channel = np.repeat(np.arange(len(SHORT_OFFSETS + LONG_OFFSETS), dtype=np.uint8),
+                        _channel_edges(affinities.shape[1:], repulsive_stride))
+    if inside is not None:
+        keep = inside[u] & inside[v]
+        u, priority, channel = u[keep], priority[keep], channel[keep]
+    del v
+    # Equal priorities are abundant (affinities are float16 on disk), and the partition depends on
+    # how those ties are broken: by position in `build_edges`' output.
+    order = np.argsort(-priority, kind="stable")
+    del priority
+    return u[order], channel[order]
+
+
+def ordered_edges(
+    affinities: np.ndarray, repulsive_stride: int, mask: np.ndarray | None = None
+) -> tuple[np.ndarray, np.ndarray]:
+    """(6, X, Y, Z) affinities -> every edge in the kernel's order, as (source voxel, channel).
+
+    The order is the reference's: descending priority, equal priorities by position in
+    `build_edges`' output. float16 affinities, which is what artifacts store, take few distinct
+    values, so their edges are placed by a counting sort straight from the array (`visit_edges`):
+    two passes and 9 bytes an edge. Any other dtype is cast to float32, built and sorted, at about
+    42 bytes an edge. Both read the affinities as float32 and give the same order. With `mask`
+    (the spatial shape, True inside), an edge with an end outside it is left out.
+    """
+    shape = tuple(int(s) for s in affinities.shape[1:])
+    inside = None if mask is None else np.ascontiguousarray(mask, dtype=bool).reshape(-1)
+    if affinities.dtype != np.float16:
+        return _sorted_edges(np.asarray(affinities, dtype=np.float32), repulsive_stride, inside)
+    offsets = SHORT_OFFSETS + LONG_OFFSETS
+    extents = np.array([[max(s - o, 0) for s, o in zip(shape, offset, strict=True)]
+                        for offset in offsets], dtype=np.int64)
+    strides = np.array([1 if channel < len(SHORT_OFFSETS) else repulsive_stride
+                        for channel in range(len(offsets))], dtype=np.int64)
+    rank, n_ranks = _priority_ranks()
+    walk = (affinities.view(np.uint16), rank, extents, strides, offset_steps(shape),
+            len(SHORT_OFFSETS), inside if inside is not None else np.zeros(1, dtype=bool),
+            inside is not None)
+    cursor = np.zeros(n_ranks, dtype=np.int64)
+    visit_edges(*walk, cursor, np.empty(0, dtype=np.int64), np.empty(0, dtype=np.uint8), False)
+    total = int(cursor.sum())
+    cursor = np.cumsum(cursor) - cursor                    # where each rank's edges start
+    source = np.empty(total, dtype=np.int64)
+    channel = np.empty(total, dtype=np.uint8)
+    visit_edges(*walk, cursor, source, channel, True)
+    return source, channel
 
 
 def mutex_watershed_reference(
@@ -212,25 +308,18 @@ def mutex_watershed_reference(
 
 
 def _in_memory(affinities: np.ndarray, repulsive_stride: int) -> tuple[np.ndarray, dict[str, Any]]:
-    """Every edge built, sorted and fed to the compiled kernel at once."""
+    """Every edge put in order (`ordered_edges`) and fed to the compiled kernel at once."""
     shape = tuple(int(s) for s in affinities.shape[1:])
     n_nodes = int(np.prod(shape))
-    u, v, priority, attractive = build_edges(affinities, repulsive_stride)
-    n_edges = int(u.size)
-    # The reference's ordering, expression for expression. Affinities are float16 on disk, so equal
-    # priorities are abundant, and the partition depends on how those ties are broken: here, as
-    # there, by position in `build_edges`' output.
-    order = np.argsort(-priority, kind="stable")
-    del priority
-    u, v, attractive = u[order], v[order], attractive[order]
-    del order
+    source, channel = ordered_edges(affinities, repulsive_stride)
+    n_edges = int(source.size)
     pairs, pool = initial_capacities(n_nodes)
     state = make_state(np.int64(n_nodes), np.int64(pairs), np.int64(pool))
-    state, growths = run_edges(state, u, v, attractive)
-    del u, v, attractive
+    state, growths = run_ordered(state, source, channel, offset_steps(shape), len(SHORT_OFFSETS))
+    del source, channel
     parent, insertions = state[0], int(state[-1][3])
     del state
-    labels = compact_roots(finalize(parent).reshape(shape))
+    labels, _ = compact_roots(finalize(parent).reshape(shape))
     return labels, {"edges": n_edges, "pair_insertions": insertions, "growths": growths}
 
 
@@ -271,7 +360,8 @@ def segment(
     In memory when the block has at most `max_in_memory_edges` edges, streamed through `scratch`
     otherwise. The partition is the reference's either way; the labels are numbered in the order of
     the clusters' root ids, so they are a permutation of the reference's numbering, which no metric
-    sees. `info`, when given, receives how the labelling was computed.
+    sees. The affinities are read as float32, whatever their dtype. `info`, when given, receives
+    how the labelling was computed.
     """
     shape = tuple(int(s) for s in affinities.shape[1:])
     n_edges = count_edges(shape, repulsive_stride)
@@ -456,7 +546,9 @@ class MutexWatershed(BasePostprocess):
                 "half there are no repulsive edges, so it would degenerate to connected components "
                 "over the attractive graph; use cc_threshold for that."
             )
-        affinities = np.asarray(array, dtype=np.float32)
+        # float16, which is what artifacts store, is watershed as it is: `segment` reads it as
+        # float32 without making the copy. Any other dtype is cast, as before.
+        affinities = array if array.dtype == np.float16 else np.asarray(array, dtype=np.float32)
         stride = int(params["repulsive_stride"])
         labels = self._labelling(affinities, stride)
         min_size = int(params.get("min_size", 0))
