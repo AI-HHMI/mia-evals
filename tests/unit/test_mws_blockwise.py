@@ -34,6 +34,7 @@ from postprocess.mws_blockwise import (
     Source,
     block_boxes,
     lattice_mask,
+    segment_block,
     stitch,
 )
 
@@ -103,6 +104,64 @@ def test_one_block_is_mws_segment_label_for_label(tmp_path, stride):
     assert np.array_equal(labels, segment(affinities.astype(np.float32), stride))
 
 
+@pytest.mark.parametrize("masked", [False, True])
+@pytest.mark.parametrize("stride", [1, 2])
+def test_a_block_hands_over_its_segment_labels_and_the_mutexes_of_its_boundary_clusters(stride,
+                                                                                      masked):
+    """Stage 1, block by block. The local labels are `mws.segment`'s over the block and its mask.
+    The carried mutexes are the pairs of boundary clusters that a repulsive edge of the block
+    joins: checked here against the mutexes the kernel that stores one per repulsive edge holds
+    between those clusters after every edge of the block, which is what the stitch must start
+    from."""
+    from postprocess.mws_kernel import EMPTY, finalize, initial_capacities, make_state, run_edges
+
+    affinities = _affinities(seed=4)
+    mask = _mask(seed=5) if masked else None
+    source = ArraySource(affinities, mask)
+    carried = 0
+    for low, high in block_boxes(SHAPE, (12, 12, 12), stride, CHUNK):
+        window = tuple(slice(lo, h) for lo, h in zip(low, high, strict=True))
+        raw = np.ascontiguousarray(affinities[(slice(None), *window)])
+        inside = None if mask is None else np.ascontiguousarray(mask[window])
+        data = segment_block(source, low, high, SHAPE, stride)
+        labels = data["labels"]
+        info = {}
+        assert np.array_equal(labels, segment(raw, stride, inside, info=info))
+        assert labels.dtype == np.uint32 and int(data["clusters"]) == int(labels.max())
+        assert data["stats"].tolist() == [info["edges"], info["growths"]]
+
+        # The clusters that touch a face with a neighbour, read off the planes handed over.
+        boundary = np.zeros(int(labels.max()) + 1, dtype=bool)
+        for key, plane in data.items():
+            if key.startswith(("source_labels_", "target_labels_")):
+                boundary[plane] = True
+        boundary[0] = False
+
+        # Every edge of the block through the kernel that stores a mutex per repulsive edge.
+        u, v, priority, attractive = build_edges(raw.astype(np.float32), stride)
+        if inside is not None:
+            keep = inside.reshape(-1)[u] & inside.reshape(-1)[v]
+            u, v, priority, attractive = u[keep], v[keep], priority[keep], attractive[keep]
+        order = np.argsort(-priority, kind="stable")
+        state = make_state(np.int64(labels.size), *map(np.int64, initial_capacities(labels.size)))
+        state, _ = run_edges(state, u[order], v[order], attractive[order])
+        roots, key_a, key_b = finalize(state[0]), state[1], state[2]
+        held = key_a != EMPTY
+        a, b = key_a[held], key_b[held]
+        live = (roots[a] == a) & (roots[b] == b)             # both ends are still clusters
+        la, lb = labels.reshape(-1)[a[live]], labels.reshape(-1)[b[live]]
+        between = boundary[la] & boundary[lb]
+        expected = {(int(min(x, y)), int(max(x, y)))
+                    for x, y in zip(la[between], lb[between], strict=True)}
+
+        mutex = data["mutex"]
+        assert mutex.dtype == np.uint32 and mutex.shape == (len(expected), 2)
+        assert {(int(x), int(y)) for x, y in mutex} == expected
+        assert np.all(mutex[:, 0] < mutex[:, 1])
+        carried += len(expected)
+    assert carried > 20, "the draw must carry mutexes"
+
+
 def test_the_stitch_numbers_final_clusters_by_their_smallest_block_cluster():
     """Block clusters 2 and 5 are joined, and the kernel keeps 5 as their root, because 5 holds
     the mutexes. The final cluster still takes its number from 2, its smallest member: numbered
@@ -134,8 +193,8 @@ def test_any_cut_is_the_reference_on_the_blocks_first_order(tmp_path, block, str
 @pytest.mark.parametrize("masked", [False, True])
 @pytest.mark.parametrize("stride", [1, 2])
 def test_float16_blocks_are_labelled_as_their_float32_copy(tmp_path, stride, masked):
-    """A block's edges are placed by a counting sort when its affinities are float16 and sorted
-    otherwise (`mws.ordered_edges`); the labelling must be the same, label for label."""
+    """A float16 is ranked by its bit pattern and any other dtype by a sort (`mws._coded`); the
+    labelling must be the same, label for label."""
     affinities = _affinities(seed=2)
     mask = _mask() if masked else None
     stored, _ = _blockwise(tmp_path / "f16", affinities, (12, 12, 12), stride, mask)

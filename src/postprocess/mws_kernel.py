@@ -11,10 +11,9 @@ Two kernels over one mutex store:
 
   `process_edges`   every edge of any graph, in order. An attractive edge merges its two clusters
                     unless a mutex between them is stored; a repulsive edge stores one. The
-                    stitch of `mws_blockwise` runs it over a graph of block clusters (and, for
-                    now, so do its blocks).
+                    stitch of `mws_blockwise` runs it over a graph of block clusters.
   `process_volume`  a volume: its attractive edges only, in the same order. What `mws.segment()`
-                    runs.
+                    runs, on a whole volume and on each block of `mws_blockwise`.
 
 **`process_volume` is the same algorithm, asked differently.** A mutex between clusters A and B is
 stored exactly when a repulsive edge that comes *earlier* in the order has one end in A and the
@@ -164,7 +163,7 @@ def make_state(
     """Allocate the union-find and mutex structures.
 
     Returned as a tuple of arrays rather than a class so the state can be threaded through repeated
-    `process_edges` calls: whole-volume runs feed edges in priority-ordered batches and must carry
+    `process_edges` calls: the stitch feeds its edges in priority-ordered batches and must carry
     the partition across them, since the algorithm is defined on one global ordering.
 
     `counters` holds [slots_used, pool_used, headroom_needed, pair_insertions]. `slots_used` is what
@@ -200,7 +199,7 @@ def process_edges(
 
     Edges must arrive in globally descending priority across all calls. The algorithm's result is
     defined by that order, so a batch containing an edge weaker than one in a later batch changes
-    the answer -- which is why the streaming driver buckets by priority rather than by position.
+    the answer.
 
     Returns early, at the first edge whose worst case would not fit -- one pair for a new mutex,
     one per entry of the smaller cluster's partner chain for a merge -- with that headroom in
@@ -384,46 +383,6 @@ def run_edges(
             return state, growths
         state = grow_state(state)
         growths += 1
-
-
-#: Edges turned into the kernel's (u, v, attractive) form at a time: 16.7 M, 150 MB of buffers.
-ORDERED_CHUNK = 1 << 24
-
-
-@njit(cache=True, nogil=True)
-def _targets(
-    source: np.ndarray,
-    channel: np.ndarray,
-    steps: np.ndarray,
-    n_attractive: np.int64,
-    target: np.ndarray,
-    attractive: np.ndarray,
-) -> None:
-    """Each edge's target voxel and kind, from its source voxel and channel."""
-    for i in range(source.shape[0]):
-        c = channel[i]
-        target[i] = source[i] + steps[c]
-        attractive[i] = c < n_attractive
-
-
-def run_ordered(
-    state: tuple, source: np.ndarray, channel: np.ndarray, steps: np.ndarray, n_attractive: int
-) -> tuple[tuple, int]:
-    """`run_edges` over edges held as (source voxel, channel), in descending priority.
-
-    The channel gives the target (`steps`, its distance in linear index) and the kind (the first
-    `n_attractive` channels attract), so both are derived a chunk at a time, never for the list.
-    """
-    growths = 0
-    room = min(ORDERED_CHUNK, int(source.shape[0]))
-    target, attractive = np.empty(room, dtype=np.int64), np.empty(room, dtype=np.bool_)
-    for lo in range(0, int(source.shape[0]), ORDERED_CHUNK):
-        u = source[lo: lo + ORDERED_CHUNK]
-        v, kind = target[: u.shape[0]], attractive[: u.shape[0]]
-        _targets(u, channel[lo: lo + ORDERED_CHUNK], steps, n_attractive, v, kind)
-        state, grown = run_edges(state, u, v, kind)
-        growths += grown
-    return state, growths
 
 
 @njit(cache=True, nogil=True)
@@ -645,8 +604,8 @@ def visit_edges(
 
     Both passes walk the edges in `build_edges`' order, channel then source voxel, so placing is a
     stable counting sort: edges of equal priority keep that order, as the stable argsort keeps it.
-    `bits` are the float16 affinities' bit patterns and `rank[kind, pattern]` that value's priority
-    rank as an attractive (0) or repulsive (1) edge. Channel c has its sources in
+    `bits` are the affinities as integer codes (`mws._coded`) and `rank[kind, code]` a code's
+    priority rank as an attractive (0) or repulsive (1) edge. Channel c has its sources in
     `[0, extents[c])` on every `strides[c]`-th voxel; with `use_mask`, both ends must be in `mask`.
     """
     size_y = bits.shape[2]
@@ -673,10 +632,11 @@ def visit_edges(
 
 
 def initial_capacities(n_nodes: int) -> tuple[int, int]:
-    """Starting pair-table and pool sizes: room for one pair insertion per voxel.
+    """Starting pair-table and pool sizes for `process_edges`: room for one pair insertion per node.
 
-    That covers the hemibrain crop (0.43 per voxel) with no growth at all, and reaches the zebrafish
-    cubes' 3.5 in two or three growths. Odd, because the table reduces by modulo.
+    Over a volume's voxels, as it ran until 2026-12-20, that covered the hemibrain crop (0.43 per
+    voxel) with no growth at all, and reached the zebrafish cubes' 3.5 in two or three growths.
+    Odd, because the table reduces by modulo.
     """
     return max(1025, 2 * n_nodes) | 1, max(1024, 2 * n_nodes)
 
@@ -759,8 +719,7 @@ def mutex_watershed_kernel(
 
     Returns (roots per node, pair insertions, pool entries used). The capacities are starting
     sizes: the state grows when they run short. What the tests compare against the Python
-    reference; `mws.segment()` does the same with the edge arrays gathered in place, to hold one
-    copy of them rather than two.
+    reference.
 
     The edge arrays are gathered into priority order rather than indirected through `order` inside
     the loop. Indirection costs three random reads per edge into arrays of 10^8 elements; the

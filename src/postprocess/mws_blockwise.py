@@ -5,17 +5,18 @@
 
 Exact mutex watershed is one global pass in one order, and `mws.segment` holds every voxel of the
 region for it -- about 90 bytes a voxel, 43 TB over LSD's zebrafinch benchmark region (478
-gigavoxels) -- which no node holds. So
-the region is cut into blocks, and the algorithm changes in exactly one respect: **every edge inside
-a block is decided before any edge that crosses a block face.** Otherwise it is the same algorithm,
-run by the same compiled kernel (`mws_kernel`), over the same edges, in the same canonical order
+gigavoxels) -- which no node holds. So the region is cut into blocks, and the algorithm changes
+in exactly one respect: **every edge inside a block is decided before any edge that crosses a
+block face.** Otherwise it is the same algorithm, over the same edges, in the same canonical order
 (descending priority, then offset, then source voxel).
 
-  1. *Segment.* Each block on its own: the kernel over the edges with both ends in the block, as
-     `mws.segment` runs it over a whole array. The block's clusters are written as local labels;
-     kept beside them are the mutexes between clusters that touch a face, and the face planes --
-     labels and affinities -- that the crossing edges are built from.
-  2. *Stitch.* The kernel once more, over a graph whose nodes are those boundary clusters: first
+  1. *Segment.* Each block on its own: `mws.segment` over the block and its mask, which decides
+     exactly the edges with both ends in the block. The block's clusters are written as local
+     labels; kept beside them are the mutexes between clusters that touch a face
+     (`carried_mutexes`), and the face planes -- labels and affinities -- that the crossing edges
+     are built from.
+  2. *Stitch.* The kernel that takes a list of edges (`mws_kernel.process_edges`), over a graph
+     whose nodes are those boundary clusters: first
      the carried mutexes, then the crossing edges in canonical order. Between any two clusters
      only the first crossing edge in that order can act -- every later one finds the two merged,
      or forbidden, or already holding a mutex, and changes nothing -- so each face contributes one
@@ -43,7 +44,7 @@ private name and renamed into place (`_publish`). Stages 2 and 3 belong to a sin
 under its final name only after the last block is relabelled: work happens in `<name>.partial`,
 renamed into place at the end.
 
-Memory: a block peaks at up to about `PEAK_BYTES_PER_VOXEL` bytes a voxel in stage 1, 28 GB for
+Memory: a block peaks at about `PEAK_BYTES_PER_VOXEL` bytes a voxel in stage 1, 6 GB for
 256 x 512 x 512, and each pool process holds one block.
 """
 
@@ -70,15 +71,12 @@ import zarr
 from zarr.errors import ContainsArrayError
 
 from .base import BasePostprocess
-from .mws import LONG, LONG_OFFSETS, SHORT_OFFSETS, check_offsets, offset_steps, ordered_edges
+from .mws import LONG, LONG_OFFSETS, SHORT_OFFSETS, check_offsets, segment
 from .mws_kernel import (
-    EMPTY,
-    compact_roots,
     finalize,
     initial_capacities,
     make_state,
     run_edges,
-    run_ordered,
 )
 from .registry import PostprocessRegistry
 from .size_filter import drop_small_components, parse_min_sizes
@@ -88,9 +86,10 @@ N_SHORT = len(SHORT_OFFSETS)
 #: Part of every plan's fingerprint: bump it when a change could move a partition, so a half-done
 #: run of the old code cannot be finished by the new one.
 ALGORITHM = "mws_blockwise v1"
-#: Stage-1 peak per block voxel. It grows with the mutexes a block stores: measured on 512^3 blocks,
-#: 135 on CREMI C (0.35 pair insertions a voxel) and this on the LICONN hippocampus (3.3).
-PEAK_BYTES_PER_VOXEL = 420
+#: Stage-1 peak per block voxel: 85 to 92 measured on one block of CREMI C and of the LICONN
+#: hippocampus (512^3 each) and of flyid49 (512 x 256 x 256). Until 2026-12-20 it grew with the
+#: mutexes a block stored, from 135 to 430.
+PEAK_BYTES_PER_VOXEL = 90
 CHUNK = 256                                  # the labelling's chunk edge, as `write_scored` uses
 
 Box = tuple[tuple[int, ...], tuple[int, ...]]
@@ -325,36 +324,46 @@ def _neighbours(boxes: list[Box], block: Sequence[int], shape: Sequence[int]) ->
 # ----------------------------------------------------------------------------- stage 1: blocks
 
 
+def carried_mutexes(labels: np.ndarray, boundary: np.ndarray, stride: int) -> np.ndarray:
+    """The mutexes a block hands to the stitch: every pair of boundary clusters that a repulsive
+    edge of the block joins, once, as (lo, hi) local labels.
+
+    Every edge of a block is decided before any crossing edge, so by the stitch all of the
+    block's repulsive edges have acted: two of its clusters hold a mutex exactly when one of
+    those edges joins them. The edges are `mws.build_edges`': sources on every `stride`-th voxel
+    of the window that leaves room for the offset. A masked voxel is label 0, which is never a
+    boundary cluster, so an edge with a masked end is left out, as it never existed.
+    """
+    joined = []
+    for offset in LONG_OFFSETS:
+        source = tuple(slice(0, max(s - o, 0), stride)
+                       for s, o in zip(labels.shape, offset, strict=True))
+        target = tuple(slice(o, o + max(s - o, 0), stride)
+                       for s, o in zip(labels.shape, offset, strict=True))
+        a, b = labels[source], labels[target]
+        keep = (a != b) & boundary[a] & boundary[b]
+        a, b = a[keep].astype(np.uint64), b[keep].astype(np.uint64)
+        joined.append((np.minimum(a, b) << np.uint64(32)) | np.maximum(a, b))
+    pairs = np.unique(np.concatenate(joined))
+    return np.stack([pairs >> np.uint64(32), pairs & np.uint64(0xFFFFFFFF)],
+                    axis=1).astype(np.uint32)
+
+
 def segment_block(source: Any, low: tuple[int, ...], high: tuple[int, ...],
                   region: tuple[int, ...], stride: int) -> dict[str, Any]:
     """One block's own mutex watershed -> its local labels and what the stitch needs from it.
 
-    Local labels are 1..k in the order of each cluster's first voxel, 0 outside the mask: for an
-    unmasked block that is `mws.segment`'s own numbering.
+    The local labels are `mws.segment`'s over the block and its mask: 1..k in the order of each
+    cluster's first voxel, 0 outside the mask.
     """
     size = tuple(h - lo for lo, h in zip(low, high, strict=True))
     raw = np.asarray(source.read(low, size))
     mask = source.read_mask(low, size)
-    # `mws._in_memory`'s order, exactly, less the edges with an end outside the mask.
-    sources, channels = ordered_edges(raw, stride, mask)
-    edges = int(sources.size)
-    voxels = int(np.prod(size))
-    pairs, pool = initial_capacities(voxels)
-    state = make_state(np.int64(voxels), np.int64(pairs), np.int64(pool))
-    state, growths = run_ordered(state, sources, channels, offset_steps(size), N_SHORT)
-    del sources, channels
-    roots, key_a, key_b = finalize(state[0]), state[1], state[2]
+    info: dict[str, Any] = {}
+    labels = segment(raw, stride, mask, info=info).astype(np.uint32, copy=False)
+    clusters = int(labels.max()) if labels.size else 0
 
-    local, clusters = compact_roots(roots, mask)
-    local = local.astype(np.uint32, copy=False)
-    labels = local.reshape(size)
-
-    # The live mutexes -- both ends still roots -- between clusters touching a face that has a
-    # neighbour: the only clusters a crossing edge can reach.
-    occupied = key_a != EMPTY
-    a, b = key_a[occupied], key_b[occupied]
-    live = (roots[a] == a) & (roots[b] == b)
-    la, lb = local[a[live]], local[b[live]]
+    # The clusters touching a face that has a neighbour: the only ones a crossing edge can reach.
     boundary = np.zeros(clusters + 1, dtype=bool)
     data: dict[str, Any] = {}
     for axis in range(len(size)):
@@ -372,11 +381,10 @@ def segment_block(source: Any, low: tuple[int, ...], high: tuple[int, ...],
             data[f"long_{axis}"] = np.ascontiguousarray(
                 np.moveaxis(raw[N_SHORT + axis], axis, 0)[size[axis] - depth:])
     boundary[0] = False
-    carried = boundary[la] & boundary[lb]
     data.update(
         labels=labels, clusters=np.int64(clusters),
-        mutex=np.stack([la[carried], lb[carried]], axis=1).astype(np.uint32),
-        stats=np.array([edges, growths, int(live.sum())], dtype=np.int64),
+        mutex=carried_mutexes(labels, boundary, stride),
+        stats=np.array([info["edges"], info["growths"]], dtype=np.int64),
     )
     return data
 

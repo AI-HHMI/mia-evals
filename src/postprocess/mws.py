@@ -213,61 +213,6 @@ def _coded(affinities: np.ndarray) -> tuple[np.ndarray, np.ndarray, int]:
     return (codes.reshape(affinities.shape), *_ranks_of(ordered[new]))
 
 
-def _sorted_edges(
-    affinities: np.ndarray, repulsive_stride: int, inside: np.ndarray | None
-) -> tuple[np.ndarray, np.ndarray]:
-    """`ordered_edges` for float32 affinities: every edge built, then put in order by the stable
-    argsort the reference uses."""
-    u, v, priority, _ = build_edges(affinities, repulsive_stride)
-    channel = np.repeat(np.arange(len(SHORT_OFFSETS + LONG_OFFSETS), dtype=np.uint8),
-                        _channel_edges(affinities.shape[1:], repulsive_stride))
-    if inside is not None:
-        keep = inside[u] & inside[v]
-        u, priority, channel = u[keep], priority[keep], channel[keep]
-    del v
-    # Equal priorities are abundant (affinities are float16 on disk), and the partition depends on
-    # how those ties are broken: by position in `build_edges`' output.
-    order = np.argsort(-priority, kind="stable")
-    del priority
-    return u[order], channel[order]
-
-
-def ordered_edges(
-    affinities: np.ndarray, repulsive_stride: int, mask: np.ndarray | None = None
-) -> tuple[np.ndarray, np.ndarray]:
-    """(6, X, Y, Z) affinities -> every edge in the reference's order, as (source voxel, channel):
-    what `mws_kernel.process_edges` takes, which `mws_blockwise` runs on its blocks.
-
-    The order is the reference's: descending priority, equal priorities by position in
-    `build_edges`' output. float16 affinities, which is what artifacts store, take few distinct
-    values, so their edges are placed by a counting sort straight from the array (`visit_edges`):
-    two passes and 9 bytes an edge. Any other dtype is cast to float32, built and sorted, at about
-    42 bytes an edge. Both read the affinities as float32 and give the same order. With `mask`
-    (the spatial shape, True inside), an edge with an end outside it is left out.
-    """
-    shape = tuple(int(s) for s in affinities.shape[1:])
-    inside = None if mask is None else np.ascontiguousarray(mask, dtype=bool).reshape(-1)
-    if affinities.dtype != np.float16:
-        return _sorted_edges(np.asarray(affinities, dtype=np.float32), repulsive_stride, inside)
-    offsets = SHORT_OFFSETS + LONG_OFFSETS
-    extents = np.array([[max(s - o, 0) for s, o in zip(shape, offset, strict=True)]
-                        for offset in offsets], dtype=np.int64)
-    strides = np.array([1 if channel < len(SHORT_OFFSETS) else repulsive_stride
-                        for channel in range(len(offsets))], dtype=np.int64)
-    rank, n_ranks = _priority_ranks()
-    walk = (affinities.view(np.uint16), rank, extents, strides, offset_steps(shape),
-            len(SHORT_OFFSETS), inside if inside is not None else np.zeros(1, dtype=bool),
-            inside is not None)
-    cursor = np.zeros(n_ranks, dtype=np.int64)
-    visit_edges(*walk, cursor, np.empty(0, dtype=np.int64), np.empty(0, dtype=np.uint8), False)
-    total = int(cursor.sum())
-    cursor = np.cumsum(cursor) - cursor                    # where each rank's edges start
-    source = np.empty(total, dtype=np.int64)
-    channel = np.empty(total, dtype=np.uint8)
-    visit_edges(*walk, cursor, source, channel, True)
-    return source, channel
-
-
 def ordered_attractive(
     codes: np.ndarray, rank: np.ndarray, n_ranks: int, inside: np.ndarray | None = None
 ) -> tuple[np.ndarray, np.ndarray]:

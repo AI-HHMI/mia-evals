@@ -142,31 +142,6 @@ def test_growth_resumes_exactly_where_the_kernel_stopped():
     assert growths >= 1 and state[-1][3] == 3 and state[-1][2] == 0
 
 
-@pytest.mark.parametrize("chunk", [1, 7, 1 << 24])
-def test_edges_held_as_source_and_channel_run_as_the_same_edges_in_one_call(monkeypatch, chunk):
-    """`run_ordered` derives targets and kinds a chunk at a time; wherever the chunks fall, the
-    kernel must end in the very state one `run_edges` call over the whole list leaves."""
-    from postprocess import mws_kernel
-    from postprocess.mws import offset_steps, ordered_edges
-    from postprocess.mws_kernel import finalize, make_state, run_edges, run_ordered
-
-    shape = (9, 12, 14)
-    rng = np.random.default_rng(4)
-    aff = rng.random((6, *shape), dtype=np.float32).astype(np.float16)
-    source, channel = ordered_edges(aff, 1)
-    steps, nodes = offset_steps(shape), int(np.prod(shape))
-
-    whole = make_state(np.int64(nodes), np.int64(3), np.int64(2))     # far too small: both grow
-    whole, whole_growths = run_edges(whole, source, source + steps[channel], channel < 3)
-    monkeypatch.setattr(mws_kernel, "ORDERED_CHUNK", chunk)
-    chunked = make_state(np.int64(nodes), np.int64(3), np.int64(2))
-    chunked, chunked_growths = run_ordered(chunked, source, channel, steps, 3)
-
-    assert chunked_growths == whole_growths > 0
-    assert np.array_equal(chunked[-1], whole[-1]), "pairs, pool entries and insertions"
-    assert np.array_equal(finalize(chunked[0]), finalize(whole[0]))
-
-
 # --- the partner pool grows without a second copy of itself ------------------------------------
 #
 # Copying the pool into a larger array held the old and the new one together, which set the peak

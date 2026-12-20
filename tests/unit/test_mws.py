@@ -349,11 +349,12 @@ def test_segment_reads_the_first_six_channels_of_any_layout_and_refuses_a_missha
         segment(aff, 1, np.ones((12, 11, 12), dtype=bool))
 
 
-# --- the edge order: a counting sort for float16, and it must be the stable argsort's ------------
+# --- the edge order: the reference's --------------------------------------------------------------
 #
-# `ordered_edges` places a float16 volume's edges by a counting sort and sorts any other dtype as
-# the reference does. The watershed is defined by this order, so the two must agree edge for edge,
-# ties included, on every value float16 can hold.
+# The watershed is defined by one order of the edges: `build_edges`, then a stable argsort of the
+# priorities, so that equal priorities keep `build_edges`' order. `_stable_argsort_order` writes
+# that order out; what `segment` walks is checked against it below, ties included, on every value
+# float16 can hold.
 
 
 def _stable_argsort_order(aff32, stride, mask=None):
@@ -378,48 +379,17 @@ def mws_offsets():
     return SHORT_OFFSETS + LONG_OFFSETS
 
 
-@pytest.mark.parametrize("masked", [False, True])
-@pytest.mark.parametrize("stride", [1, 2, 3])
-@pytest.mark.parametrize("shape", [(14, 14, 14), (6, 23, 11), (18, 9, 21), (3, 3, 3), (1, 12, 25),
-                                   (11, 1, 1)])
-def test_float16_edges_are_placed_in_the_stable_argsort_order(shape, stride, masked):
-    from postprocess.mws import ordered_edges
-
-    rng = np.random.default_rng(sum(shape) + stride)
-    aff16 = rng.random((6, *shape), dtype=np.float32).astype(np.float16)
-    aff16[rng.random(aff16.shape) < 0.3] = 1.0              # saturated values: long runs of ties
-    aff16[rng.random(aff16.shape) < 0.1] = 0.0
-    mask = (rng.random(shape) > 0.2) if masked else None
-    source, channel = _stable_argsort_order(aff16.astype(np.float32), stride, mask)
-
-    counted = ordered_edges(aff16, stride, mask)
-    assert counted[0].dtype == np.int64 and counted[1].dtype == np.uint8
-    assert np.array_equal(counted[0], source) and np.array_equal(counted[1], channel)
-    sorted_ = ordered_edges(aff16.astype(np.float32), stride, mask)
-    assert np.array_equal(sorted_[0], source) and np.array_equal(sorted_[1], channel)
-    view = np.concatenate([aff16, aff16])[:, ::-1][2:9]     # neither contiguous nor six channels
-    again = ordered_edges(view, stride, None if mask is None else mask[::-1])
-    expected = _stable_argsort_order(np.ascontiguousarray(view[:6]).astype(np.float32), stride,
-                                     None if mask is None else mask[::-1])
-    assert np.array_equal(again[0], expected[0]) and np.array_equal(again[1], expected[1])
-
-
 @pytest.mark.parametrize("stride", [1, 2])
 def test_every_float16_value_is_ranked_as_the_stable_argsort_ranks_it(stride):
     """All 65,536 bit patterns in every channel: NaNs of every payload, both infinities, both
-    zeros, subnormals, and values outside [0, 1], where 1 - a rounds in float32."""
-    from postprocess.mws import ordered_edges
-
+    zeros, subnormals, and values outside [0, 1], where 1 - a rounds in float32. Once as float16,
+    ranked by bit pattern, and once as their float32 copy, coded as any other dtype is."""
     rng = np.random.default_rng(stride)
     shape = (16, 64, 64)                                     # 65,536 voxels
     aff16 = np.stack([rng.permutation(1 << 16).astype(np.uint16).view(np.float16).reshape(shape)
                       for _ in range(6)])
     with np.errstate(all="ignore"):
         source, channel = _stable_argsort_order(aff16.astype(np.float32), stride)
-    counted = ordered_edges(aff16, stride)
-    assert np.array_equal(counted[0], source) and np.array_equal(counted[1], channel)
-    # The same values through what `segment` uses: as float16, and coded as any other dtype is.
-    with np.errstate(all="ignore"):
         for affinities in (aff16, aff16.astype(np.float32)):
             _ranks_sort_as_the_stable_argsort(affinities, stride, None, source, channel)
 
