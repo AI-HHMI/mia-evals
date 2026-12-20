@@ -105,20 +105,11 @@ def test_mws_default_applies_no_size_filter():
     ]
 
 
-# --- the production path must reproduce the reference, partition for partition ------------------
+# --- the production path must return the reference's labels --------------------------------------
 #
 # `segment()` scores every mws record. It runs the compiled kernel, in memory or with the edges
-# streamed through disk, and both must give exactly the partition the Python reference gives: the
-# labels may be numbered differently, which no metric sees, but no voxel may change cluster.
-
-
-def _canonical(labels) -> np.ndarray:
-    """Relabel by order of first appearance, so only the partition matters."""
-    labels = np.asarray(labels).ravel()
-    _, first_index, inverse = np.unique(labels, return_index=True, return_inverse=True)
-    remap = np.empty(first_index.size, dtype=np.int64)
-    remap[np.argsort(first_index)] = np.arange(first_index.size)
-    return remap[inverse]
+# streamed through disk, and both must return exactly the array the Python reference returns: the
+# same clusters, numbered in the order of their first voxel.
 
 
 def _float16_affinities(shape, seed):
@@ -129,7 +120,17 @@ def _float16_affinities(shape, seed):
 
 def _reference_labels(aff, stride):
     u, v, priority, attractive = build_edges(aff, stride)
-    return mutex_watershed_reference(u, v, priority, attractive, int(np.prod(aff.shape[1:])))
+    shape = aff.shape[1:]
+    return mutex_watershed_reference(u, v, priority, attractive, int(np.prod(shape))).reshape(shape)
+
+
+def test_the_reference_numbers_clusters_by_their_first_node():
+    """Nodes 0 and 5 merge last and into node 5's side; the cluster still takes number 1."""
+    u = np.array([1, 3, 5], dtype=np.int64)
+    v = np.array([2, 4, 0], dtype=np.int64)
+    labels = mutex_watershed_reference(u, v, np.array([0.9, 0.8, 0.7], dtype=np.float32),
+                                       np.array([True, True, True]), 6)
+    assert labels.dtype == np.uint32 and labels.tolist() == [1, 2, 2, 3, 3, 1]
 
 
 @pytest.mark.parametrize("shape", [(12, 12, 12), (5, 17, 9), (20, 8, 14), (3, 3, 3)])
@@ -143,8 +144,7 @@ def test_count_edges_matches_build_edges(shape, stride):
 @pytest.mark.parametrize("shape", [(14, 14, 14), (6, 23, 11), (18, 9, 21)])
 @pytest.mark.parametrize("stride", [1, 2, 3])
 @pytest.mark.parametrize("path", ["memory", "stream"])
-def test_segment_reproduces_the_reference_partition(monkeypatch, tmp_path, seed, shape, stride,
-                                                   path):
+def test_segment_returns_the_references_labels(monkeypatch, tmp_path, seed, shape, stride, path):
     aff = _float16_affinities(shape, seed)
     info = {}
     if path == "memory":
@@ -159,8 +159,8 @@ def test_segment_reproduces_the_reference_partition(monkeypatch, tmp_path, seed,
         assert info["implementation"] == "compiled kernel, edges streamed through disk"
         assert not any(tmp_path.rglob("bucket_*")), "the streamed edges must be cleaned up"
     assert info["edges"] == count_edges(shape, stride)
-    assert labels.shape == shape and labels.min() == 1
-    assert np.array_equal(_canonical(_reference_labels(aff, stride)), _canonical(labels))
+    assert labels.shape == shape and labels.min() == 1 and labels.dtype == np.uint32
+    assert np.array_equal(_reference_labels(aff, stride), labels)
 
 
 def test_segment_matches_on_smooth_affinities_with_large_clusters():
@@ -172,8 +172,7 @@ def test_segment_matches_on_smooth_affinities_with_large_clusters():
     aff = np.clip(0.5 + 0.45 * field[None] + 0.05 * rng.standard_normal((6, 24, 24, 24)), 0, 1)
     aff = aff.astype(np.float16).astype(np.float32)
     for stride in (1, 2):
-        expected = _canonical(_reference_labels(aff, stride))
-        assert np.array_equal(expected, _canonical(segment(aff, stride)))
+        assert np.array_equal(_reference_labels(aff, stride), segment(aff, stride))
 
 
 def test_streaming_without_a_scratch_directory_is_refused():
@@ -301,7 +300,7 @@ def test_the_postprocessor_streams_through_its_scratch_and_says_so(tmp_path):
     streaming.use_scratch(tmp_path)
     streamed = streaming(aff.copy(), repulsive_stride=1, min_size=0)
     assert streaming.run_info()["implementation"] == "compiled kernel, edges streamed through disk"
-    assert np.array_equal(_canonical(held), _canonical(streamed))
+    assert np.array_equal(held, streamed)
 
 
 # --- growing the segments back into the size filter's holes --------------------------------------

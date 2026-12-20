@@ -34,6 +34,7 @@ from postprocess.mws_blockwise import (
     Source,
     block_boxes,
     lattice_mask,
+    stitch,
 )
 
 pytestmark = pytest.mark.unit
@@ -100,6 +101,18 @@ def test_one_block_is_mws_segment_label_for_label(tmp_path, stride):
     affinities = _affinities()
     labels, _ = _blockwise(tmp_path, affinities, SHAPE, stride)
     assert np.array_equal(labels, segment(affinities.astype(np.float32), stride))
+
+
+def test_the_stitch_numbers_final_clusters_by_their_smallest_block_cluster():
+    """Block clusters 2 and 5 are joined, and the kernel keeps 5 as their root, because 5 holds
+    the mutexes. The final cluster still takes its number from 2, its smallest member: numbered
+    by root it would come after clusters 3 and 4."""
+    crossing = (np.array([2]), np.array([5]), np.array([0.9], dtype=np.float32),
+                np.array([0], dtype=np.uint8), np.array([0]))
+    table, stats = stitch([crossing], [np.array([[3, 5], [5, 6]])], 6)
+    assert table.tolist() == [0, 1, 2, 3, 4, 2, 5] and stats["segments"] == 5
+    untouched, stats = stitch([], [], 4)
+    assert untouched.tolist() == [0, 1, 2, 3, 4] and stats["segments"] == 4
 
 
 @pytest.mark.parametrize("masked", [False, True])

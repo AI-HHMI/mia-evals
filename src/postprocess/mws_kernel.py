@@ -463,39 +463,40 @@ def _count_roots(roots: np.ndarray, inside: np.ndarray, masked: bool) -> np.int6
 
 
 @njit(cache=True, nogil=True)
-def _number_roots(
+def _number_clusters(
     roots: np.ndarray, inside: np.ndarray, masked: bool, labels: np.ndarray
 ) -> np.int64:
-    """Write every node's label; how many clusters there are.
+    """Write every node's label into `labels`, which comes in all zero; how many clusters.
 
-    The roots take 1, 2, ... in the order of their ids, then every other node takes its root's
-    number. With a mask, a root outside it is 0, and so are the nodes it holds.
+    The clusters take 1, 2, ... in the order of their first node: a node whose root has no
+    number yet opens the next one. With a mask, a node outside it stays 0.
     """
     count = np.int64(0)
     for i in range(roots.shape[0]):
-        if roots[i] == i:
-            if masked and not inside[i]:
-                labels[i] = 0
-            else:
-                count += 1
-                labels[i] = count
-    for i in range(roots.shape[0]):
         root = roots[i]
-        if root != i:
-            if masked and inside[i] != inside[root]:
+        if masked:
+            if inside[i] != inside[root]:
                 raise ValueError("mws: a cluster lies on both sides of the mask")
-            labels[i] = labels[root]
+            if not inside[i]:
+                continue
+        if labels[root] == 0:
+            count += 1
+            labels[root] = count
+        labels[i] = labels[root]
     return count
 
 
 def compact_roots(roots: np.ndarray, inside: np.ndarray | None = None) -> tuple[np.ndarray, int]:
-    """Roots as `finalize` leaves them -> (labels 1..k in the order of the roots' ids, k).
+    """Roots as `finalize` leaves them -> (labels 1..k in the order of each cluster's first
+    voxel, k).
 
-    Numbered from 1, never 0: mutex watershed assigns every voxel to a cluster, so there is no
-    background, and a metric reading `background_id = 0` would silently drop a real cluster. Only
-    a voxel outside `inside`, a mask of `roots`' shape, is 0. uint32 while k allows. Compacting
-    also keeps later consumers on the metrics' counting path, which needs the id span under
-    2**31 -- raw root ids reach the voxel count. Two linear passes (`_number_roots`).
+    The numbering depends on the clusters alone, not on which voxel the kernel left as a
+    cluster's root, so two kernels that agree on the clusters agree on the labels. Numbered from
+    1, never 0: mutex watershed assigns every voxel to a cluster, so there is no background, and
+    a metric reading `background_id = 0` would silently drop a real cluster. Only a voxel outside
+    `inside`, a mask of `roots`' shape, is 0. uint32 while k allows. Compacting also keeps later
+    consumers on the metrics' counting path, which needs the id span under 2**31 -- raw root ids
+    reach the voxel count. One linear pass (`_number_clusters`).
     """
     flat = roots.reshape(-1)
     masked = inside is not None
@@ -503,8 +504,8 @@ def compact_roots(roots: np.ndarray, inside: np.ndarray | None = None) -> tuple[
               else np.zeros(1, dtype=np.bool_))
     limit = np.iinfo(np.uint32).max
     wide = flat.shape[0] >= limit and _count_roots(flat, within, masked) >= limit
-    labels = np.empty(flat.shape[0], dtype=np.int64 if wide else np.uint32)
-    count = _number_roots(flat, within, masked, labels)
+    labels = np.zeros(flat.shape[0], dtype=np.int64 if wide else np.uint32)
+    count = _number_clusters(flat, within, masked, labels)
     return labels.reshape(roots.shape), int(count)
 
 

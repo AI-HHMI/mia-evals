@@ -34,10 +34,12 @@ by a counting sort (`ordered_edges`) instead of a stable argsort of the built ed
 order, edge for edge, in 31 s instead of 642 s on such a block, which now takes about 7 minutes and
 109 GB.
 
-The labels come out numbered differently from the reference's, a permutation of the same clusters.
-No metric depends on numbering, but VOI sums its terms in label order, so it can move in the 15th
-digit: re-scoring the seven records above reproduced every pq, choice and partition bit for bit,
-and VOI to within 6e-15.
+Clusters are numbered in the order of their first voxel, by `segment()` and by the reference alike,
+so the two return the same array. Until 2026-12-20 `segment()` numbered them in the order of their
+roots, a permutation of the same clusters. No metric depends on numbering, but VOI sums its terms
+in label order, so a record scored before a change of numbering can differ from a re-score in VOI's
+15th digit: re-scoring the seven records above reproduced every pq, choice and partition bit for
+bit, and VOI to within 6e-15.
 """
 
 from __future__ import annotations
@@ -302,9 +304,13 @@ def mutex_watershed_reference(
             forbidden.setdefault(ru, set()).add(rv)
             forbidden.setdefault(rv, set()).add(ru)
 
+    # Clusters are numbered 1, 2, ... in the order of their first node, as `compact_roots` numbers
+    # them: by the clusters alone, whichever node the loop above left as a cluster's root.
     roots = np.array([find(i) for i in range(n_nodes)], dtype=np.int64)
-    _, labels = np.unique(roots, return_inverse=True)
-    return (labels + 1).astype(np.uint32)
+    _, first, cluster = np.unique(roots, return_index=True, return_inverse=True)
+    number = np.empty(first.size, dtype=np.uint32)
+    number[np.argsort(first)] = np.arange(1, first.size + 1, dtype=np.uint32)
+    return number[cluster]
 
 
 def _in_memory(affinities: np.ndarray, repulsive_stride: int) -> tuple[np.ndarray, dict[str, Any]]:
@@ -358,10 +364,9 @@ def segment(
     """(6, X, Y, Z) affinities -> (X, Y, Z) instance labels 1..k, by the compiled kernel.
 
     In memory when the block has at most `max_in_memory_edges` edges, streamed through `scratch`
-    otherwise. The partition is the reference's either way; the labels are numbered in the order of
-    the clusters' root ids, so they are a permutation of the reference's numbering, which no metric
-    sees. The affinities are read as float32, whatever their dtype. `info`, when given, receives
-    how the labelling was computed.
+    otherwise. The labels are the reference's either way: its clusters, numbered in the order of
+    their first voxel. The affinities are read as float32, whatever their dtype. `info`, when
+    given, receives how the labelling was computed.
     """
     shape = tuple(int(s) for s in affinities.shape[1:])
     n_edges = count_edges(shape, repulsive_stride)

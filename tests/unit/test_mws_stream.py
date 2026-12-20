@@ -93,7 +93,7 @@ def test_streaming_also_equals_the_python_reference(tmp_path):
         return aff[(slice(None),) + tuple(slice(o, o + s) for o, s in zip(origin, sz, strict=True))]
 
     streamed, _ = segment_streaming(read_block, shape, tmp_path, block=8, n_buckets=32)
-    assert np.array_equal(canonical(reference), canonical(streamed))
+    assert np.array_equal(reference.reshape(shape), streamed), "the reference's labels themselves"
 
 
 def test_streaming_grows_its_state_across_buckets(tmp_path):

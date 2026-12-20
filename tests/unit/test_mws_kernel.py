@@ -23,7 +23,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
 from postprocess.mws import mutex_watershed_reference  # noqa: E402
-from postprocess.mws_kernel import mutex_watershed_kernel  # noqa: E402
+from postprocess.mws_kernel import compact_roots, mutex_watershed_kernel  # noqa: E402
 
 pytestmark = pytest.mark.unit
 
@@ -75,8 +75,12 @@ def test_kernel_matches_reference_on_random_graphs(seed):
         pytest.skip("degenerate draw: no edges after removing self-loops")
     priority = rng.random(u.size).astype(np.float32)
     attractive = rng.random(u.size) < 0.6
-    expected = canonical(mutex_watershed_reference(u, v, priority, attractive, n))
-    assert np.array_equal(expected, canonical(run_kernel(u, v, priority, attractive, n)))
+    reference = mutex_watershed_reference(u, v, priority, attractive, n)
+    parent = run_kernel(u, v, priority, attractive, n)
+    assert np.array_equal(canonical(reference), canonical(parent))
+    # Numbered by first node, the kernel's labels are the reference's own array.
+    labels, count = compact_roots(parent)
+    assert count == int(reference.max()) and np.array_equal(labels, reference)
 
 
 def test_a_repulsive_edge_blocks_a_later_attractive_one():
@@ -225,20 +229,23 @@ def test_a_pool_with_room_to_spare_grows_as_a_longer_view_of_itself(monkeypatch)
     assert exact.shape == (6,) and exact.base.shape == (6,) and exact[:4].tolist() == [0, 1, 2, 3]
 
 
-# --- clusters are numbered in two linear passes, as the sort numbered them ---------------------
+# --- clusters are numbered in the order of their first voxel -----------------------------------
 #
-# `compact_roots` used to sort the root ids (np.unique) and look every voxel up in the result. It
-# now numbers the roots in the order of their ids and hands each voxel its root's number. Stored
-# labellings and `mws_blockwise`'s local labels must come out the same, number for number.
+# `compact_roots` numbers the clusters 1, 2, ... in the order of each cluster's first voxel, 0
+# outside the mask. The numbering depends on the clusters alone: whichever voxel a kernel leaves
+# as a cluster's root, the labels come out the same, and they are the reference's.
 
 
-def _numbered_by_sorting(roots, inside=None):
-    """The numbering as it was computed before: sort the distinct root ids, look each voxel up."""
-    ids = roots if inside is None else np.where(inside, roots, -1)
-    distinct = np.unique(ids)
-    masked = bool(distinct.size and distinct[0] < 0)
-    return (np.searchsorted(distinct, ids) + (0 if masked else 1),
-            int(distinct.size - (1 if masked else 0)))
+def _numbered_by_first_voxel(roots, inside=None):
+    """The same numbering by sorting: each cluster's first voxel, then the clusters by it."""
+    roots = np.asarray(roots).reshape(-1)
+    where = np.arange(roots.size) if inside is None else np.flatnonzero(inside.reshape(-1))
+    labels = np.zeros(roots.size, dtype=np.int64)
+    _, first, cluster = np.unique(roots[where], return_index=True, return_inverse=True)
+    number = np.empty(first.size, dtype=np.int64)
+    number[np.argsort(first)] = np.arange(1, first.size + 1)
+    labels[where] = number[cluster]
+    return labels, int(first.size)
 
 
 def _clustered(seed, n, inside=None):
@@ -261,28 +268,57 @@ def _clustered(seed, n, inside=None):
 
 @pytest.mark.parametrize("masked", [False, True])
 @pytest.mark.parametrize("seed", range(5))
-def test_clusters_are_numbered_as_sorting_their_roots_numbered_them(seed, masked):
-    from postprocess.mws_kernel import compact_roots
-
+def test_clusters_are_numbered_in_the_order_of_their_first_voxel(seed, masked):
     n = 6 * 7 * 8
     inside = (np.random.default_rng(100 + seed).random(n) > 0.3) if masked else None
     roots = _clustered(seed, n, inside)
-    expected, clusters = _numbered_by_sorting(roots, inside)
+    expected, clusters = _numbered_by_first_voxel(roots, inside)
     labels, count = compact_roots(roots, inside)
     assert 1 < clusters < n, "the draw must hold both merged and single nodes"
     assert count == clusters and labels.dtype == np.uint32 and np.array_equal(labels, expected)
+    # Each new number appears for the first time right after all the smaller ones did.
+    numbers = labels[labels > 0]
+    first = np.unique(numbers, return_index=True)[1]
+    assert np.array_equal(first, np.sort(first)) and int(numbers.max()) == count
     shaped, _ = compact_roots(roots.reshape(6, 7, 8),
                               None if inside is None else inside.reshape(6, 7, 8))
     assert shaped.shape == (6, 7, 8) and np.array_equal(shaped.ravel(), expected)
     assert np.array_equal(roots, _clustered(seed, n, inside)), "the roots are only read"
 
 
-def test_a_mask_that_hides_everything_or_nothing():
-    from postprocess.mws_kernel import compact_roots
+@pytest.mark.parametrize("masked", [False, True])
+@pytest.mark.parametrize("seed", range(5))
+def test_the_numbering_ignores_which_voxel_is_a_clusters_root(seed, masked):
+    """Two kernels that agree on the clusters may leave different roots; the labels must agree."""
+    n = 6 * 7 * 8
+    rng = np.random.default_rng(200 + seed)
+    inside = (rng.random(n) > 0.3) if masked else None
+    roots = _clustered(seed, n, inside)
+    # Give every cluster another of its voxels as its root: the last one instead of the kernel's.
+    last = np.zeros(n, dtype=np.int64)
+    last[roots] = np.arange(n)                             # the largest index written wins
+    other = last[roots]
+    assert np.array_equal(other[other], other) and not np.array_equal(other, roots)
+    labels, count = compact_roots(roots, inside)
+    again, count_again = compact_roots(other, inside)
+    assert count == count_again and np.array_equal(labels, again)
 
+
+def test_numbering_by_hand():
+    """Clusters {0, 5}, {1, 2}, {3, 4} with roots 5, 2 and 3: numbered by root they would be
+    3, 1, 1, 2, 2, 3; by first voxel they are 1, 2, 2, 3, 3, 1."""
+    roots = np.array([5, 2, 2, 3, 3, 5], dtype=np.int64)
+    labels, count = compact_roots(roots)
+    assert count == 3 and labels.tolist() == [1, 2, 2, 3, 3, 1]
+    masked, count = compact_roots(roots, np.array([False, True, True, True, True, False]))
+    assert count == 2 and masked.tolist() == [0, 1, 1, 2, 2, 0]
+
+
+def test_a_mask_that_hides_everything_or_nothing():
     roots = _clustered(3, 200)
     everything, count = compact_roots(roots, np.ones(200, dtype=bool))
-    assert count > 0 and np.array_equal(everything, _numbered_by_sorting(roots)[0])
+    assert count > 0 and np.array_equal(everything, _numbered_by_first_voxel(roots)[0])
+    assert np.array_equal(everything, compact_roots(roots)[0])
     single = np.arange(50, dtype=np.int64)                 # no edges at all: every node its own
     nothing, count = compact_roots(single, np.zeros(50, dtype=bool))
     assert count == 0 and not nothing.any()
@@ -291,13 +327,13 @@ def test_a_mask_that_hides_everything_or_nothing():
 
 
 def test_a_cluster_on_both_sides_of_the_mask_is_refused():
-    """Edges with an end outside the mask are never built, so this cannot arise; if it did, the
-    numbering would no longer be the sort's, and it says so instead of going on."""
-    from postprocess.mws_kernel import compact_roots
-
-    roots = np.array([0, 0, 2], dtype=np.int64)            # nodes 0 and 1 are one cluster
-    with pytest.raises(ValueError, match="both sides of the mask"):
-        compact_roots(roots, np.array([True, False, True]))
+    """Edges with an end outside the mask are never built, so this cannot arise; if it did, a
+    cluster would be half labelled, and it says so instead of going on."""
+    for roots, inside in (([0, 0, 2], [True, False, True]),      # the root inside, a voxel outside
+                          ([1, 1, 2], [True, False, True]),      # the root outside, a voxel inside
+                          ([2, 1, 2], [False, True, True])):     # the first voxel outside
+        with pytest.raises(ValueError, match="both sides of the mask"):
+            compact_roots(np.array(roots, dtype=np.int64), np.array(inside))
 
 
 # --- the pair table no longer needs a power-of-two capacity ------------------------------------

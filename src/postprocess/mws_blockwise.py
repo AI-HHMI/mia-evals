@@ -329,7 +329,7 @@ def segment_block(source: Any, low: tuple[int, ...], high: tuple[int, ...],
                   region: tuple[int, ...], stride: int) -> dict[str, Any]:
     """One block's own mutex watershed -> its local labels and what the stitch needs from it.
 
-    Local labels are 1..k in the order of the clusters' root ids, 0 outside the mask: for an
+    Local labels are 1..k in the order of each cluster's first voxel, 0 outside the mask: for an
     unmasked block that is `mws.segment`'s own numbering.
     """
     size = tuple(h - lo for lo, h in zip(low, high, strict=True))
@@ -466,10 +466,14 @@ def stitch(faces: list[tuple[np.ndarray, ...]], mutexes: list[np.ndarray],
             offset[order] < N_SHORT)
         stats["growths"] += grown
         table[nodes] = nodes[finalize(state[0])]
-    final, inverse = np.unique(table[1:], return_inverse=True)
-    table[1:] = inverse + 1
-    stats["segments"] = int(final.size)
-    return table.astype(np.uint32 if final.size < 2**32 - 1 else np.uint64), stats
+    # `table` holds each cluster's root; `first` is where each root first appears, which is the
+    # final cluster's smallest global id (less one).
+    _, first, final = np.unique(table[1:], return_index=True, return_inverse=True)
+    number = np.empty(first.size, dtype=np.int64)
+    number[np.argsort(first)] = np.arange(1, first.size + 1)
+    table[1:] = number[final]
+    stats["segments"] = int(first.size)
+    return table.astype(np.uint32 if first.size < 2**32 - 1 else np.uint64), stats
 
 
 # ---------------------------------------------------------------------------------- the driver
