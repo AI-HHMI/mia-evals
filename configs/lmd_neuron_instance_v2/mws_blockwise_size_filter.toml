@@ -5,8 +5,9 @@
 #   mia-evals score configs/lmd_neuron_instance_v2/mws_blockwise_size_filter.toml \
 #       --test <artifacts>/test --val <artifacts>/fit --run-dir <mia-train run dir> --scratch <dir>
 #
-# Blockwise rather than exact mws: the zebrafish doublecube (7.1 G voxels) needs more memory for
-# an exact watershed than a CPU node has (v1's doublecube: 1.70 TB). Each volume's watershed is built once under
+# Blockwise rather than exact mws: when this route was written the zebrafish doublecube (7.1 G voxels) needed
+# more memory for an exact watershed than a CPU node has (1.70 TB; 0.61 TB since 2026-12-20, see
+# mws_size_filter.toml). Each volume's watershed is built once under
 # --scratch, from the artifact, by 8 processes, and every size filter candidate reuses it.
 
 task_name = "lmd_neuron_instance_v2"

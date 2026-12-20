@@ -38,8 +38,8 @@ structurally valid result — of the wrong location. Rearranging channels *indep
 control, because it destroys inter-channel coherence at the same time and no longer isolates one
 variable.
 
-The arms are cheap to write because `segment_streaming` and the post-processors take the artifact
-as an argument, so an arm is a substitute reader rather than a fork of any algorithm.
+The arms are cheap to write because `mws.segment` and the post-processors take the affinities as
+an argument, so an arm is a substitute array rather than a fork of any algorithm.
 
 ### Instantiated for an `affinity` artifact
 

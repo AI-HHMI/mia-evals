@@ -95,7 +95,7 @@ class BasePostprocess(abc.ABC):
     def use_scratch(self, directory: Any) -> None:
         """Where this postprocessor may write large intermediates; the runner passes its --scratch.
 
-        Ignored by default. `mws` streams a block's edges there when they are too many to hold.
+        Ignored by default. `mws_blockwise` builds its labellings there.
         """
 
     def run_info(self) -> dict[str, Any] | None:

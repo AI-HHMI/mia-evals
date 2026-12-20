@@ -195,9 +195,9 @@ and the public hemibrain image; its raw is a copy (1400^3), the only image array
 
 ## Segmenting affinities at this scale: `mws_blockwise`
 
-Exact mutex watershed (`mws`, streamed through disk above 8 G edges) holds every voxel of the region
-in one union-find, so it ends at the largest node's memory: the 7-gigavoxel zebrafish doublecube
-needed 1.7 TB. The benchmark region is 478 gigavoxels. The `mws_blockwise` route
+Exact mutex watershed (`mws`) holds every voxel of the region in memory, about 90 bytes a voxel,
+so it ends at the largest node's memory: the 7-gigavoxel zebrafish doublecube needs 0.61 TB. The
+benchmark region is 478 gigavoxels, 43 TB at that rate. The `mws_blockwise` route
 (`src/postprocess/mws_blockwise.py`) is mutex watershed with one change of order: edges inside a
 block are decided before edges crossing a block face.
 

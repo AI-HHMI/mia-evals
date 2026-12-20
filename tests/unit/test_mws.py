@@ -107,9 +107,15 @@ def test_mws_default_applies_no_size_filter():
 
 # --- the production path must return the reference's labels --------------------------------------
 #
-# `segment()` scores every mws record. It runs the compiled kernel, in memory or with the edges
-# streamed through disk, and both must return exactly the array the Python reference returns: the
-# same clusters, numbered in the order of their first voxel.
+# `segment()` scores every mws record. It walks the attractive edges only and reads the mutexes
+# from the volume (`mws_kernel.process_volume`), and it must return exactly the array the Python
+# reference returns over every edge: the same clusters, numbered in the order of their first
+# voxel, 0 outside a mask.
+
+IMPLEMENTATION = "compiled kernel, mutexes read from the volume"
+KINDS = ("uniform", "saturated", "levels", "bits", "special", "boxes", "float32", "float64",
+         "uint8")
+MASKS = ("none", "random", "half")
 
 
 def _float16_affinities(shape, seed):
@@ -118,10 +124,87 @@ def _float16_affinities(shape, seed):
     return rng.random((6, *shape), dtype=np.float32).astype(np.float16).astype(np.float32)
 
 
-def _reference_labels(aff, stride):
-    u, v, priority, attractive = build_edges(aff, stride)
+def _affinities(kind, shape, rng):
+    """Six channels of one kind of values; float16 unless the kind names another dtype."""
+    full = (6, *shape)
+    if kind == "uniform":
+        return rng.random(full, dtype=np.float32).astype(np.float16)
+    if kind == "saturated":                                  # long runs of ties at both ends
+        aff = rng.random(full, dtype=np.float32).astype(np.float16)
+        aff[rng.random(full) < 0.3] = 1.0
+        aff[rng.random(full) < 0.1] = 0.0
+        return aff
+    if kind == "levels":                                     # five values: ties across both kinds
+        return rng.choice(np.linspace(0, 1, 5, dtype=np.float32), size=full).astype(np.float16)
+    if kind == "bits":                                       # any float16 at all
+        return rng.integers(0, 1 << 16, size=full, dtype=np.uint16).view(np.float16)
+    if kind == "special":
+        aff = rng.random(full, dtype=np.float32).astype(np.float16)
+        odd = np.array([np.nan, np.inf, -np.inf, -0.0, 0.0, 1.5, 3.0, -0.25, -2.0, 6e-8, 65504.0,
+                        1.0, 0.5], dtype=np.float16)
+        hit = rng.random(full) < 0.3
+        aff[hit] = rng.choice(odd, size=int(hit.sum()))
+        return aff
+    if kind == "boxes":                                      # objects: mutexes handed on at merges
+        cells = rng.integers(3, 8, size=3)
+        grid = np.indices(shape)
+        objects = (grid[0] // cells[0]) * 10_000 + (grid[1] // cells[1]) * 100 + grid[2] // cells[2]
+        aff = np.empty(full, dtype=np.float32)
+        for channel, offset in enumerate(mws_offsets()):
+            same = objects == np.roll(objects, [-o for o in offset], axis=(0, 1, 2))
+            aff[channel] = np.clip(0.1 + 0.8 * same + rng.normal(0, 0.15, shape), 0, 1)
+        return aff.astype(np.float16)
+    if kind == "float32":                                    # values no float16 holds
+        aff = rng.random(full, dtype=np.float32)
+        odd = np.array([np.nan, np.inf, -np.inf, -0.0, 1e8, 1e-9, 0.1, 0.9, 0.30000001],
+                       dtype=np.float32)
+        hit = rng.random(full) < 0.2
+        aff[hit] = rng.choice(odd, size=int(hit.sum()))
+        return aff
+    if kind == "float64":
+        return rng.random(full)
+    assert kind == "uint8"
+    return rng.integers(0, 4, size=full, dtype=np.uint8)
+
+
+def _mask(kind, shape, rng):
+    if kind == "none":
+        return None
+    if kind == "random":
+        return rng.random(shape) < 0.8
+    grid = np.indices(shape)                                 # a half-space plus speckles
+    return (grid[0] / shape[0] + grid[1] / shape[1] < 1.3) & (rng.random(shape) > 0.08)
+
+
+def _edges(aff, stride, mask=None):
+    """`build_edges`' edges on the float32 reading, less those with an end outside the mask."""
+    with np.errstate(all="ignore"):
+        u, v, priority, attractive = build_edges(np.asarray(aff, dtype=np.float32), stride)
+    if mask is not None:
+        keep = mask.reshape(-1)[u] & mask.reshape(-1)[v]
+        u, v, priority, attractive = u[keep], v[keep], priority[keep], attractive[keep]
+    return u, v, priority, attractive
+
+
+def _by_first_voxel(labels, mask=None):
+    """Any labelling's clusters numbered in the order of their first voxel, 0 outside the mask."""
+    labels = np.asarray(labels).reshape(-1)
+    inside = np.arange(labels.size) if mask is None else np.flatnonzero(mask.reshape(-1))
+    out = np.zeros(labels.size, dtype=np.uint32)
+    _, first, cluster = np.unique(labels[inside], return_index=True, return_inverse=True)
+    number = np.empty(first.size, dtype=np.uint32)
+    number[np.argsort(first)] = np.arange(1, first.size + 1, dtype=np.uint32)
+    out[inside] = number[cluster]
+    return out
+
+
+def _reference_labels(aff, stride, mask=None):
+    """The Python reference over every edge: its own array, and with a mask its clusters inside
+    it (a voxel outside it has no edge, so it is alone and becomes 0)."""
     shape = aff.shape[1:]
-    return mutex_watershed_reference(u, v, priority, attractive, int(np.prod(shape))).reshape(shape)
+    with np.errstate(all="ignore"):
+        labels = mutex_watershed_reference(*_edges(aff, stride, mask), int(np.prod(shape)))
+    return (labels if mask is None else _by_first_voxel(labels, mask)).reshape(shape)
 
 
 def test_the_reference_numbers_clusters_by_their_first_node():
@@ -143,29 +226,39 @@ def test_count_edges_matches_build_edges(shape, stride):
 @pytest.mark.parametrize("seed", range(4))
 @pytest.mark.parametrize("shape", [(14, 14, 14), (6, 23, 11), (18, 9, 21)])
 @pytest.mark.parametrize("stride", [1, 2, 3])
-@pytest.mark.parametrize("path", ["memory", "stream"])
-def test_segment_returns_the_references_labels(monkeypatch, tmp_path, seed, shape, stride, path):
+def test_segment_returns_the_references_labels(seed, shape, stride):
     aff = _float16_affinities(shape, seed)
     info = {}
-    if path == "memory":
-        labels = segment(aff, stride, info=info)
-        assert info["implementation"] == "compiled kernel, edges in memory"
-    else:
-        # Small blocks, so every volume here is several blocks per axis and the per-block stride
-        # subsampling has to line up with the whole-volume one (the block is a multiple of it).
-        from postprocess import mws as module
-        monkeypatch.setattr(module, "STREAM_BLOCK", 8)
-        labels = segment(aff, stride, max_in_memory_edges=0, scratch=tmp_path, info=info)
-        assert info["implementation"] == "compiled kernel, edges streamed through disk"
-        assert not any(tmp_path.rglob("bucket_*")), "the streamed edges must be cleaned up"
+    labels = segment(aff, stride, info=info)
+    assert info["implementation"] == IMPLEMENTATION
     assert info["edges"] == count_edges(shape, stride)
     assert labels.shape == shape and labels.min() == 1 and labels.dtype == np.uint32
     assert np.array_equal(_reference_labels(aff, stride), labels)
 
 
+@pytest.mark.parametrize("mask_kind", MASKS)
+@pytest.mark.parametrize("stride", [1, 2, 3])
+@pytest.mark.parametrize("shape", [(12, 13, 11), (6, 23, 11)])
+@pytest.mark.parametrize("kind", KINDS)
+def test_segment_returns_the_references_labels_on_any_values_stride_and_mask(kind, shape, stride,
+                                                                           mask_kind):
+    """Every kind of value (ties everywhere, NaN, infinities, -0.0, values outside [0, 1], any
+    bit pattern, three other dtypes) at every stride, with and without a mask."""
+    rng = np.random.default_rng([KINDS.index(kind), MASKS.index(mask_kind), stride, *shape])
+    aff = _affinities(kind, shape, rng)
+    mask = _mask(mask_kind, shape, rng)
+    info = {}
+    labels = segment(aff, stride, mask, info=info)
+    assert labels.shape == shape and labels.dtype == np.uint32
+    assert np.array_equal(_reference_labels(aff, stride, mask), labels)
+    assert info["edges"] == _edges(aff, stride, mask)[0].size
+    if mask is not None:
+        assert not labels[~mask].any() and labels[mask].all()
+
+
 def test_segment_matches_on_smooth_affinities_with_large_clusters():
     """Random affinities give small clusters; a smooth field gives few large ones, the regime where
-    merges move long partner chains and the tables grow."""
+    scans walk long rings and merges hand mutexes on."""
     rng = np.random.default_rng(3)
     z, y, x = np.meshgrid(*[np.linspace(0, 3 * np.pi, 24)] * 3, indexing="ij")
     field = (np.sin(z) * np.cos(y) + np.sin(x)) / 2
@@ -175,10 +268,85 @@ def test_segment_matches_on_smooth_affinities_with_large_clusters():
         assert np.array_equal(_reference_labels(aff, stride), segment(aff, stride))
 
 
-def test_streaming_without_a_scratch_directory_is_refused():
-    aff = _float16_affinities((6, 6, 6), 0)
-    with pytest.raises(ValueError, match="scratch"):
-        segment(aff, 1, max_in_memory_edges=0)
+@pytest.mark.parametrize("stride", [1, 2])
+@pytest.mark.parametrize("growth", ["as shipped", "the least room"])
+def test_a_mutex_store_that_starts_with_room_for_one_grows_and_keeps_the_labels(monkeypatch,
+                                                                              stride, growth):
+    """The store only repeats what a scan finds, so neither its size nor how it grows may move a
+    label. Started with room for one mutex; then, grown by the least room every time, the kernel
+    stops for room at nearly every mutex it stores and resumes at that very edge."""
+    from postprocess import mws as module
+    from postprocess import mws_kernel
+
+    def least(state):
+        parent, key_a, key_b, head, chain_len, pool_val, pool_next, counters = state
+        need = int(counters[2])
+        live = int(mws_kernel._count_live(key_a, key_b, parent))
+        key_a, key_b = mws_kernel._rehash(key_a, key_b, parent, np.int64(2 * (live + need) | 1))
+        counters[0] = live
+        used = int(counters[1])
+        if used + 2 * need > pool_val.shape[0]:
+            pool_val = mws_kernel._longer(pool_val, used, used + 2 * need)
+            pool_next = mws_kernel._longer(pool_next, used, used + 2 * need)
+        counters[2] = 0
+        return parent, key_a, key_b, head, chain_len, pool_val, pool_next, counters
+
+    monkeypatch.setattr(module, "volume_capacities", lambda n_nodes: (3, 2))
+    if growth == "the least room":
+        monkeypatch.setattr(mws_kernel, "grow_state", least)
+    rng = np.random.default_rng(stride)
+    aff = _affinities("boxes", (13, 12, 14), rng)
+    mask = _mask("half", (13, 12, 14), rng)
+    for inside in (None, mask):
+        info = {}
+        labels = segment(aff, stride, inside, info=info)
+        assert np.array_equal(_reference_labels(aff, stride, inside), labels)
+        assert info["pair_insertions"] > 5, "the draw must store mutexes"
+        assert info["growths"] >= (info["pair_insertions"] // 4 if growth == "the least room"
+                                   else 2)
+
+
+@pytest.mark.parametrize("stride", [1, 2])
+@pytest.mark.parametrize("kind", ["levels", "special", "boxes"])
+def test_the_rule_segment_applies_is_the_reference(kind, stride):
+    """What `mws_kernel.process_volume` rests on, applied as plainly as it can be and with no
+    kernel code: walk the attractive edges in the stable argsort's order, and merge two clusters
+    unless a repulsive edge at an EARLIER POSITION of that order joins them."""
+    shape = (5, 13, 12)
+    aff = _affinities(kind, shape, np.random.default_rng([stride, KINDS.index(kind)]))
+    u, v, priority, attractive = _edges(aff, stride)
+    with np.errstate(all="ignore"):
+        order = np.argsort(-priority, kind="stable")
+    position = np.empty(order.size, dtype=np.int64)
+    position[order] = np.arange(order.size)
+    ur, vr, earlier = u[~attractive], v[~attractive], position[~attractive]
+    cluster = np.arange(int(np.prod(shape)))
+    for edge in order[attractive[order]]:
+        a, b = cluster[u[edge]], cluster[v[edge]]
+        if a == b:
+            continue
+        ca, cb = cluster[ur], cluster[vr]
+        joined = ((ca == a) & (cb == b)) | ((ca == b) & (cb == a))
+        if not np.any(joined & (earlier < position[edge])):
+            cluster[cluster == b] = a
+    expected = _reference_labels(aff, stride)
+    assert 1 < expected.max() < expected.size, "the draw must both merge and keep apart"
+    assert np.array_equal(_by_first_voxel(cluster).reshape(shape), expected)
+    assert np.array_equal(segment(aff, stride), expected)
+
+
+def test_segment_reads_the_first_six_channels_of_any_layout_and_refuses_a_misshapen_mask():
+    rng = np.random.default_rng(11)
+    aff = _affinities("saturated", (12, 11, 13), rng)
+    view = np.concatenate([aff, aff])[:, ::-1][2:9]          # neither contiguous nor six channels
+    six = np.ascontiguousarray(view[:6])
+    mask = _mask("half", (12, 11, 13), rng)
+    for stride in (1, 2):
+        assert np.array_equal(segment(view, stride), _reference_labels(six, stride))
+        assert np.array_equal(segment(view, stride, mask[::-1]),
+                              _reference_labels(six, stride, np.ascontiguousarray(mask[::-1])))
+    with pytest.raises(ValueError, match="mask"):
+        segment(aff, 1, np.ones((12, 11, 12), dtype=bool))
 
 
 # --- the edge order: a counting sort for float16, and it must be the stable argsort's ------------
@@ -250,21 +418,139 @@ def test_every_float16_value_is_ranked_as_the_stable_argsort_ranks_it(stride):
         source, channel = _stable_argsort_order(aff16.astype(np.float32), stride)
     counted = ordered_edges(aff16, stride)
     assert np.array_equal(counted[0], source) and np.array_equal(counted[1], channel)
+    # The same values through what `segment` uses: as float16, and coded as any other dtype is.
+    with np.errstate(all="ignore"):
+        for affinities in (aff16, aff16.astype(np.float32)):
+            _ranks_sort_as_the_stable_argsort(affinities, stride, None, source, channel)
+
+
+# --- what `segment` walks: the attractive edges in that order, and each edge's rank --------------
+#
+# `segment` codes the affinities (`_coded`: a float16 is its own code, any other dtype is coded by
+# a sort), ranks the codes, and places the attractive edges by a counting sort over the ranks
+# (`ordered_attractive`). The kernel compares a repulsive edge's rank with an attractive edge's,
+# so the ranks of BOTH kinds must order every edge exactly as the stable argsort does.
+
+
+def _ranks_sort_as_the_stable_argsort(affinities, stride, mask, source, channel):
+    """(source, channel) is the reference's order of every edge. The attractive list must be its
+    attractive part, and sorting every edge by its rank must give that order back."""
+    from postprocess.mws import _coded, ordered_attractive
+
+    codes, rank, n_ranks = _coded(affinities)
+    assert codes.flags.c_contiguous and rank.shape == (2, rank.shape[1]) and rank.max() < n_ranks
+    short = channel < 3
+    walked = ordered_attractive(codes, rank, n_ranks, mask)
+    assert walked[0].dtype == np.int64 and walked[1].dtype == np.uint8
+    assert np.array_equal(walked[0], source[short]) and np.array_equal(walked[1], channel[short])
+    own = rank[(~short).astype(np.intp), codes.reshape(6, -1)[channel, source]]
+    assert np.all(np.diff(own) >= 0), "ranks never fall along the reference's order"
+    # Equal ranks hold equal priorities, and there the reference goes by channel, then source.
+    position = channel.astype(np.int64) * codes[0].size + source
+    assert np.array_equal(np.lexsort((position, own)), np.arange(own.size))
+
+
+@pytest.mark.parametrize("masked", [False, True])
+@pytest.mark.parametrize("stride", [1, 2, 3])
+@pytest.mark.parametrize("kind", ["saturated", "levels", "special", "float32", "uint8"])
+@pytest.mark.parametrize("shape", [(14, 14, 14), (6, 23, 11), (3, 3, 3), (1, 12, 25), (11, 1, 1)])
+def test_the_ranks_order_every_edge_as_the_stable_argsort_does(shape, kind, stride, masked):
+    rng = np.random.default_rng([sum(shape), stride, KINDS.index(kind)])
+    aff = _affinities(kind, shape, rng)
+    mask = (rng.random(shape) > 0.2) if masked else None
+    with np.errstate(all="ignore"):
+        source, channel = _stable_argsort_order(np.asarray(aff, dtype=np.float32), stride, mask)
+        _ranks_sort_as_the_stable_argsort(aff, stride, mask, source, channel)
+
+
+@pytest.mark.parametrize("masked", [False, True])
+@pytest.mark.parametrize("stride", [1, 2, 3, 4, 7])
+@pytest.mark.parametrize("shape", [(14, 14, 14), (6, 23, 11), (10, 10, 10), (3, 3, 3), (1, 12, 25),
+                                   (11, 1, 1)])
+def test_the_byte_of_repulsive_edges_names_exactly_the_references(shape, stride, masked):
+    """`long_range_edges` tells the kernel which repulsive edges a voxel has, as their source and
+    as their target: they must be `build_edges`' repulsive edges, no more and no fewer."""
+    from postprocess.mws import long_range_edges
+
+    rng = np.random.default_rng([sum(shape), stride])
+    mask = (rng.random(shape) > 0.2) if masked else None
+    u, v, _, attractive = build_edges(np.zeros((6, *shape), dtype=np.float32), stride)
+    counts = [int(np.prod([len(range(0, max(s - o, 0), 1 if c < 3 else stride))
+                           for s, o in zip(shape, offset, strict=True)]))
+              for c, offset in enumerate(mws_offsets())]
+    channel = np.repeat(np.arange(6), counts)
+    keep = ~attractive if mask is None else ~attractive & mask.reshape(-1)[u] & mask.reshape(-1)[v]
+    present, edges = long_range_edges(shape, stride, mask)
+    assert present.dtype == np.uint8 and present.shape == (int(np.prod(shape)),)
+    assert edges == int(keep.sum()) and not np.any(present >> 6)
+    for axis in range(3):
+        along = keep & (channel == 3 + axis)
+        assert np.array_equal(np.flatnonzero(present & (1 << axis)), np.sort(u[along]))
+        assert np.array_equal(np.flatnonzero(present & (8 << axis)), np.sort(v[along]))
+
+
+@pytest.mark.parametrize("masked", [False, True])
+@pytest.mark.parametrize("stride", [1, 2, 3])
+def test_a_clusters_ring_holds_exactly_its_voxels_that_have_a_repulsive_edge(stride, masked):
+    """What a scan relies on. The kernel walks a cluster's ring from its root, so the ring must
+    hold every voxel of the cluster that has a repulsive edge, `size` must count them, and the
+    root of a cluster that has any must be one of them."""
+    from postprocess.mws import _coded, long_range_edges, offset_steps, ordered_attractive
+    from postprocess.mws_kernel import (
+        finalize,
+        grow_state,
+        make_state,
+        process_volume,
+        volume_capacities,
+    )
+
+    shape = (13, 12, 14)
+    rng = np.random.default_rng([stride, int(masked)])
+    aff = _affinities("boxes", shape, rng)
+    mask = _mask("half", shape, rng) if masked else None
+    codes, rank, n_ranks = _coded(aff)
+    source, channel = ordered_attractive(codes, rank, n_ranks, mask)
+    present, _ = long_range_edges(shape, stride, mask)
+    n_nodes = int(np.prod(shape))
+    state = make_state(np.int64(n_nodes), *(np.int64(c) for c in volume_capacities(n_nodes)))
+    size = (present != 0).astype(np.int64)
+    ring = np.arange(n_nodes, dtype=np.int64)
+    done = 0
+    while done < source.size:
+        done = int(process_volume(source, channel, np.int64(done), offset_steps(shape),
+                                  codes.reshape(6, -1), rank[0], rank[1], present, *state, size,
+                                  ring))
+        if done < source.size:
+            state = grow_state(state)
+    roots = finalize(state[0])
+    assert np.array_equal(_by_first_voxel(roots, mask).reshape(shape),
+                          _reference_labels(aff, stride, mask))
+    off_ring = 0                                             # voxels of a cluster not on its ring
+    for root in np.unique(roots):
+        cluster = roots == root
+        members = np.flatnonzero(cluster & (present != 0))
+        assert size[root] == members.size
+        off_ring += int(cluster.sum()) - members.size
+        if members.size == 0:
+            continue
+        assert present[root] != 0, "the root of a cluster with a ring is on it"
+        walked, voxel = [int(root)], int(ring[root])
+        while voxel != root:
+            walked.append(voxel)
+            voxel = int(ring[voxel])
+        assert sorted(walked) == members.tolist()
+    assert off_ring > n_nodes // 8, "the draw must hold voxels that have no repulsive edge"
 
 
 @pytest.mark.parametrize("stride", [1, 2])
-@pytest.mark.parametrize("path", ["memory", "stream"])
-def test_segment_reads_float16_as_its_float32_copy(monkeypatch, tmp_path, stride, path):
-    """What the scorer hands over since the float32 copy went: the labels must not move."""
-    from postprocess import mws as module
-
+def test_segment_reads_float16_as_its_float32_copy(stride):
+    """What the scorer hands over since the float32 copy went: the labels must not move, and
+    neither may a decision -- a float16 is ranked by its bit pattern, its float32 copy by a sort."""
     aff32 = _float16_affinities((18, 13, 22), 5)
     aff16 = aff32.astype(np.float16)
-    monkeypatch.setattr(module, "STREAM_BLOCK", 8)
-    limit = {} if path == "memory" else {"max_in_memory_edges": 0, "scratch": tmp_path}
     info16, info32 = {}, {}
-    labels16 = segment(aff16, stride, info=info16, **limit)
-    labels32 = segment(aff32, stride, info=info32, **limit)
+    labels16 = segment(aff16, stride, info=info16)
+    labels32 = segment(aff32, stride, info=info32)
     assert np.array_equal(labels16, labels32)
     for key in ("implementation", "edges", "pair_insertions", "growths"):
         assert info16[key] == info32[key]
@@ -288,19 +574,21 @@ def test_the_postprocessor_watersheds_float16_without_a_float32_copy(monkeypatch
     assert np.array_equal(from16, from32) and np.array_equal(from64, from32)
 
 
-def test_the_postprocessor_streams_through_its_scratch_and_says_so(tmp_path):
+def test_the_postprocessor_says_how_the_watershed_was_computed(tmp_path):
     from postprocess.mws import MutexWatershed
 
-    aff = _float16_affinities((10, 10, 10), 1)
-    in_memory = MutexWatershed(repulsive_strides=[1])
-    held = in_memory(aff.copy(), repulsive_stride=1, min_size=0)
-    assert in_memory.run_info()["implementation"] == "compiled kernel, edges in memory"
-
-    streaming = MutexWatershed(repulsive_strides=[1], max_in_memory_edges=0)
-    streaming.use_scratch(tmp_path)
-    streamed = streaming(aff.copy(), repulsive_stride=1, min_size=0)
-    assert streaming.run_info()["implementation"] == "compiled kernel, edges streamed through disk"
-    assert np.array_equal(held, streamed)
+    aff = _float16_affinities((12, 11, 13), 1)
+    processor = MutexWatershed(repulsive_strides=[1])
+    processor.use_scratch(tmp_path)                          # the scorer always passes one
+    labels = processor(aff.copy(), repulsive_stride=1, min_size=0)
+    info = processor.run_info()
+    assert set(info) == {"implementation", "seconds", "edges", "pair_insertions", "growths"}
+    assert info["implementation"] == IMPLEMENTATION
+    assert info["edges"] == count_edges((12, 11, 13), 1)
+    assert np.array_equal(labels, _reference_labels(aff, 1))
+    assert not any(tmp_path.iterdir()), "mws writes nothing to the scratch directory"
+    with pytest.raises(ValueError, match="unknown key"):
+        MutexWatershed(max_in_memory_edges=0)                # went with the streamed path
 
 
 # --- growing the segments back into the size filter's holes --------------------------------------

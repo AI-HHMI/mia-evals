@@ -3,9 +3,9 @@
     python -m postprocess.mws_blockwise configs/<task>/<route>.toml --test <dir> --scratch <dir> \\
         [--worker K --workers N] [--processes P]
 
-Exact mutex watershed is one global pass over every edge, and its union-find holds every voxel --
-about 90 bytes a voxel before a single mutex is stored, 43 TB over LSD's zebrafinch benchmark region
-(478 gigavoxels) -- which no node holds, whether or not the edges are streamed (`mws_stream`). So
+Exact mutex watershed is one global pass in one order, and `mws.segment` holds every voxel of the
+region for it -- about 90 bytes a voxel, 43 TB over LSD's zebrafinch benchmark region (478
+gigavoxels) -- which no node holds. So
 the region is cut into blocks, and the algorithm changes in exactly one respect: **every edge inside
 a block is decided before any edge that crosses a block face.** Otherwise it is the same algorithm,
 run by the same compiled kernel (`mws_kernel`), over the same edges, in the same canonical order

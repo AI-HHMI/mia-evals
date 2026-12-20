@@ -5,7 +5,7 @@
 #   mia-evals score configs/lmd_neuron_instance_v2/mws_size_filter.toml \
 #       --test <artifacts>/test --val <artifacts>/fit --run-dir <mia-train run dir> --scratch <dir>
 #
-# Memory: the zebrafish doublecube (7.1 G voxels) needs more than a 1.9 TB CPU node holds.
+# Memory: the zebrafish doublecube (7.1 G voxels) needs 0.61 TB, 86 bytes a voxel, and 1.5 hours on a CPU node.
 
 task_name = "lmd_neuron_instance_v2"
 

@@ -1,13 +1,45 @@
-"""The mutex watershed inner loop, compiled.
+"""The mutex watershed inner loops, compiled.
 
-Split out from `mws.py` because it is the only part that needed rewriting and the only part that
-must not drift from the reference: `mutex_watershed_reference` in `mws.py` stays as the readable
-definition of the algorithm, and `tests/unit/test_mws.py` requires the two produce *identical*
-labellings. There is no other oracle available -- BANIS stubs mutex watershed out with
-`NotImplementedError`, PyPI's `affogato` is an unrelated package, and the real C++ affogato is
-CMake-only -- so agreement with the reference implementation is the whole of the correctness story.
+Split out from `mws.py` because they are the part that must not drift from the reference:
+`mutex_watershed_reference` in `mws.py` stays as the readable definition of the algorithm, and the
+unit tests require what is here to return *its* labels. There is no other oracle available -- BANIS
+stubs mutex watershed out with `NotImplementedError`, PyPI's `affogato` is an unrelated package,
+and the real C++ affogato is CMake-only -- so agreement with the reference implementation is the
+whole of the correctness story.
 
-Why compile it at all, measured on a 256^3 block of liconn_mouse_hippocampus (98.5 M edges):
+Two kernels over one mutex store:
+
+  `process_edges`   every edge of any graph, in order. An attractive edge merges its two clusters
+                    unless a mutex between them is stored; a repulsive edge stores one. The
+                    stitch of `mws_blockwise` runs it over a graph of block clusters (and, for
+                    now, so do its blocks).
+  `process_volume`  a volume: its attractive edges only, in the same order. What `mws.segment()`
+                    runs.
+
+**`process_volume` is the same algorithm, asked differently.** A mutex between clusters A and B is
+stored exactly when a repulsive edge that comes *earlier* in the order has one end in A and the
+other in B: that edge found its ends in different clusters (they still are), so it stored a
+mutex, merges hand mutexes on, and a mutex arises in no other way. A repulsive edge comes earlier
+than an attractive one exactly when its priority rank is strictly lower, because equal priorities
+are taken channel by channel and the attractive channels come first. So the algorithm is: walk the
+attractive edges in order, and merge the two clusters of an edge of rank r unless a repulsive edge
+of rank below r joins them. `scan` answers that from the volume, by walking the smaller cluster's
+voxels that have a repulsive edge (its *ring*). No repulsive edge is put in a list, and no mutex is
+stored for one: on liconn_mouse_hippocampus 512^3 the kernel takes 60 s where `process_edges` took
+177 s, and stores 6.4 M mutexes where that stored 444 M. The price is the scans, which look at a
+repulsive edge about five times where `process_edges` handled it once: with the upkeep of the
+rings they cost 43 s at stride 1 on both 512^3 volumes measured, so where `process_edges` had few
+mutexes to store this kernel is no faster (CREMI C 512^3: 61 s against 53 s).
+
+**What `process_volume` stores cannot change a result.** A pair of clusters that a scan found
+joined is stored as a mutex, in the same store and handed on at merges in the same way, so that
+the next edge between the two is refused without a scan. A stored pair names two roots, and a root
+that merges away is never a root again, so a pair is only ever found for two clusters that contain
+the two it was stored for -- which the same earlier edge still joins. The result therefore rests
+on three things only: the order of the attractive edges, the scan, and the union-find.
+
+Why compile it at all, measured on a 256^3 block of liconn_mouse_hippocampus (98.5 M edges) with
+every edge fed to a Python loop:
 
     build_edges     4.99 s    1.3%
     argsort        10.72 s    2.7%
@@ -19,33 +51,30 @@ peak only 3.3 GB is arrays: the other 6.1 GB is the Python `dict[int, set[int]]`
 partners, which at full volume scale would be some 2.6 TB. So compiling the loop is not only a
 speed fix, it removes the dominant memory term as well.
 
-**The edge arrays are the term it does not fix**: 41.6 G edges in order are 0.37 TB at 9 B/edge
-(`mws.ordered_edges`; 0.87 TB at the 21 B/edge of the time), on top of the state. Not holding
-them needs priority-bucketed streaming (or blockwise processing, which
-changes the answer because global edge order is what the algorithm is defined on), which
-`mws_stream.py` provides on top of this same loop. `mws.segment()` is the one entry point the scorer
-uses: it runs this kernel with every edge in memory, or streams the edges through disk when there
-are too many to hold. The Python reference is never used for scoring.
+`mws.segment()` is the one entry point the scorer uses, and it holds the whole volume: about 90
+bytes a voxel, of which 27 are the ordered attractive edges (`mws.ordered_attractive`). A region
+too large for that goes through `mws_blockwise`, which changes the order in one stated respect.
+The Python reference is never used for scoring.
 
-**Capacity grows instead of being guessed.** Measured pair insertions run from 0.43 per voxel on
-the hemibrain crop to 3.5 on the zebrafish cubes, an 8x spread that no size chosen up front fits:
-sized for zebrafish, a hemibrain block reserves ten times what it uses; sized lower, zebrafish
-raised "pair table too small" hours into a run. So `process_edges` stops *before* the first edge it
-lacks headroom for -- having changed nothing for that edge except path compression, which never
-changes the partition -- and `run_edges` grows the state (`grow_state`) and resumes at that very
-edge. Every decision is taken in the same order and against the same state as in an uninterrupted
-run, so the partition is identical. Growing the pair table rehashes it and drops stale pairs, those
-naming a cluster that has since been merged into another: lookups only ever ask about current
-roots, and a cluster that stops being a root never becomes one again, so a stale pair can never be
-found. The partner pool grows as a longer view of an array with room to spare (`_longer`), so a
-growth never holds two pools.
+**Capacity grows instead of being guessed.** Measured pair insertions of `process_edges` run from
+0.43 per voxel on the hemibrain crop to 3.5 on the zebrafish cubes, an 8x spread that no size
+chosen up front fits: sized for zebrafish, a hemibrain block reserves ten times what it uses; sized
+lower, zebrafish raised "pair table too small" hours into a run. So both kernels stop *before* the
+first edge they lack headroom for -- having changed nothing for that edge except path compression,
+which never changes the partition -- and `run_edges` / `run_volume` grow the state (`grow_state`)
+and resume at that very edge. Every decision is taken in the same order and against the same state
+as in an uninterrupted run, so the partition is identical. Growing the pair table rehashes it and
+drops stale pairs, those naming a cluster that has since been merged into another: lookups only
+ever ask about current roots, and a cluster that stops being a root never becomes one again, so a
+stale pair can never be found. The partner pool grows as a longer view of an array with room to
+spare (`_longer`), so a growth never holds two pools.
 
 Mutex storage: partners live in one flat pool with a per-root singly-linked chain, and membership is
 tested against a global open-addressed hash set of packed root pairs. The two structures answer the
-two different questions the loop asks -- "iterate this root's partners" when merging, and "are these
-two roots forbidden" on every attractive edge -- and neither is fast at the other. Measured decision
-mix on that block: 57% same-root, 21% mutex added, 17% merged, 4% blocked, so the membership test
-runs about 21 M times and must be O(1).
+two different questions the loops ask -- "iterate this root's partners" when merging, and "are
+these two roots forbidden" on every attractive edge -- and neither is fast at the other. Measured
+decision mix of `process_edges` on that block: 57% same-root, 21% mutex added, 17% merged, 4%
+blocked, so the membership test runs about 21 M times and must be O(1).
 """
 
 from __future__ import annotations
@@ -395,6 +424,206 @@ def run_ordered(
         state, grown = run_edges(state, u, v, kind)
         growths += grown
     return state, growths
+
+
+@njit(cache=True, nogil=True)
+def scan(
+    parent: np.ndarray,
+    ring: np.ndarray,
+    start: np.int64,
+    other: np.int64,
+    rank: np.int64,
+    codes: np.ndarray,
+    rank_repulsive: np.ndarray,
+    present: np.ndarray,
+    steps: np.ndarray,
+) -> bool:
+    """Does a repulsive edge of rank below `rank` join the cluster whose ring passes through
+    `start` to the cluster rooted at `other`?
+
+    A cluster's ring holds its voxels that have a repulsive edge. `present[x]` says which ones
+    voxel x has: bit k as the source of the edge along axis k, bit 3 + k as its target
+    (`mws.long_range_edges`). An edge's affinity sits at its source, in channel 3 + k.
+    """
+    x = start
+    while True:
+        flags = present[x]
+        for k in range(3):
+            if flags & (1 << k):                          # x is the source of the edge
+                if rank_repulsive[codes[3 + k, x]] < rank:
+                    if _find(parent, x + steps[3 + k]) == other:
+                        return True
+            if flags & (8 << k):                          # x is its target
+                y = x - steps[3 + k]
+                if rank_repulsive[codes[3 + k, y]] < rank:
+                    if _find(parent, y) == other:
+                        return True
+        x = ring[x]
+        if x == start:
+            return False
+
+
+@njit(inline="always")
+def _store(
+    slot: np.int64,
+    a: np.int64,
+    b: np.int64,
+    key_a: np.ndarray,
+    key_b: np.ndarray,
+    head: np.ndarray,
+    chain_len: np.ndarray,
+    pool_val: np.ndarray,
+    pool_next: np.ndarray,
+    counters: np.ndarray,
+) -> None:
+    """Store the mutex between roots `a` and `b` in `slot`, the empty slot found for the pair."""
+    if a < b:
+        key_a[slot] = a
+        key_b[slot] = b
+    else:
+        key_a[slot] = b
+        key_b[slot] = a
+    counters[0] += 1
+    counters[3] += 1
+    top = counters[1]
+    pool_val[top] = b
+    pool_next[top] = head[a]
+    head[a] = top
+    chain_len[a] += 1
+    pool_val[top + 1] = a
+    pool_next[top + 1] = head[b]
+    head[b] = top + 1
+    chain_len[b] += 1
+    counters[1] = top + 2
+
+
+@njit(cache=True, nogil=True)
+def process_volume(
+    source: np.ndarray,
+    channel: np.ndarray,
+    first: np.int64,
+    steps: np.ndarray,
+    codes: np.ndarray,
+    rank_attractive: np.ndarray,
+    rank_repulsive: np.ndarray,
+    present: np.ndarray,
+    parent: np.ndarray,
+    key_a: np.ndarray,
+    key_b: np.ndarray,
+    head: np.ndarray,
+    chain_len: np.ndarray,
+    pool_val: np.ndarray,
+    pool_next: np.ndarray,
+    counters: np.ndarray,
+    size: np.ndarray,
+    ring: np.ndarray,
+) -> np.int64:
+    """Consume a volume's attractive edges from `first` on, already in descending priority order;
+    where it stopped.
+
+    `source` and `channel` are the ordered list (`mws.ordered_attractive`), `codes[channel, voxel]`
+    the affinities as integer codes, and `rank_attractive` / `rank_repulsive` a code's priority
+    rank as an edge of that kind (`mws._coded`). `size[root]` counts a cluster's voxels that have
+    a repulsive edge and `ring` links them; a root whose cluster has any is one of them, because a
+    merge keeps the root of the longer ring.
+
+    Returns early, as `process_edges` does, at the first edge whose worst case would not fit --
+    one pair for a mutex a scan finds, one per entry of the smaller cluster's partner chain for a
+    merge -- with that headroom in `counters[2]` and nothing of that edge applied. A return equal
+    to `source.shape[0]` means the list was consumed.
+    """
+    capacity = np.int64(key_a.shape[0])
+    pair_room = capacity // 2
+    pool_room = np.int64(pool_val.shape[0])
+    for i in range(first, source.shape[0]):
+        u = source[i]
+        c = channel[i]
+        ru = _find(parent, u)
+        rv = _find(parent, u + steps[c])
+        if ru == rv:
+            continue
+
+        lo, hi = _ordered(ru, rv)
+        slot = _pair_find(key_a, key_b, lo, hi, capacity)
+        if key_a[slot] != EMPTY:                          # a mutex between them is stored
+            continue
+
+        if size[ru] <= size[rv]:
+            small = ru
+            big = rv
+        else:
+            small = rv
+            big = ru
+        # An empty ring: no repulsive edge touches the smaller cluster, so none joins the two.
+        if size[small] != 0 and scan(parent, ring, small, big,
+                                     np.int64(rank_attractive[codes[c, u]]), codes,
+                                     rank_repulsive, present, steps):
+            if counters[0] + 1 > pair_room or counters[1] + 2 > pool_room:
+                counters[2] = 1
+                return np.int64(i)
+            _store(slot, ru, rv, key_a, key_b, head, chain_len, pool_val, pool_next, counters)
+            continue
+
+        need = chain_len[small]
+        if counters[0] + need > pair_room or counters[1] + 2 * need > pool_room:
+            counters[2] = need
+            return np.int64(i)
+        parent[small] = big
+        if size[small] != 0:                              # two rings become one
+            after = ring[big]
+            ring[big] = ring[small]
+            ring[small] = after
+            size[big] += size[small]
+
+        node = head[small]
+        while node != -1:                                 # the merged cluster inherits the mutexes
+            other = _find(parent, pool_val[node])
+            nxt = pool_next[node]
+            if other != big:
+                nlo, nhi = _ordered(big, other)
+                nslot = _pair_find(key_a, key_b, nlo, nhi, capacity)
+                if key_a[nslot] == EMPTY:
+                    _store(nslot, big, other, key_a, key_b, head, chain_len, pool_val, pool_next,
+                           counters)
+            node = nxt
+        head[small] = -1
+        chain_len[small] = 0
+    counters[2] = 0
+    return np.int64(source.shape[0])
+
+
+def run_volume(
+    state: tuple, source: np.ndarray, channel: np.ndarray, steps: np.ndarray, codes: np.ndarray,
+    rank: np.ndarray, present: np.ndarray
+) -> tuple[tuple, int]:
+    """Feed a volume's ordered attractive edges through `process_volume`; the final state and its
+    growths.
+
+    `rank` is `rank[kind, code]` and `present` the byte per voxel that says which repulsive edges
+    it has. A cluster starts as one voxel, on its ring if that voxel has a repulsive edge.
+    """
+    size = (present != 0).astype(np.int64)
+    ring = np.arange(present.shape[0], dtype=np.int64)
+    done, growths = 0, 0
+    while True:
+        done = int(process_volume(source, channel, np.int64(done), steps, codes, rank[0], rank[1],
+                                  present, *state, size, ring))
+        if done >= source.shape[0]:
+            return state, growths
+        state = grow_state(state)
+        growths += 1
+
+
+def volume_capacities(n_nodes: int) -> tuple[int, int]:
+    """Starting pair-table and pool sizes for `process_volume`: room for one stored mutex per
+    eight voxels.
+
+    It stores one per 19 to 61 voxels on the four volumes measured (zebrafish doublecube, LICONN
+    hippocampus, CNS crop164, hemibrain), so none of them grows. Odd, because the table reduces
+    by modulo.
+    """
+    room = max(1024, n_nodes // 4)
+    return room | 1, room
 
 
 @njit(cache=True, nogil=True)
