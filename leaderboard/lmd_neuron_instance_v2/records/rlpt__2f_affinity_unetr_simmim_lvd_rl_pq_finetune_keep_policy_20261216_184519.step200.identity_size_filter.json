@@ -2,13 +2,13 @@
   "task_name": "lmd_neuron_instance_v2",
   "producer": {
     "artifacts": {
-      "cns_mito_crop164": "/groups/troidl/home/troidlj/seg-agent/experiment/rl/lmd_neuron_instance_v2/head/segmentation/test/cns_mito_crop164.zarr",
-      "cremi_sample_c": "/groups/troidl/home/troidlj/seg-agent/experiment/rl/lmd_neuron_instance_v2/head/segmentation/test/cremi_sample_c.zarr",
-      "flyid49_40xw006": "/groups/troidl/home/troidlj/seg-agent/experiment/rl/lmd_neuron_instance_v2/head/segmentation/test/flyid49_40xw006.zarr",
-      "kasthuri15_ac4": "/groups/troidl/home/troidlj/seg-agent/experiment/rl/lmd_neuron_instance_v2/head/segmentation/test/kasthuri15_ac4.zarr",
-      "liconn_expid82": "/groups/troidl/home/troidlj/seg-agent/experiment/rl/lmd_neuron_instance_v2/head/segmentation/test/liconn_expid82.zarr",
-      "liconn_mouse_hippocampus": "/groups/troidl/home/troidlj/seg-agent/experiment/rl/lmd_neuron_instance_v2/head/segmentation/test/liconn_mouse_hippocampus.zarr",
-      "zebrafish_fish2_doublecube1": "/groups/troidl/home/troidlj/seg-agent/experiment/rl/lmd_neuron_instance_v2/head/segmentation/test/zebrafish_fish2_doublecube1.zarr"
+      "cns_mito_crop164": "/groups/troidl/home/troidlj/seg-agent/experiment/rl/lmd_neuron_instance_v2_exact/head/segmentation/test/cns_mito_crop164.zarr",
+      "cremi_sample_c": "/groups/troidl/home/troidlj/seg-agent/experiment/rl/lmd_neuron_instance_v2_exact/head/segmentation/test/cremi_sample_c.zarr",
+      "flyid49_40xw006": "/groups/troidl/home/troidlj/seg-agent/experiment/rl/lmd_neuron_instance_v2_exact/head/segmentation/test/flyid49_40xw006.zarr",
+      "kasthuri15_ac4": "/groups/troidl/home/troidlj/seg-agent/experiment/rl/lmd_neuron_instance_v2_exact/head/segmentation/test/kasthuri15_ac4.zarr",
+      "liconn_expid82": "/groups/troidl/home/troidlj/seg-agent/experiment/rl/lmd_neuron_instance_v2_exact/head/segmentation/test/liconn_expid82.zarr",
+      "liconn_mouse_hippocampus": "/groups/troidl/home/troidlj/seg-agent/experiment/rl/lmd_neuron_instance_v2_exact/head/segmentation/test/liconn_mouse_hippocampus.zarr",
+      "zebrafish_fish2_doublecube1": "/groups/troidl/home/troidlj/seg-agent/experiment/rl/lmd_neuron_instance_v2_exact/head/segmentation/test/zebrafish_fish2_doublecube1.zarr"
     },
     "run": "rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519",
     "step": 200,
@@ -24,7 +24,9 @@
       "convention": "mutex watershed segments kept or dropped by a learned policy",
       "background_id": 0,
       "run": "rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519",
-      "description": "RL fine-tuning: the decoder's last layer (102 parameters), by evolution strategy, reward: panoptic quality after mutex watershed and the 20,000-voxel size filter \u00b7 RL post-processing: blockwise mutex watershed (512^3 blocks), then a keep-or-drop policy for every segment of at least 1,000 voxels in place of the size filter (MLP on 8 segment features, GRPO, reward: panoptic quality) \u00b7 both trained on the fit volumes only",
+      "step": 200,
+      "run_dir": "/groups/troidl/home/troidlj/seg-agent/experiment/rl_posttrain/runs/rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519",
+      "description": "RL fine-tuning: the decoder's last layer (102 parameters), by evolution strategy, reward: panoptic quality after mutex watershed and the 20,000-voxel size filter \u00b7 RL post-processing: mutex watershed, then a keep-or-drop policy for every segment of at least 1,000 voxels in place of the size filter (MLP on 8 segment features, GRPO, reward: panoptic quality) \u00b7 both trained on the fit volumes only",
       "axes": "zyx",
       "source_path": "/groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-Kasthuri15-ac3ac4-cortex/crop-002_ac4_100slices.zarr",
       "source_image_key": "raw",
@@ -75,33 +77,31 @@
         8.015625
       ],
       "covers_full_box": false,
-      "box_coverage": 0.501955,
-      "step": 200,
-      "run_dir": "/groups/troidl/home/troidlj/seg-agent/experiment/rl_posttrain/runs/rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519"
+      "box_coverage": 0.501955
     }
   },
   "scores": {
     "voxel_instance": {
-      "adapted_rand_error": 0.31245985939165216,
-      "false_negative": 5505.142857142857,
-      "false_positive": 2564.0,
-      "instances_predicted": 3487.714285714286,
+      "adapted_rand_error": 0.29979530126232606,
+      "false_negative": 5467.428571428572,
+      "false_positive": 2202.4285714285716,
+      "instances_predicted": 3163.8571428571427,
       "instances_truth": 6428.857142857143,
       "iou_threshold": 0.5,
-      "pq": 0.29835103546648595,
-      "rq": 0.3937263568905966,
-      "sq": 0.741486841071752,
-      "true_positive": 923.7142857142857,
-      "voi_merge": 1.0999711149061775,
-      "voi_split": 0.9578140065058688,
-      "voi_sum": 2.057785121412046,
+      "pq": 0.30583747867786,
+      "rq": 0.4038252351128145,
+      "sq": 0.7416915831248898,
+      "true_positive": 961.4285714285714,
+      "voi_merge": 1.0784362536259111,
+      "voi_split": 0.8529389989645715,
+      "voi_sum": 1.9313752525904826,
       "volumes_scored": 7.0
     }
   },
   "ranking": {
     "metric": "voxel_instance",
     "key": "pq",
-    "value": 0.29835103546648595,
+    "value": 0.30583747867786,
     "higher_is_better": true
   },
   "postprocess": {
@@ -110,34 +110,34 @@
       "min_size": 0
     },
     "describe": "identity(no filter)",
-    "fitted_on": "/groups/troidl/home/troidlj/seg-agent/experiment/rl/lmd_neuron_instance_v2/head/segmentation/fit",
-    "fitted_on_data_config": "/groups/scicompsoft/home/orhane/projects/mia-evals/configs/lmd_neuron_instance_v2/data/fit.yaml",
+    "fitted_on": "/groups/troidl/home/troidlj/seg-agent/experiment/rl/lmd_neuron_instance_v2_exact/head/segmentation/fit",
+    "fitted_on_data_config": "/groups/troidl/home/troidlj/mia-evals-main/configs/lmd_neuron_instance_v2/data/fit.yaml",
     "validation_scores": {
       "voxel_instance": {
-        "adapted_rand_error": 0.11045380104315874,
-        "false_negative": 6367.125,
-        "false_positive": 569.25,
-        "instances_predicted": 1620.375,
+        "adapted_rand_error": 0.10547084781226533,
+        "false_negative": 6361.375,
+        "false_positive": 454.375,
+        "instances_predicted": 1511.25,
         "instances_truth": 7418.25,
         "iou_threshold": 0.5,
-        "pq": 0.4895766979142593,
-        "rq": 0.5487400378384955,
-        "sq": 0.8753708470465031,
-        "true_positive": 1051.125,
-        "voi_merge": 0.280160196704469,
-        "voi_split": 0.35041262921208494,
-        "voi_sum": 0.630572825916554,
+        "pq": 0.4971956918172474,
+        "rq": 0.5573327924601283,
+        "sq": 0.8758979837653429,
+        "true_positive": 1056.875,
+        "voi_merge": 0.2754671445226625,
+        "voi_split": 0.3242139906222141,
+        "voi_sum": 0.5996811351448766,
         "volumes_scored": 8.0
       }
     },
     "scored_artifacts": {
-      "kasthuri15_ac4": "/nrs/scicompsoft/orhane/mia-evals/lmd_neuron_instance_v2/scored/rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter/kasthuri15_ac4.zarr",
-      "zebrafish_fish2_doublecube1": "/nrs/scicompsoft/orhane/mia-evals/lmd_neuron_instance_v2/scored/rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter/zebrafish_fish2_doublecube1.zarr",
-      "liconn_mouse_hippocampus": "/nrs/scicompsoft/orhane/mia-evals/lmd_neuron_instance_v2/scored/rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter/liconn_mouse_hippocampus.zarr",
-      "liconn_expid82": "/nrs/scicompsoft/orhane/mia-evals/lmd_neuron_instance_v2/scored/rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter/liconn_expid82.zarr",
-      "cremi_sample_c": "/nrs/scicompsoft/orhane/mia-evals/lmd_neuron_instance_v2/scored/rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter/cremi_sample_c.zarr",
-      "flyid49_40xw006": "/nrs/scicompsoft/orhane/mia-evals/lmd_neuron_instance_v2/scored/rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter/flyid49_40xw006.zarr",
-      "cns_mito_crop164": "/nrs/scicompsoft/orhane/mia-evals/lmd_neuron_instance_v2/scored/rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter/cns_mito_crop164.zarr"
+      "kasthuri15_ac4": "/groups/troidl/home/troidlj/seg-agent/experiment/rl/lmd_neuron_instance_v2_exact/head/scratch/scored/kasthuri15_ac4.zarr",
+      "zebrafish_fish2_doublecube1": "/groups/troidl/home/troidlj/seg-agent/experiment/rl/lmd_neuron_instance_v2_exact/head/scratch/scored/zebrafish_fish2_doublecube1.zarr",
+      "liconn_mouse_hippocampus": "/groups/troidl/home/troidlj/seg-agent/experiment/rl/lmd_neuron_instance_v2_exact/head/scratch/scored/liconn_mouse_hippocampus.zarr",
+      "liconn_expid82": "/groups/troidl/home/troidlj/seg-agent/experiment/rl/lmd_neuron_instance_v2_exact/head/scratch/scored/liconn_expid82.zarr",
+      "cremi_sample_c": "/groups/troidl/home/troidlj/seg-agent/experiment/rl/lmd_neuron_instance_v2_exact/head/scratch/scored/cremi_sample_c.zarr",
+      "flyid49_40xw006": "/groups/troidl/home/troidlj/seg-agent/experiment/rl/lmd_neuron_instance_v2_exact/head/scratch/scored/flyid49_40xw006.zarr",
+      "cns_mito_crop164": "/groups/troidl/home/troidlj/seg-agent/experiment/rl/lmd_neuron_instance_v2_exact/head/scratch/scored/cns_mito_crop164.zarr"
     }
   },
   "region": {
@@ -154,8 +154,8 @@
           640
         ],
         "whole_region": false,
-        "artifact": "/groups/troidl/home/troidlj/seg-agent/experiment/rl/lmd_neuron_instance_v2/head/segmentation/test/kasthuri15_ac4.zarr",
-        "scored_artifact": "/nrs/scicompsoft/orhane/mia-evals/lmd_neuron_instance_v2/scored/rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter/kasthuri15_ac4.zarr"
+        "artifact": "/groups/troidl/home/troidlj/seg-agent/experiment/rl/lmd_neuron_instance_v2_exact/head/segmentation/test/kasthuri15_ac4.zarr",
+        "scored_artifact": "/groups/troidl/home/troidlj/seg-agent/experiment/rl/lmd_neuron_instance_v2_exact/head/scratch/scored/kasthuri15_ac4.zarr"
       },
       "zebrafish_fish2_doublecube1": {
         "origin": [
@@ -169,8 +169,8 @@
           1920
         ],
         "whole_region": false,
-        "artifact": "/groups/troidl/home/troidlj/seg-agent/experiment/rl/lmd_neuron_instance_v2/head/segmentation/test/zebrafish_fish2_doublecube1.zarr",
-        "scored_artifact": "/nrs/scicompsoft/orhane/mia-evals/lmd_neuron_instance_v2/scored/rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter/zebrafish_fish2_doublecube1.zarr"
+        "artifact": "/groups/troidl/home/troidlj/seg-agent/experiment/rl/lmd_neuron_instance_v2_exact/head/segmentation/test/zebrafish_fish2_doublecube1.zarr",
+        "scored_artifact": "/groups/troidl/home/troidlj/seg-agent/experiment/rl/lmd_neuron_instance_v2_exact/head/scratch/scored/zebrafish_fish2_doublecube1.zarr"
       },
       "liconn_mouse_hippocampus": {
         "origin": [
@@ -184,8 +184,8 @@
           512
         ],
         "whole_region": false,
-        "artifact": "/groups/troidl/home/troidlj/seg-agent/experiment/rl/lmd_neuron_instance_v2/head/segmentation/test/liconn_mouse_hippocampus.zarr",
-        "scored_artifact": "/nrs/scicompsoft/orhane/mia-evals/lmd_neuron_instance_v2/scored/rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter/liconn_mouse_hippocampus.zarr"
+        "artifact": "/groups/troidl/home/troidlj/seg-agent/experiment/rl/lmd_neuron_instance_v2_exact/head/segmentation/test/liconn_mouse_hippocampus.zarr",
+        "scored_artifact": "/groups/troidl/home/troidlj/seg-agent/experiment/rl/lmd_neuron_instance_v2_exact/head/scratch/scored/liconn_mouse_hippocampus.zarr"
       },
       "liconn_expid82": {
         "origin": [
@@ -199,8 +199,8 @@
           1152
         ],
         "whole_region": false,
-        "artifact": "/groups/troidl/home/troidlj/seg-agent/experiment/rl/lmd_neuron_instance_v2/head/segmentation/test/liconn_expid82.zarr",
-        "scored_artifact": "/nrs/scicompsoft/orhane/mia-evals/lmd_neuron_instance_v2/scored/rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter/liconn_expid82.zarr"
+        "artifact": "/groups/troidl/home/troidlj/seg-agent/experiment/rl/lmd_neuron_instance_v2_exact/head/segmentation/test/liconn_expid82.zarr",
+        "scored_artifact": "/groups/troidl/home/troidlj/seg-agent/experiment/rl/lmd_neuron_instance_v2_exact/head/scratch/scored/liconn_expid82.zarr"
       },
       "cremi_sample_c": {
         "origin": [
@@ -214,8 +214,8 @@
           512
         ],
         "whole_region": false,
-        "artifact": "/groups/troidl/home/troidlj/seg-agent/experiment/rl/lmd_neuron_instance_v2/head/segmentation/test/cremi_sample_c.zarr",
-        "scored_artifact": "/nrs/scicompsoft/orhane/mia-evals/lmd_neuron_instance_v2/scored/rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter/cremi_sample_c.zarr"
+        "artifact": "/groups/troidl/home/troidlj/seg-agent/experiment/rl/lmd_neuron_instance_v2_exact/head/segmentation/test/cremi_sample_c.zarr",
+        "scored_artifact": "/groups/troidl/home/troidlj/seg-agent/experiment/rl/lmd_neuron_instance_v2_exact/head/scratch/scored/cremi_sample_c.zarr"
       },
       "flyid49_40xw006": {
         "origin": [
@@ -229,8 +229,8 @@
           256
         ],
         "whole_region": false,
-        "artifact": "/groups/troidl/home/troidlj/seg-agent/experiment/rl/lmd_neuron_instance_v2/head/segmentation/test/flyid49_40xw006.zarr",
-        "scored_artifact": "/nrs/scicompsoft/orhane/mia-evals/lmd_neuron_instance_v2/scored/rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter/flyid49_40xw006.zarr"
+        "artifact": "/groups/troidl/home/troidlj/seg-agent/experiment/rl/lmd_neuron_instance_v2_exact/head/segmentation/test/flyid49_40xw006.zarr",
+        "scored_artifact": "/groups/troidl/home/troidlj/seg-agent/experiment/rl/lmd_neuron_instance_v2_exact/head/scratch/scored/flyid49_40xw006.zarr"
       },
       "cns_mito_crop164": {
         "origin": [
@@ -244,8 +244,8 @@
           1792
         ],
         "whole_region": true,
-        "artifact": "/groups/troidl/home/troidlj/seg-agent/experiment/rl/lmd_neuron_instance_v2/head/segmentation/test/cns_mito_crop164.zarr",
-        "scored_artifact": "/nrs/scicompsoft/orhane/mia-evals/lmd_neuron_instance_v2/scored/rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter/cns_mito_crop164.zarr"
+        "artifact": "/groups/troidl/home/troidlj/seg-agent/experiment/rl/lmd_neuron_instance_v2_exact/head/segmentation/test/cns_mito_crop164.zarr",
+        "scored_artifact": "/groups/troidl/home/troidlj/seg-agent/experiment/rl/lmd_neuron_instance_v2_exact/head/scratch/scored/cns_mito_crop164.zarr"
       }
     }
   },
@@ -277,7 +277,7 @@
     ],
     "rank_by": "voxel_instance",
     "metric_kwargs": {},
-    "data_config_path": "/groups/scicompsoft/home/orhane/projects/mia-evals/configs/lmd_neuron_instance_v2/data/test.yaml",
+    "data_config_path": "/groups/troidl/home/troidlj/mia-evals-main/configs/lmd_neuron_instance_v2/data/test.yaml",
     "volumes": [
       {
         "name": "kasthuri15_ac4",
@@ -413,7 +413,7 @@
         ]
       }
     ],
-    "fit_data_config_path": "/groups/scicompsoft/home/orhane/projects/mia-evals/configs/lmd_neuron_instance_v2/data/fit.yaml",
+    "fit_data_config_path": "/groups/troidl/home/troidlj/mia-evals-main/configs/lmd_neuron_instance_v2/data/fit.yaml",
     "fit_volumes": [
       {
         "name": "kasthuri15_ac3",
@@ -574,126 +574,126 @@
   "per_volume": {
     "kasthuri15_ac4": {
       "voxel_instance": {
-        "pq": 0.6747283279128277,
-        "sq": 0.8116924115703461,
-        "rq": 0.8312611012433393,
-        "true_positive": 234.0,
-        "false_positive": 56.0,
-        "false_negative": 39.0,
+        "pq": 0.6845412772248969,
+        "sq": 0.8136179163626422,
+        "rq": 0.8413547237076648,
+        "true_positive": 236.0,
+        "false_positive": 52.0,
+        "false_negative": 37.0,
         "instances_truth": 273.0,
-        "instances_predicted": 290.0,
-        "voi_split": 0.5526423541764682,
-        "voi_merge": 0.4964732635790714,
-        "voi_sum": 1.0491156177555396,
-        "adapted_rand_error": 0.1660901355314751,
+        "instances_predicted": 288.0,
+        "voi_split": 0.5044193298078117,
+        "voi_merge": 0.5169854878306648,
+        "voi_sum": 1.0214048176384765,
+        "adapted_rand_error": 0.16958199889056802,
         "iou_threshold": 0.5
       }
     },
     "zebrafish_fish2_doublecube1": {
       "voxel_instance": {
-        "pq": 0.1647202360341777,
-        "sq": 0.7218284262474008,
-        "rq": 0.22819859961807765,
-        "true_positive": 3585.0,
-        "false_positive": 14856.0,
-        "false_negative": 9394.0,
+        "pq": 0.19162110937179475,
+        "sq": 0.7255966560474623,
+        "rq": 0.2640876412187607,
+        "true_positive": 3857.0,
+        "false_positive": 12374.0,
+        "false_negative": 9122.0,
         "instances_truth": 12979.0,
-        "instances_predicted": 18441.0,
-        "voi_split": 1.884978639548759,
-        "voi_merge": 1.3288500799062941,
-        "voi_sum": 3.213828719455053,
-        "adapted_rand_error": 0.6854306225430483,
+        "instances_predicted": 16231.0,
+        "voi_split": 1.528408276316279,
+        "voi_merge": 1.2970958646572477,
+        "voi_sum": 2.8255041409735266,
+        "adapted_rand_error": 0.6522473031680183,
         "iou_threshold": 0.5
       }
     },
     "liconn_mouse_hippocampus": {
       "voxel_instance": {
-        "pq": 0.40877529084519887,
-        "sq": 0.7097825504675725,
-        "rq": 0.5759162303664922,
-        "true_positive": 110.0,
-        "false_positive": 80.0,
-        "false_negative": 82.0,
+        "pq": 0.4157272763473426,
+        "sq": 0.7097326024128056,
+        "rq": 0.5857519788918206,
+        "true_positive": 111.0,
+        "false_positive": 76.0,
+        "false_negative": 81.0,
         "instances_truth": 192.0,
-        "instances_predicted": 190.0,
-        "voi_split": 0.5706057377516602,
-        "voi_merge": 0.5094620884868499,
-        "voi_sum": 1.0800678262385102,
-        "adapted_rand_error": 0.08308269985184003,
+        "instances_predicted": 187.0,
+        "voi_split": 0.5666392419649853,
+        "voi_merge": 0.5100112125574929,
+        "voi_sum": 1.0766504545224782,
+        "adapted_rand_error": 0.08323043774925498,
         "iou_threshold": 0.5
       }
     },
     "liconn_expid82": {
       "voxel_instance": {
-        "pq": 0.09959824956608142,
-        "sq": 0.6288360070642788,
-        "rq": 0.15838509316770186,
-        "true_positive": 153.0,
-        "false_positive": 743.0,
-        "false_negative": 883.0,
+        "pq": 0.10360001126849115,
+        "sq": 0.6288127266233102,
+        "rq": 0.16475495307612095,
+        "true_positive": 158.0,
+        "false_positive": 724.0,
+        "false_negative": 878.0,
         "instances_truth": 1036.0,
-        "instances_predicted": 896.0,
-        "voi_split": 1.3419574236516265,
-        "voi_merge": 2.317080505148093,
-        "voi_sum": 3.6590379287997195,
-        "adapted_rand_error": 0.44784336483993614,
+        "instances_predicted": 882.0,
+        "voi_split": 1.0334257369143796,
+        "voi_merge": 2.1872116995615194,
+        "voi_sum": 3.220637436475899,
+        "adapted_rand_error": 0.3963402736667466,
         "iou_threshold": 0.5
       }
     },
     "cremi_sample_c": {
       "voxel_instance": {
-        "pq": 0.3435675065996607,
-        "sq": 0.8110519394077927,
-        "rq": 0.42360728075013787,
-        "true_positive": 384.0,
-        "false_positive": 298.0,
-        "false_negative": 747.0,
+        "pq": 0.34743039939893344,
+        "sq": 0.8114039074570027,
+        "rq": 0.4281842818428184,
+        "true_positive": 395.0,
+        "false_positive": 319.0,
+        "false_negative": 736.0,
         "instances_truth": 1131.0,
-        "instances_predicted": 682.0,
-        "voi_split": 0.9457966861631597,
-        "voi_merge": 0.682395701350198,
-        "voi_sum": 1.6281923875133577,
-        "adapted_rand_error": 0.17274386332713032,
+        "instances_predicted": 714.0,
+        "voi_split": 0.9475071507541912,
+        "voi_merge": 0.6703069970588702,
+        "voi_sum": 1.6178141478130614,
+        "adapted_rand_error": 0.172386915618438,
         "iou_threshold": 0.5
       }
     },
     "flyid49_40xw006": {
       "voxel_instance": {
-        "pq": 0.3045421042470034,
-        "sq": 0.7241334478762081,
-        "rq": 0.4205607476635514,
-        "true_positive": 45.0,
-        "false_positive": 32.0,
-        "false_negative": 92.0,
+        "pq": 0.30656164383970547,
+        "sq": 0.7197534246671345,
+        "rq": 0.42592592592592593,
+        "true_positive": 46.0,
+        "false_positive": 33.0,
+        "false_negative": 91.0,
         "instances_truth": 137.0,
-        "instances_predicted": 77.0,
-        "voi_split": 0.7779398325935301,
-        "voi_merge": 1.215479150587334,
-        "voi_sum": 1.993418983180864,
-        "adapted_rand_error": 0.32770929364130785,
+        "instances_predicted": 79.0,
+        "voi_split": 0.778373720794935,
+        "voi_merge": 1.2078602215523393,
+        "voi_sum": 1.9862339423472744,
+        "adapted_rand_error": 0.3253217940324289,
         "iou_threshold": 0.5
       }
     },
     "cns_mito_crop164": {
       "voxel_instance": {
-        "pq": 0.09252553306045212,
-        "sq": 0.7830831048686654,
-        "rq": 0.1181554454248761,
-        "true_positive": 1955.0,
-        "false_positive": 1883.0,
-        "false_negative": 27299.0,
+        "pq": 0.0913806332938558,
+        "sq": 0.782923848303871,
+        "rq": 0.11671714112658994,
+        "true_positive": 1927.0,
+        "false_positive": 1839.0,
+        "false_negative": 27327.0,
         "instances_truth": 29254.0,
-        "instances_predicted": 3838.0,
-        "voi_split": 0.6307773716558778,
-        "voi_merge": 1.1500570152854017,
-        "voi_sum": 1.7808343869412795,
-        "adapted_rand_error": 0.3043190360068273,
+        "instances_predicted": 3766.0,
+        "voi_split": 0.6117995361994186,
+        "voi_merge": 1.1595822921632433,
+        "voi_sum": 1.771381828362662,
+        "adapted_rand_error": 0.29945838571082783,
         "iou_threshold": 0.5
       }
     }
   },
   "provenance": {
-    "mia_evals_commit": "b051d70feba101463ee68a9bc44badf1f2c61a95 (dirty)",
+    "mia_evals_commit": "98a9d805c2b406ed0add2fe0532930c7d935b79a (dirty)",
     "run_dir": "/groups/troidl/home/troidlj/seg-agent/experiment/rl_posttrain/runs/rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519",
     "resolved_config": {
       "experiment_name": "rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy",
@@ -737,16 +737,10 @@
           },
           "post_processing": {
             "watershed": {
-              "name": "mws_blockwise",
-              "block": [
-                512,
-                512,
-                512
-              ],
+              "name": "mws",
               "repulsive_strides": [
                 1
               ],
-              "processes": 8,
               "min_sizes": [
                 0,
                 500,
@@ -781,11 +775,11 @@
       "data": {
         "task": "lmd_neuron_instance_v2",
         "trained_on": "the task's fit volumes",
-        "route": "/groups/troidl/home/troidlj/mia-evals/configs/lmd_neuron_instance_v2/mws_blockwise_size_filter.toml"
+        "route": "/groups/troidl/home/troidlj/mia-evals-main/configs/lmd_neuron_instance_v2/mws_size_filter.toml"
       },
       "written_by": "seg-agent rl/keep.py, in mia-train's layout so that mia-evals can read this run's stages"
     },
-    "producer_commit": "7ce4be16e228044a5afbcfe03db40f750acb2b45 (dirty)",
+    "producer_commit": "2c58f2df8cc004286baf18cae3343138f5e60e65 (dirty)",
     "lineage": [
       {
         "kind": "run",
@@ -836,52 +830,16 @@
       }
     ]
   },
-  "views": {
-    "cns_mito_crop164": {
-      "overlay": "https://fileglancer.int.janelia.org/neuroglancer/#!%7B%22layers%22%3A%5B%7B%22type%22%3A%22image%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/9CZMteclq1ZasXfp/groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-164_box163.zarr/raw/%7Czarr3%3A%22%2C%22name%22%3A%22raw%22%7D%2C%7B%22type%22%3A%22segmentation%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/dLLjve-fpPGXhnVi/nrs/scicompsoft/orhane/mia-evals/lmd_neuron_instance_v2/scored/rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter/cns_mito_crop164.zarr/%7Czarr3%3A%22%2C%22name%22%3A%22rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter%22%7D%2C%7B%22type%22%3A%22segmentation%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/dLLjve-fpPGXhnVi/nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v2/eval/2f_affinity_unetr_simmim_lvd/step100000/test/cns_mito_crop164.gt.zarr/%7Czarr3%3A%22%2C%22name%22%3A%22truth%22%2C%22visible%22%3Afalse%7D%5D%2C%22selectedLayer%22%3A%7B%22visible%22%3Atrue%2C%22layer%22%3A%22rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter%22%7D%2C%22gpuMemoryLimit%22%3A4000000000%2C%22systemMemoryLimit%22%3A8000000000%2C%22layout%22%3A%224panel-alt%22%2C%22dimensions%22%3A%7B%22x%22%3A%5B8e-09%2C%22m%22%5D%2C%22y%22%3A%5B8e-09%2C%22m%22%5D%2C%22z%22%3A%5B8e-09%2C%22m%22%5D%7D%2C%22position%22%3A%5B46400.0%2C56768.0%2C114944.0%5D%7D",
-      "side_by_side": "https://fileglancer.int.janelia.org/neuroglancer/#!%7B%22layers%22%3A%5B%7B%22type%22%3A%22image%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/9CZMteclq1ZasXfp/groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-flyem-cns-mito-gt-v6/crop-164_box163.zarr/raw/%7Czarr3%3A%22%2C%22name%22%3A%22raw%22%7D%2C%7B%22type%22%3A%22segmentation%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/dLLjve-fpPGXhnVi/nrs/scicompsoft/orhane/mia-evals/lmd_neuron_instance_v2/scored/rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter/cns_mito_crop164.zarr/%7Czarr3%3A%22%2C%22name%22%3A%22rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter%22%7D%2C%7B%22type%22%3A%22segmentation%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/dLLjve-fpPGXhnVi/nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v2/eval/2f_affinity_unetr_simmim_lvd/step100000/test/cns_mito_crop164.gt.zarr/%7Czarr3%3A%22%2C%22name%22%3A%22truth%22%2C%22visible%22%3Atrue%7D%5D%2C%22selectedLayer%22%3A%7B%22visible%22%3Atrue%2C%22layer%22%3A%22rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter%22%7D%2C%22gpuMemoryLimit%22%3A4000000000%2C%22systemMemoryLimit%22%3A8000000000%2C%22layout%22%3A%7B%22type%22%3A%22row%22%2C%22children%22%3A%5B%7B%22type%22%3A%22viewer%22%2C%22layers%22%3A%5B%22raw%22%2C%22truth%22%5D%2C%22layout%22%3A%22xy%22%7D%2C%7B%22type%22%3A%22viewer%22%2C%22layers%22%3A%5B%22raw%22%2C%22rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter%22%5D%2C%22layout%22%3A%22xy%22%7D%5D%7D%2C%22dimensions%22%3A%7B%22x%22%3A%5B8e-09%2C%22m%22%5D%2C%22y%22%3A%5B8e-09%2C%22m%22%5D%2C%22z%22%3A%5B8e-09%2C%22m%22%5D%7D%2C%22position%22%3A%5B46400.0%2C56768.0%2C114944.0%5D%7D",
-      "shows": "scored"
-    },
-    "cremi_sample_c": {
-      "overlay": "https://fileglancer.int.janelia.org/neuroglancer/#!%7B%22layers%22%3A%5B%7B%22type%22%3A%22image%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/9CZMteclq1ZasXfp/groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-cremi/crop-003_sampleC_train_padded.zarr/raw/%7Czarr3%3A%22%2C%22name%22%3A%22raw%22%7D%2C%7B%22type%22%3A%22segmentation%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/dLLjve-fpPGXhnVi/nrs/scicompsoft/orhane/mia-evals/lmd_neuron_instance_v2/scored/rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter/cremi_sample_c.zarr/%7Czarr3%3A%22%2C%22name%22%3A%22rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter%22%7D%2C%7B%22type%22%3A%22segmentation%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/dLLjve-fpPGXhnVi/nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v2/eval/2f_affinity_unetr_simmim_lvd/step100000/test/cremi_sample_c.gt.zarr/%7Czarr3%3A%22%2C%22name%22%3A%22truth%22%2C%22visible%22%3Afalse%7D%5D%2C%22selectedLayer%22%3A%7B%22visible%22%3Atrue%2C%22layer%22%3A%22rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter%22%7D%2C%22gpuMemoryLimit%22%3A4000000000%2C%22systemMemoryLimit%22%3A8000000000%2C%22layout%22%3A%224panel-alt%22%2C%22dimensions%22%3A%7B%22z%22%3A%5B8.125e-09%2C%22m%22%5D%2C%22y%22%3A%5B8e-09%2C%22m%22%5D%2C%22x%22%3A%5B8e-09%2C%22m%22%5D%7D%2C%22position%22%3A%5B485.4230769230769%2C768.75%2C768.75%5D%7D",
-      "side_by_side": "https://fileglancer.int.janelia.org/neuroglancer/#!%7B%22layers%22%3A%5B%7B%22type%22%3A%22image%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/9CZMteclq1ZasXfp/groups/miaai/miaai/lmd-v0.0.1/data/em-drosophila-cremi/crop-003_sampleC_train_padded.zarr/raw/%7Czarr3%3A%22%2C%22name%22%3A%22raw%22%7D%2C%7B%22type%22%3A%22segmentation%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/dLLjve-fpPGXhnVi/nrs/scicompsoft/orhane/mia-evals/lmd_neuron_instance_v2/scored/rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter/cremi_sample_c.zarr/%7Czarr3%3A%22%2C%22name%22%3A%22rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter%22%7D%2C%7B%22type%22%3A%22segmentation%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/dLLjve-fpPGXhnVi/nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v2/eval/2f_affinity_unetr_simmim_lvd/step100000/test/cremi_sample_c.gt.zarr/%7Czarr3%3A%22%2C%22name%22%3A%22truth%22%2C%22visible%22%3Atrue%7D%5D%2C%22selectedLayer%22%3A%7B%22visible%22%3Atrue%2C%22layer%22%3A%22rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter%22%7D%2C%22gpuMemoryLimit%22%3A4000000000%2C%22systemMemoryLimit%22%3A8000000000%2C%22layout%22%3A%7B%22type%22%3A%22row%22%2C%22children%22%3A%5B%7B%22type%22%3A%22viewer%22%2C%22layers%22%3A%5B%22raw%22%2C%22truth%22%5D%2C%22layout%22%3A%22xy%22%7D%2C%7B%22type%22%3A%22viewer%22%2C%22layers%22%3A%5B%22raw%22%2C%22rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter%22%5D%2C%22layout%22%3A%22xy%22%7D%5D%7D%2C%22dimensions%22%3A%7B%22z%22%3A%5B8.125e-09%2C%22m%22%5D%2C%22y%22%3A%5B8e-09%2C%22m%22%5D%2C%22x%22%3A%5B8e-09%2C%22m%22%5D%7D%2C%22position%22%3A%5B485.4230769230769%2C768.75%2C768.75%5D%7D",
-      "shows": "scored"
-    },
-    "flyid49_40xw006": {
-      "overlay": "https://fileglancer.int.janelia.org/neuroglancer/#!%7B%22layers%22%3A%5B%7B%22type%22%3A%22image%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/9CZMteclq1ZasXfp/groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-FlyID49-2ndgel-DUP-BIS-40XW006-20260625/crop-001.zarr/raw/%7Czarr3%3A%22%2C%22name%22%3A%22raw%22%2C%22shaderControls%22%3A%7B%22normalized%22%3A%7B%22range%22%3A%5B210.0%2C1448.0%5D%7D%7D%7D%2C%7B%22type%22%3A%22segmentation%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/dLLjve-fpPGXhnVi/nrs/scicompsoft/orhane/mia-evals/lmd_neuron_instance_v2/scored/rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter/flyid49_40xw006.zarr/%7Czarr3%3A%22%2C%22name%22%3A%22rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter%22%7D%2C%7B%22type%22%3A%22segmentation%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/dLLjve-fpPGXhnVi/nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v2/eval/2f_affinity_unetr_simmim_lvd/step100000/test/flyid49_40xw006.gt.zarr/%7Czarr3%3A%22%2C%22name%22%3A%22truth%22%2C%22visible%22%3Afalse%7D%5D%2C%22selectedLayer%22%3A%7B%22visible%22%3Atrue%2C%22layer%22%3A%22rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter%22%7D%2C%22gpuMemoryLimit%22%3A4000000000%2C%22systemMemoryLimit%22%3A8000000000%2C%22layout%22%3A%224panel-alt%22%2C%22dimensions%22%3A%7B%22z%22%3A%5B8.007812500000001e-09%2C%22m%22%5D%2C%22y%22%3A%5B8.013916215972907e-09%2C%22m%22%5D%2C%22x%22%3A%5B8.013916215972907e-09%2C%22m%22%5D%7D%2C%22position%22%3A%5B919.1341463414634%2C730.1633663366335%2C730.1633663366335%5D%7D",
-      "side_by_side": "https://fileglancer.int.janelia.org/neuroglancer/#!%7B%22layers%22%3A%5B%7B%22type%22%3A%22image%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/9CZMteclq1ZasXfp/groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-FlyID49-2ndgel-DUP-BIS-40XW006-20260625/crop-001.zarr/raw/%7Czarr3%3A%22%2C%22name%22%3A%22raw%22%2C%22shaderControls%22%3A%7B%22normalized%22%3A%7B%22range%22%3A%5B210.0%2C1448.0%5D%7D%7D%7D%2C%7B%22type%22%3A%22segmentation%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/dLLjve-fpPGXhnVi/nrs/scicompsoft/orhane/mia-evals/lmd_neuron_instance_v2/scored/rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter/flyid49_40xw006.zarr/%7Czarr3%3A%22%2C%22name%22%3A%22rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter%22%7D%2C%7B%22type%22%3A%22segmentation%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/dLLjve-fpPGXhnVi/nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v2/eval/2f_affinity_unetr_simmim_lvd/step100000/test/flyid49_40xw006.gt.zarr/%7Czarr3%3A%22%2C%22name%22%3A%22truth%22%2C%22visible%22%3Atrue%7D%5D%2C%22selectedLayer%22%3A%7B%22visible%22%3Atrue%2C%22layer%22%3A%22rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter%22%7D%2C%22gpuMemoryLimit%22%3A4000000000%2C%22systemMemoryLimit%22%3A8000000000%2C%22layout%22%3A%7B%22type%22%3A%22row%22%2C%22children%22%3A%5B%7B%22type%22%3A%22viewer%22%2C%22layers%22%3A%5B%22raw%22%2C%22truth%22%5D%2C%22layout%22%3A%22xy%22%7D%2C%7B%22type%22%3A%22viewer%22%2C%22layers%22%3A%5B%22raw%22%2C%22rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter%22%5D%2C%22layout%22%3A%22xy%22%7D%5D%7D%2C%22dimensions%22%3A%7B%22z%22%3A%5B8.007812500000001e-09%2C%22m%22%5D%2C%22y%22%3A%5B8.013916215972907e-09%2C%22m%22%5D%2C%22x%22%3A%5B8.013916215972907e-09%2C%22m%22%5D%7D%2C%22position%22%3A%5B919.1341463414634%2C730.1633663366335%2C730.1633663366335%5D%7D",
-      "shows": "scored"
-    },
-    "kasthuri15_ac4": {
-      "overlay": "https://fileglancer.int.janelia.org/neuroglancer/#!%7B%22layers%22%3A%5B%7B%22type%22%3A%22image%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/9CZMteclq1ZasXfp/groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-Kasthuri15-ac3ac4-cortex/crop-002_ac4_100slices.zarr/raw/%7Czarr3%3A%22%2C%22name%22%3A%22raw%22%7D%2C%7B%22type%22%3A%22segmentation%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/dLLjve-fpPGXhnVi/nrs/scicompsoft/orhane/mia-evals/lmd_neuron_instance_v2/scored/rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter/kasthuri15_ac4.zarr/%7Czarr3%3A%22%2C%22name%22%3A%22rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter%22%7D%2C%7B%22type%22%3A%22segmentation%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/dLLjve-fpPGXhnVi/nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v2/eval/2f_affinity_unetr_simmim_lvd/step100000/test/kasthuri15_ac4.gt.zarr/%7Czarr3%3A%22%2C%22name%22%3A%22truth%22%2C%22visible%22%3Afalse%7D%5D%2C%22selectedLayer%22%3A%7B%22visible%22%3Atrue%2C%22layer%22%3A%22rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter%22%7D%2C%22gpuMemoryLimit%22%3A4000000000%2C%22systemMemoryLimit%22%3A8000000000%2C%22layout%22%3A%224panel-alt%22%2C%22dimensions%22%3A%7B%22z%22%3A%5B8.15625e-09%2C%22m%22%5D%2C%22y%22%3A%5B8.015625e-09%2C%22m%22%5D%2C%22x%22%3A%5B8.015625e-09%2C%22m%22%5D%7D%2C%22position%22%3A%5B176.5%2C383.0029239766082%2C383.0029239766082%5D%7D",
-      "side_by_side": "https://fileglancer.int.janelia.org/neuroglancer/#!%7B%22layers%22%3A%5B%7B%22type%22%3A%22image%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/9CZMteclq1ZasXfp/groups/miaai/miaai/lmd-v0.0.1/data/em-mouse-Kasthuri15-ac3ac4-cortex/crop-002_ac4_100slices.zarr/raw/%7Czarr3%3A%22%2C%22name%22%3A%22raw%22%7D%2C%7B%22type%22%3A%22segmentation%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/dLLjve-fpPGXhnVi/nrs/scicompsoft/orhane/mia-evals/lmd_neuron_instance_v2/scored/rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter/kasthuri15_ac4.zarr/%7Czarr3%3A%22%2C%22name%22%3A%22rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter%22%7D%2C%7B%22type%22%3A%22segmentation%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/dLLjve-fpPGXhnVi/nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v2/eval/2f_affinity_unetr_simmim_lvd/step100000/test/kasthuri15_ac4.gt.zarr/%7Czarr3%3A%22%2C%22name%22%3A%22truth%22%2C%22visible%22%3Atrue%7D%5D%2C%22selectedLayer%22%3A%7B%22visible%22%3Atrue%2C%22layer%22%3A%22rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter%22%7D%2C%22gpuMemoryLimit%22%3A4000000000%2C%22systemMemoryLimit%22%3A8000000000%2C%22layout%22%3A%7B%22type%22%3A%22row%22%2C%22children%22%3A%5B%7B%22type%22%3A%22viewer%22%2C%22layers%22%3A%5B%22raw%22%2C%22truth%22%5D%2C%22layout%22%3A%22xy%22%7D%2C%7B%22type%22%3A%22viewer%22%2C%22layers%22%3A%5B%22raw%22%2C%22rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter%22%5D%2C%22layout%22%3A%22xy%22%7D%5D%7D%2C%22dimensions%22%3A%7B%22z%22%3A%5B8.15625e-09%2C%22m%22%5D%2C%22y%22%3A%5B8.015625e-09%2C%22m%22%5D%2C%22x%22%3A%5B8.015625e-09%2C%22m%22%5D%7D%2C%22position%22%3A%5B176.5%2C383.0029239766082%2C383.0029239766082%5D%7D",
-      "shows": "scored"
-    },
-    "liconn_expid82": {
-      "overlay": "https://fileglancer.int.janelia.org/neuroglancer/#!%7B%22layers%22%3A%5B%7B%22type%22%3A%22image%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/9CZMteclq1ZasXfp/groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-ExPID82-1/crop-002_sub.zarr/raw/%7Czarr3%3A%22%2C%22name%22%3A%22raw%22%7D%2C%7B%22type%22%3A%22segmentation%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/dLLjve-fpPGXhnVi/nrs/scicompsoft/orhane/mia-evals/lmd_neuron_instance_v2/scored/rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter/liconn_expid82.zarr/%7Czarr3%3A%22%2C%22name%22%3A%22rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter%22%7D%2C%7B%22type%22%3A%22segmentation%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/dLLjve-fpPGXhnVi/nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v2/eval/2f_affinity_unetr_simmim_lvd/step100000/test/liconn_expid82.gt.zarr/%7Czarr3%3A%22%2C%22name%22%3A%22truth%22%2C%22visible%22%3Afalse%7D%5D%2C%22selectedLayer%22%3A%7B%22visible%22%3Atrue%2C%22layer%22%3A%22rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter%22%7D%2C%22gpuMemoryLimit%22%3A4000000000%2C%22systemMemoryLimit%22%3A8000000000%2C%22layout%22%3A%224panel-alt%22%2C%22dimensions%22%3A%7B%22z%22%3A%5B8.095855e-09%2C%22m%22%5D%2C%22y%22%3A%5B8.039892402312502e-09%2C%22m%22%5D%2C%22x%22%3A%5B8.039892402312502e-09%2C%22m%22%5D%7D%2C%22position%22%3A%5B426.9%2C2600.952830188679%2C2102.235849056604%5D%7D",
-      "side_by_side": "https://fileglancer.int.janelia.org/neuroglancer/#!%7B%22layers%22%3A%5B%7B%22type%22%3A%22image%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/9CZMteclq1ZasXfp/groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-ExPID82-1/crop-002_sub.zarr/raw/%7Czarr3%3A%22%2C%22name%22%3A%22raw%22%7D%2C%7B%22type%22%3A%22segmentation%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/dLLjve-fpPGXhnVi/nrs/scicompsoft/orhane/mia-evals/lmd_neuron_instance_v2/scored/rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter/liconn_expid82.zarr/%7Czarr3%3A%22%2C%22name%22%3A%22rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter%22%7D%2C%7B%22type%22%3A%22segmentation%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/dLLjve-fpPGXhnVi/nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v2/eval/2f_affinity_unetr_simmim_lvd/step100000/test/liconn_expid82.gt.zarr/%7Czarr3%3A%22%2C%22name%22%3A%22truth%22%2C%22visible%22%3Atrue%7D%5D%2C%22selectedLayer%22%3A%7B%22visible%22%3Atrue%2C%22layer%22%3A%22rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter%22%7D%2C%22gpuMemoryLimit%22%3A4000000000%2C%22systemMemoryLimit%22%3A8000000000%2C%22layout%22%3A%7B%22type%22%3A%22row%22%2C%22children%22%3A%5B%7B%22type%22%3A%22viewer%22%2C%22layers%22%3A%5B%22raw%22%2C%22truth%22%5D%2C%22layout%22%3A%22xy%22%7D%2C%7B%22type%22%3A%22viewer%22%2C%22layers%22%3A%5B%22raw%22%2C%22rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter%22%5D%2C%22layout%22%3A%22xy%22%7D%5D%7D%2C%22dimensions%22%3A%7B%22z%22%3A%5B8.095855e-09%2C%22m%22%5D%2C%22y%22%3A%5B8.039892402312502e-09%2C%22m%22%5D%2C%22x%22%3A%5B8.039892402312502e-09%2C%22m%22%5D%7D%2C%22position%22%3A%5B426.9%2C2600.952830188679%2C2102.235849056604%5D%7D",
-      "shows": "scored"
-    },
-    "liconn_mouse_hippocampus": {
-      "overlay": "https://fileglancer.int.janelia.org/neuroglancer/#!%7B%22layers%22%3A%5B%7B%22type%22%3A%22image%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/9CZMteclq1ZasXfp/groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-hippocampus-202507013_ExPID10-02_2percentAA_S2_Atto488_40XW_004/crop-001.zarr/raw/%7Czarr3%3A%22%2C%22name%22%3A%22raw%22%2C%22shaderControls%22%3A%7B%22normalized%22%3A%7B%22range%22%3A%5B219.0%2C919.0%5D%7D%7D%7D%2C%7B%22type%22%3A%22segmentation%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/dLLjve-fpPGXhnVi/nrs/scicompsoft/orhane/mia-evals/lmd_neuron_instance_v2/scored/rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter/liconn_mouse_hippocampus.zarr/%7Czarr3%3A%22%2C%22name%22%3A%22rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter%22%7D%2C%7B%22type%22%3A%22segmentation%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/dLLjve-fpPGXhnVi/nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v2/eval/2f_affinity_unetr_simmim_lvd/step100000/test/liconn_mouse_hippocampus.gt.zarr/%7Czarr3%3A%22%2C%22name%22%3A%22truth%22%2C%22visible%22%3Afalse%7D%5D%2C%22selectedLayer%22%3A%7B%22visible%22%3Atrue%2C%22layer%22%3A%22rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter%22%7D%2C%22gpuMemoryLimit%22%3A4000000000%2C%22systemMemoryLimit%22%3A8000000000%2C%22layout%22%3A%224panel-alt%22%2C%22dimensions%22%3A%7B%22x%22%3A%5B8.046321777343751e-09%2C%22m%22%5D%2C%22y%22%3A%5B8.046321777343751e-09%2C%22m%22%5D%2C%22z%22%3A%5B8.007812500000001e-09%2C%22m%22%5D%7D%2C%22position%22%3A%5B914.519417475728%2C914.519417475728%2C436.0121951219512%5D%7D",
-      "side_by_side": "https://fileglancer.int.janelia.org/neuroglancer/#!%7B%22layers%22%3A%5B%7B%22type%22%3A%22image%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/9CZMteclq1ZasXfp/groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-hippocampus-202507013_ExPID10-02_2percentAA_S2_Atto488_40XW_004/crop-001.zarr/raw/%7Czarr3%3A%22%2C%22name%22%3A%22raw%22%2C%22shaderControls%22%3A%7B%22normalized%22%3A%7B%22range%22%3A%5B219.0%2C919.0%5D%7D%7D%7D%2C%7B%22type%22%3A%22segmentation%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/dLLjve-fpPGXhnVi/nrs/scicompsoft/orhane/mia-evals/lmd_neuron_instance_v2/scored/rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter/liconn_mouse_hippocampus.zarr/%7Czarr3%3A%22%2C%22name%22%3A%22rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter%22%7D%2C%7B%22type%22%3A%22segmentation%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/dLLjve-fpPGXhnVi/nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v2/eval/2f_affinity_unetr_simmim_lvd/step100000/test/liconn_mouse_hippocampus.gt.zarr/%7Czarr3%3A%22%2C%22name%22%3A%22truth%22%2C%22visible%22%3Atrue%7D%5D%2C%22selectedLayer%22%3A%7B%22visible%22%3Atrue%2C%22layer%22%3A%22rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter%22%7D%2C%22gpuMemoryLimit%22%3A4000000000%2C%22systemMemoryLimit%22%3A8000000000%2C%22layout%22%3A%7B%22type%22%3A%22row%22%2C%22children%22%3A%5B%7B%22type%22%3A%22viewer%22%2C%22layers%22%3A%5B%22raw%22%2C%22truth%22%5D%2C%22layout%22%3A%22xy%22%7D%2C%7B%22type%22%3A%22viewer%22%2C%22layers%22%3A%5B%22raw%22%2C%22rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter%22%5D%2C%22layout%22%3A%22xy%22%7D%5D%7D%2C%22dimensions%22%3A%7B%22x%22%3A%5B8.046321777343751e-09%2C%22m%22%5D%2C%22y%22%3A%5B8.046321777343751e-09%2C%22m%22%5D%2C%22z%22%3A%5B8.007812500000001e-09%2C%22m%22%5D%7D%2C%22position%22%3A%5B914.519417475728%2C914.519417475728%2C436.0121951219512%5D%7D",
-      "shows": "scored"
-    },
-    "zebrafish_fish2_doublecube1": {
-      "overlay": "https://fileglancer.int.janelia.org/neuroglancer/#!%7B%22layers%22%3A%5B%7B%22type%22%3A%22image%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/9CZMteclq1ZasXfp/groups/miaai/miaai/lmd-v0.0.1/data/em-zebrafish-fish2/crop-001_doublecube1_x52000_y42500_z0.zarr/raw/%7Czarr3%3A%22%2C%22name%22%3A%22raw%22%7D%2C%7B%22type%22%3A%22segmentation%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/dLLjve-fpPGXhnVi/nrs/scicompsoft/orhane/mia-evals/lmd_neuron_instance_v2/scored/rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter/zebrafish_fish2_doublecube1.zarr/%7Czarr3%3A%22%2C%22name%22%3A%22rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter%22%7D%2C%7B%22type%22%3A%22segmentation%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/dLLjve-fpPGXhnVi/nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v2/eval/2f_affinity_unetr_simmim_lvd/step100000/test/zebrafish_fish2_doublecube1.gt.zarr/%7Czarr3%3A%22%2C%22name%22%3A%22truth%22%2C%22visible%22%3Afalse%7D%5D%2C%22selectedLayer%22%3A%7B%22visible%22%3Atrue%2C%22layer%22%3A%22rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter%22%7D%2C%22gpuMemoryLimit%22%3A4000000000%2C%22systemMemoryLimit%22%3A8000000000%2C%22layout%22%3A%224panel-alt%22%2C%22dimensions%22%3A%7B%22x%22%3A%5B8e-09%2C%22m%22%5D%2C%22y%22%3A%5B8e-09%2C%22m%22%5D%2C%22z%22%3A%5B8.027343750000001e-09%2C%22m%22%5D%7D%2C%22position%22%3A%5B1000.0%2C1000.0%2C986.1934306569343%5D%7D",
-      "side_by_side": "https://fileglancer.int.janelia.org/neuroglancer/#!%7B%22layers%22%3A%5B%7B%22type%22%3A%22image%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/9CZMteclq1ZasXfp/groups/miaai/miaai/lmd-v0.0.1/data/em-zebrafish-fish2/crop-001_doublecube1_x52000_y42500_z0.zarr/raw/%7Czarr3%3A%22%2C%22name%22%3A%22raw%22%7D%2C%7B%22type%22%3A%22segmentation%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/dLLjve-fpPGXhnVi/nrs/scicompsoft/orhane/mia-evals/lmd_neuron_instance_v2/scored/rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter/zebrafish_fish2_doublecube1.zarr/%7Czarr3%3A%22%2C%22name%22%3A%22rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter%22%7D%2C%7B%22type%22%3A%22segmentation%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/dLLjve-fpPGXhnVi/nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v2/eval/2f_affinity_unetr_simmim_lvd/step100000/test/zebrafish_fish2_doublecube1.gt.zarr/%7Czarr3%3A%22%2C%22name%22%3A%22truth%22%2C%22visible%22%3Atrue%7D%5D%2C%22selectedLayer%22%3A%7B%22visible%22%3Atrue%2C%22layer%22%3A%22rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter%22%7D%2C%22gpuMemoryLimit%22%3A4000000000%2C%22systemMemoryLimit%22%3A8000000000%2C%22layout%22%3A%7B%22type%22%3A%22row%22%2C%22children%22%3A%5B%7B%22type%22%3A%22viewer%22%2C%22layers%22%3A%5B%22raw%22%2C%22truth%22%5D%2C%22layout%22%3A%22xy%22%7D%2C%7B%22type%22%3A%22viewer%22%2C%22layers%22%3A%5B%22raw%22%2C%22rlpt__2f_affinity_unetr_simmim_lvd_rl_pq_finetune_keep_policy_20261216_184519.step200.identity_size_filter%22%5D%2C%22layout%22%3A%22xy%22%7D%5D%7D%2C%22dimensions%22%3A%7B%22x%22%3A%5B8e-09%2C%22m%22%5D%2C%22y%22%3A%5B8e-09%2C%22m%22%5D%2C%22z%22%3A%5B8.027343750000001e-09%2C%22m%22%5D%7D%2C%22position%22%3A%5B1000.0%2C1000.0%2C986.1934306569343%5D%7D",
-      "shows": "scored"
-    }
-  },
+  "views": {},
   "details": {},
   "versions": {
-    "python": "3.14.6",
-    "numpy": "2.4.4",
+    "python": "3.13.12",
+    "numpy": "2.4.1",
     "zarr": "3.2.1",
     "miao": "present",
-    "numba": "0.67.0",
+    "numba": "0.65.1",
     "networkx": "3.6.1",
-    "funlib.evaluate": "present"
+    "funlib.evaluate": "absent"
   },
   "schema_version": 2,
   "label": "",
