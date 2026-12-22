@@ -43,8 +43,9 @@ def _factorize(values: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     `np.unique(..., return_inverse=True)` sorts, which is O(n log n) and the dominant cost at these
     sizes. A label array almost always holds few distinct ids packed into a modest numeric range, so
     the codes can be built with counting instead: one `bincount` over the shifted values, then a
-    lookup table. Falls back to the sort when the range is too wide for a table -- an id space like
-    MICrONS' 64-bit segment ids, where a dense table would be terabytes.
+    lookup table. Falls back to sorting when the range is too wide for a table -- an id space like
+    MICrONS' 64-bit segment ids, where a dense table would be terabytes -- but only one voxel per
+    stretch of equal neighbors.
 
     Codes are int32: there cannot be more distinct ids than voxels, and a volume with 2**31 distinct
     ids is not a segmentation. Halving the width matters at 7 gigavoxels, where an int64 code array
@@ -61,8 +62,11 @@ def _factorize(values: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         table = np.zeros(span, dtype=np.int32)
         table[present] = np.arange(present.size, dtype=np.int32)
         return present.astype(np.int64) + low, table[shifted]
-    distinct, codes = np.unique(values, return_inverse=True)
-    return distinct, codes.astype(np.int32, copy=False)
+    # Consecutive voxels mostly share an id. Sort only the first voxel of each such stretch, then
+    # give its code to the whole stretch.
+    starts = np.concatenate([[0], np.flatnonzero(values[1:] != values[:-1]) + 1])
+    distinct, codes = np.unique(values[starts], return_inverse=True)
+    return distinct, np.repeat(codes.astype(np.int32), np.diff(starts, append=values.size))
 
 
 def contingency(
