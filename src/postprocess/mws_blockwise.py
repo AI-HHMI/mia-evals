@@ -28,6 +28,10 @@ equal the Python reference run on the modified order, partition for partition, a
 `mws.segment` label for label when one block covers the region. How far the change of order moves
 the partition from exact mutex watershed is a measurement (docs/neurite_tracing.md), not a claim.
 
+**A minimum affinity is a property of the edges.** With one (`min_affinities`), an attractive edge
+under it is no edge, inside a block as across a face, so nothing merges on it in either stage. The
+repulsive edges are all kept.
+
 **Masking happens inside the watershed.** With a mask, an edge with either end outside it is
 dropped and those voxels are labelled 0 (background), so a cluster can neither form nor be split
 through masked tissue. Clusters grow only along 1-voxel attractive edges, inside the region, so
@@ -71,7 +75,17 @@ import zarr
 from zarr.errors import ContainsArrayError
 
 from .base import BasePostprocess
-from .mws import LONG, LONG_OFFSETS, SHORT_OFFSETS, check_offsets, segment
+from .mws import (
+    LONG,
+    LONG_OFFSETS,
+    SHORT_OFFSETS,
+    check_offsets,
+    mergeable,
+    parse_min_affinities,
+    segment,
+    watershed_folder,
+    watershed_points,
+)
 from .mws_kernel import (
     finalize,
     initial_capacities,
@@ -350,17 +364,19 @@ def carried_mutexes(labels: np.ndarray, boundary: np.ndarray, stride: int) -> np
 
 
 def segment_block(source: Any, low: tuple[int, ...], high: tuple[int, ...],
-                  region: tuple[int, ...], stride: int) -> dict[str, Any]:
+                  region: tuple[int, ...], stride: int, min_affinity: float = 0.0
+                  ) -> dict[str, Any]:
     """One block's own mutex watershed -> its local labels and what the stitch needs from it.
 
-    The local labels are `mws.segment`'s over the block and its mask: 1..k in the order of each
-    cluster's first voxel, 0 outside the mask.
+    The local labels are `mws.segment`'s over the block and its mask, at the same minimum
+    affinity: 1..k in the order of each cluster's first voxel, 0 outside the mask.
     """
     size = tuple(h - lo for lo, h in zip(low, high, strict=True))
     raw = np.asarray(source.read(low, size))
     mask = source.read_mask(low, size)
     info: dict[str, Any] = {}
-    labels = segment(raw, stride, mask, info=info).astype(np.uint32, copy=False)
+    labels = segment(raw, stride, mask, min_affinity=min_affinity, info=info).astype(
+        np.uint32, copy=False)
     clusters = int(labels.max()) if labels.size else 0
 
     # The clusters touching a face that has a neighbour: the only ones a crossing edge can reach.
@@ -394,11 +410,14 @@ def segment_block(source: Any, low: tuple[int, ...], high: tuple[int, ...],
 
 def face_pairs(source_face: dict[str, np.ndarray], target_face: dict[str, np.ndarray], axis: int,
                low: tuple[int, ...], high: tuple[int, ...], region: tuple[int, ...],
-               base_source: int, base_target: int, stride: int) -> tuple[np.ndarray, ...]:
+               base_source: int, base_target: int, stride: int, min_affinity: float = 0.0
+               ) -> tuple[np.ndarray, ...]:
     """The crossing edges of one face, one per pair of clusters: the first in canonical order.
 
     Returns (lo, hi, priority, offset, source) arrays, lo < hi being global cluster ids. `low` and
-    `high` are the source block's box; the target block is the next one along `axis`.
+    `high` are the source block's box; the target block is the next one along `axis`. An
+    attractive edge under `min_affinity` is left out before a pair's first edge is picked: the
+    pair's next edge, a repulsive one, may be the first that counts.
     """
     labels = source_face["labels"]                # (depth, *across): the last planes along axis
     targets = target_face["labels"]               # (depth', *across): the next block's first ones
@@ -428,6 +447,8 @@ def face_pairs(source_face: dict[str, np.ndarray], target_face: dict[str, np.nda
                 if plane % stride:
                     continue
                 keep &= across_keep
+            if channel < N_SHORT:
+                keep &= mergeable(values[j], min_affinity)
             a = values[j].astype(np.float32)
             priority = a if channel < N_SHORT else np.float32(1.0) - a
             gu = lu[keep].astype(np.int64) + base_source
@@ -563,8 +584,9 @@ class BlockwiseRun:
 
     def __init__(self, source: Any, path: Path, block: Sequence[int], stride: int,
                  like: Any = None, attrs: dict[str, Any] | None = None,
-                 chunk: int = CHUNK) -> None:
+                 chunk: int = CHUNK, min_affinity: float = 0.0) -> None:
         self.source, self.path, self.stride = source, Path(path), int(stride)
+        self.min_affinity = float(min_affinity)
         self.region = tuple(int(s) for s in source.shape)
         self.block = tuple(min(int(b), s) for b, s in zip(block, self.region, strict=True))
         self.chunk = int(chunk)
@@ -575,6 +597,7 @@ class BlockwiseRun:
         self.like, self.attrs = like, dict(attrs or {})
         self.plan = {"algorithm": ALGORITHM, "source": source.describe(),
                      "block": list(self.block), "repulsive_stride": self.stride,
+                     **({"min_affinity": self.min_affinity} if self.min_affinity else {}),
                      "blocks": len(self.boxes)}
         self.stats: dict[str, Any] = {}
 
@@ -612,7 +635,7 @@ class BlockwiseRun:
 
     def run_block(self, index: int) -> None:
         low, high = self.boxes[index]
-        data = segment_block(self.source, low, high, self.region, self.stride)
+        data = segment_block(self.source, low, high, self.region, self.stride, self.min_affinity)
         fragments = zarr.open_array(str(self.partial / "fragments"), mode="r+")
         fragments[tuple(slice(lo, h) for lo, h in zip(low, high, strict=True))] = data.pop("labels")
         _write_npz(self.segmented(index), data)
@@ -717,7 +740,7 @@ def _face_one(job: tuple[BlockwiseRun, int, int, int, int]) -> tuple[np.ndarray,
     with np.load(run.segmented(index)) as source, np.load(run.segmented(target)) as other:
         return face_pairs(
             _face(source, "source", axis), _face(other, "target", axis),
-            axis, low, high, run.region, base_source, base_target, run.stride,
+            axis, low, high, run.region, base_source, base_target, run.stride, run.min_affinity,
         )
 
 
@@ -753,14 +776,19 @@ class BlockwiseMutexWatershed(BasePostprocess):
     an OME array whose nonzero voxels are kept; see the module docstring for why it is applied
     inside the watershed.
 
-    The labelling is built (or finished) in `<--scratch>/mws_blockwise/repulsive_stride<s>/<volume>.zarr`
-    with a pool of `processes`, each reading its own block of the artifact, which is also where
+    The labelling is built (or finished) in
+    `<--scratch>/mws_blockwise/<watershed_folder>/<volume>.zarr` with a pool of `processes`, each
+    reading its own block of the artifact, which is also where
     `python -m postprocess.mws_blockwise` workers build it ahead of the scorer. For a skeleton
     metric the scorer reads back only the chunks under the skeleton's nodes (`lazy`); for a voxel
     metric it reads the whole labelling (`from_artifact`), never the affinities.
 
+    `min_affinities` is `mws`'s: the affinities under which nothing merges, here in a block or
+    across a face. Each one is a run of its own.
+
     `min_sizes` is the size filter `mws` sweeps, over the stitched labelling, swept the same way:
-    one watershed per (volume, stride) serves every candidate, because the run on disk is reused.
+    one watershed per volume, stride and minimum affinity serves every candidate, because the run on
+    disk is reused.
     Voxel metrics only: it needs every segment's size over the region, which a lazily read
     labelling never computes, and the neurite tracing tasks score every segment anyway.
     """
@@ -772,17 +800,20 @@ class BlockwiseMutexWatershed(BasePostprocess):
         self,
         block: Sequence[int] = (256, 512, 512),
         repulsive_strides: Sequence[int] = (1,),
+        min_affinities: Sequence[float] = (0,),
         min_sizes: Sequence[int] = (0,),
         mask: str | None = None,
         processes: int = 1,
         chunk: int = CHUNK,
     ) -> None:
-        super().__init__(block=block, repulsive_strides=repulsive_strides, min_sizes=min_sizes,
-                         mask=mask, processes=processes, chunk=chunk)
+        super().__init__(block=block, repulsive_strides=repulsive_strides,
+                         min_affinities=min_affinities, min_sizes=min_sizes, mask=mask,
+                         processes=processes, chunk=chunk)
         self.block = tuple(int(b) for b in block)
         self.repulsive_strides = tuple(int(s) for s in repulsive_strides)
         if not self.repulsive_strides or min(self.repulsive_strides) < 1:
             raise ValueError(f"repulsive_strides must be >= 1, got {list(repulsive_strides)}")
+        self.min_affinities = parse_min_affinities(min_affinities, "mws_blockwise")
         self.min_sizes = parse_min_sizes(min_sizes, "mws_blockwise")
         self.mask = mask
         self.processes = int(processes)
@@ -800,10 +831,10 @@ class BlockwiseMutexWatershed(BasePostprocess):
         return None if self._last_run is None else dict(self._last_run)
 
     def search_space(self) -> list[dict[str, Any]]:
+        watersheds = watershed_points(self.repulsive_strides, self.min_affinities)
         if self.min_sizes == (0,):
-            return [{"repulsive_stride": s} for s in self.repulsive_strides]   # records as before
-        return [{"repulsive_stride": s, "min_size": m}
-                for s in self.repulsive_strides for m in self.min_sizes]
+            return watersheds                                                  # records as before
+        return [{**watershed, "min_size": m} for watershed in watersheds for m in self.min_sizes]
 
     def _mask_path(self, artifact: Any) -> str | None:
         if self.mask is None:
@@ -817,19 +848,22 @@ class BlockwiseMutexWatershed(BasePostprocess):
         return str(Path(store) / self.mask)
 
     def blockwise(self, artifact: Any, origin: tuple[int, ...], shape: tuple[int, ...],
-                  stride: int) -> BlockwiseRun:
-        """The on-disk run for this artifact's region, as the scorer and the workers address it."""
+                  params: dict[str, Any]) -> BlockwiseRun:
+        """The on-disk run for this artifact's region, as the scorer and the workers address it.
+        `params` is a candidate, of which its watershed's settings are read."""
         if self._scratch is None:
             raise ValueError("mws_blockwise needs a scratch directory (the scorer's --scratch)")
         name = artifact.path.name
         name = name if name.endswith(".zarr") else f"{name}.zarr"
         source = Source(str(artifact.path), tuple(origin), tuple(shape), self._mask_path(artifact),
                         placed_at=tuple(artifact.origin))
-        path = self._scratch / "mws_blockwise" / f"repulsive_stride{stride}" / name
+        stride, minimum = int(params["repulsive_stride"]), float(params.get("min_affinity", 0))
+        path = self._scratch / "mws_blockwise" / watershed_folder(stride, minimum) / name
         path.parent.mkdir(parents=True, exist_ok=True)
+        settings = {"repulsive_stride": stride, "min_affinity": minimum}
         return BlockwiseRun(source, path, self.block, stride, like=artifact,
-                            attrs={"convention": self.describe({"repulsive_stride": stride})},
-                            chunk=self.chunk)
+                            attrs={"convention": self.describe(settings)}, chunk=self.chunk,
+                            min_affinity=minimum)
 
     def lazy(self, artifact: Any, origin: tuple[int, ...], shape: tuple[int, ...],
              **params: Any) -> Any:
@@ -840,7 +874,7 @@ class BlockwiseMutexWatershed(BasePostprocess):
                 "mws_blockwise's size filter needs every segment's size over the region, which a "
                 "lazily read labelling never computes; score a skeleton metric with min_sizes = [0]"
             )
-        run = self.blockwise(artifact, origin, shape, int(params["repulsive_stride"]))
+        run = self.blockwise(artifact, origin, shape, params)
         path = run.run(processes=self.processes)
         assert path is not None                                  # one worker finishes the run
         # The group when it carries OME geometry (inherited from the affinities), else its array.
@@ -852,7 +886,7 @@ class BlockwiseMutexWatershed(BasePostprocess):
     def from_artifact(self, artifact: Any, origin: tuple[int, ...], shape: tuple[int, ...],
                       **params: Any) -> np.ndarray:
         """The whole region's labelling for a voxel metric, size-filtered: the run `lazy` builds."""
-        run = self.blockwise(artifact, origin, shape, int(params["repulsive_stride"]))
+        run = self.blockwise(artifact, origin, shape, params)
         path = run.run(processes=self.processes)
         assert path is not None                                  # one worker finishes the run
         labelling = zarr.open_array(str(path / "s0"), mode="r")
@@ -874,7 +908,8 @@ class BlockwiseMutexWatershed(BasePostprocess):
         work = Path(tempfile.mkdtemp(prefix="mws_blockwise_", dir=self._scratch))
         try:
             run = BlockwiseRun(ArraySource(np.asarray(array)), work / "labels.zarr", self.block,
-                               int(params["repulsive_stride"]), chunk=self.chunk)
+                               int(params["repulsive_stride"]), chunk=self.chunk,
+                               min_affinity=float(params.get("min_affinity", 0)))
             run.run()
             self._last_run = dict(run.stats)
             return drop_small_components(run.read(), int(params.get("min_size", 0)))
@@ -882,9 +917,11 @@ class BlockwiseMutexWatershed(BasePostprocess):
             shutil.rmtree(work, ignore_errors=True)
 
     def describe(self, params: dict[str, Any]) -> str:
-        min_size = int(params.get("min_size", 0))
+        minimum, min_size = float(params.get("min_affinity", 0)), int(params.get("min_size", 0))
         return (f"mws_blockwise(repulsive_stride={params['repulsive_stride']}, "
-                f"block={list(self.block)}" + (f", min_size={min_size}" if min_size else "") + ")")
+                + (f"min_affinity={minimum:g}, " if minimum else "")
+                + f"block={list(self.block)}" + (f", min_size={min_size}" if min_size else "")
+                + ")")
 
 
 # --------------------------------------------------------------------------------------- the CLI
@@ -924,8 +961,9 @@ def main() -> None:
             artifact = task.place(artifacts[volume.name])        # as the scorer places it
             processor.check_artifact(artifact)
             origin, shape = task.region(volume, artifact)
-            for stride in processor.repulsive_strides:       # min_sizes reuse the stride's run
-                processor.blockwise(artifact, origin, shape, stride).run(
+            # One run per watershed; the size filters reuse it.
+            for params in watershed_points(processor.repulsive_strides, processor.min_affinities):
+                processor.blockwise(artifact, origin, shape, params).run(
                     args.worker, args.workers, args.processes or processor.processes)
 
 

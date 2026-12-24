@@ -23,7 +23,7 @@ from conftest import name_axes
 import evaluate
 from artifact import open_artifact, write_artifact
 from postprocess.mws import (
-    LONG, build_edges, count_edges, mutex_watershed_reference, segment,
+    LONG, build_edges, count_edges, mutex_watershed_reference, segment, segment_each,
 )
 
 pytestmark = pytest.mark.unit
@@ -77,6 +77,13 @@ def test_definitional_cases():
     aff[3, max(cut - LONG + 1, 0) : cut + 1] = 0.0  # long-range x pairs straddling it: full push
     labels = segment(aff, 1)
     assert len(np.unique(labels)) >= 2, f"expected a split, got {np.unique(labels)}"
+
+    # 7. A minimum affinity: an attractive edge under it merges nothing, one at it does, and
+    #    without a minimum the weakest edge merges what no mutex keeps apart.
+    aff = np.zeros((6, 1, 1, 4), dtype=np.float16)
+    aff[2, 0, 0] = [0.9, 0.25, 0.5, 0.0]                      # the edges 0-1, 1-2 and 2-3
+    assert segment(aff, 1).ravel().tolist() == [1, 1, 1, 1]
+    assert segment(aff, 1, min_affinity=0.5).ravel().tolist() == [1, 1, 2, 2]
 
 
 def test_mws_search_space_is_the_cross_product_and_names_min_size():
@@ -184,14 +191,17 @@ def _mask(kind, shape, rng):
     return (grid[0] / shape[0] + grid[1] / shape[1] < 1.3) & (rng.random(shape) > 0.08)
 
 
-def _edges(aff, stride, mask=None):
-    """`build_edges`' edges on the float32 reading, less those with an end outside the mask."""
+def _edges(aff, stride, mask=None, min_affinity=0):
+    """`build_edges`' edges on the float32 reading, less those with an end outside the mask and
+    the attractive ones under the minimum affinity, which is an attractive edge's priority."""
     with np.errstate(all="ignore"):
         u, v, priority, attractive = build_edges(np.asarray(aff, dtype=np.float32), stride)
+    keep = np.ones(u.size, dtype=bool)
     if mask is not None:
-        keep = mask.reshape(-1)[u] & mask.reshape(-1)[v]
-        u, v, priority, attractive = u[keep], v[keep], priority[keep], attractive[keep]
-    return u, v, priority, attractive
+        keep &= mask.reshape(-1)[u] & mask.reshape(-1)[v]
+    if min_affinity:
+        keep &= ~attractive | (priority >= np.float32(min_affinity))
+    return u[keep], v[keep], priority[keep], attractive[keep]
 
 
 def _by_first_voxel(labels, mask=None):
@@ -206,12 +216,13 @@ def _by_first_voxel(labels, mask=None):
     return out
 
 
-def _reference_labels(aff, stride, mask=None):
+def _reference_labels(aff, stride, mask=None, min_affinity=0):
     """The Python reference over every edge: its own array, and with a mask its clusters inside
     it (a voxel outside it has no edge, so it is alone and becomes 0)."""
     shape = aff.shape[1:]
     with np.errstate(all="ignore"):
-        labels = mutex_watershed_reference(*_edges(aff, stride, mask), int(np.prod(shape)))
+        labels = mutex_watershed_reference(*_edges(aff, stride, mask, min_affinity),
+                                           int(np.prod(shape)))
     return (labels if mask is None else _by_first_voxel(labels, mask)).reshape(shape)
 
 
@@ -262,6 +273,44 @@ def test_segment_returns_the_references_labels_on_any_values_stride_and_mask(kin
     assert info["edges"] == _edges(aff, stride, mask)[0].size
     if mask is not None:
         assert not labels[~mask].any() and labels[mask].all()
+
+
+MINIMA = (0.75, 0.0, 0.3, 1.0, 0.5)
+
+
+@pytest.mark.parametrize("room", ["as shipped", "for one mutex"])
+@pytest.mark.parametrize("masked", [False, True])
+@pytest.mark.parametrize("stride", [1, 2])
+@pytest.mark.parametrize("kind", KINDS)
+def test_a_minimum_affinity_leaves_out_the_weaker_attractive_edges(kind, stride, masked, room,
+                                                                  monkeypatch):
+    """`segment` with a minimum is the reference without those edges, on every kind of value, and
+    `segment_each` gives the same labels and counts for every minimum in one walk, which passes
+    each edge once and goes on wherever the mutex store has to grow in between."""
+    if room == "for one mutex":
+        monkeypatch.setattr(mws_module, "volume_capacities", lambda n_nodes: (3, 2))
+    passed = []
+    real = mws_module.run_volume
+    monkeypatch.setattr(mws_module, "run_volume", lambda state, source, *rest: (
+        passed.append(source.size - rest[-1]) or real(state, source, *rest)))
+    rng = np.random.default_rng([KINDS.index(kind), stride, masked])
+    shape = (12, 13, 11)
+    aff = _affinities(kind, shape, rng)
+    mask = _mask("half", shape, rng) if masked else None
+    walked = list(segment_each(aff, stride, MINIMA, mask))
+    assert [minimum for minimum, _, _ in walked] == [1.0, 0.75, 0.5, 0.3, 0.0]
+    assert sum(passed) == np.count_nonzero(_edges(aff, stride, mask)[3])
+    for minimum, labels, each in walked:
+        expected = _reference_labels(aff, stride, mask, minimum)
+        alone = {}
+        assert np.array_equal(segment(aff, stride, mask, min_affinity=minimum, info=alone),
+                              expected)
+        assert np.array_equal(labels, expected) and labels.dtype == expected.dtype
+        assert alone["edges"] == _edges(aff, stride, mask, minimum)[0].size
+        for count in ("edges", "pair_insertions", "growths", "implementation"):
+            assert each[count] == alone[count], (minimum, count)
+    clusters = [int(labels.max()) for _, labels, _ in walked]
+    assert clusters == sorted(clusters, reverse=True) and clusters[0] > clusters[-1]
 
 
 def test_segment_matches_on_smooth_affinities_with_large_clusters():
@@ -592,11 +641,33 @@ def test_rejects_an_unusable_fill_distances(bad):
         MutexWatershed(repulsive_strides=[1], fill_distances=bad)
 
 
+def test_min_affinities_join_the_sweep_between_stride_and_size_and_name_themselves():
+    processor = MutexWatershed(repulsive_strides=[1, 2], min_affinities=[0.5, 0, 0.25],
+                               min_sizes=[0, 500])
+    assert processor.search_space() == [
+        {"repulsive_stride": stride, "min_affinity": minimum, "min_size": min_size}
+        for stride in (1, 2) for minimum in (0.0, 0.25, 0.5) for min_size in (0, 500)
+    ]
+    point = {"repulsive_stride": 1, "min_affinity": 0.5, "min_size": 500}
+    assert processor.describe(point) == "mws(repulsive_stride=1, min_affinity=0.5, min_size=500)"
+    assert processor.describe({**point, "min_affinity": 0.0}) == processor.describe(
+        {"repulsive_stride": 1, "min_size": 500}) == "mws(repulsive_stride=1, min_size=500)"
+
+
+@pytest.mark.parametrize("bad", [[], [-0.1], [1.5], [True], ["0.5"], [float("nan")], [None]])
+def test_rejects_an_unusable_min_affinities(bad):
+    from postprocess.mws_blockwise import BlockwiseMutexWatershed
+
+    for route in (MutexWatershed, BlockwiseMutexWatershed):
+        with pytest.raises(ValueError, match="min_affinities"):
+            route(min_affinities=bad)
+
+
 def test_the_speck_the_filter_drops_is_filled_by_its_neighbours(monkeypatch):
     """One transform per size filter; every call returns a fresh array."""
     watershed = np.array([1, 1, 1, 3, 2, 2, 2], dtype=np.int64).reshape(-1, 1, 1)
     processor = MutexWatershed(repulsive_strides=[1], min_sizes=[2], fill_distances=[0, 1])
-    monkeypatch.setattr(processor, "_labelling", lambda affinities, stride: watershed)
+    monkeypatch.setattr(processor, "_labelling", lambda affinities, *settings: watershed)
     transforms = []
     real = mws_module.nearest_segment
     monkeypatch.setattr(mws_module, "nearest_segment", lambda labels: transforms.append(1) or real(labels))
@@ -646,19 +717,21 @@ def test_affinities_declaring_another_layout_are_refused(tmp_path):
     routes[2].check_artifact(stored("eight_cc", eight))        # reads the short-range block only
 
 
-def test_a_sweep_computes_each_volumes_watershed_once_however_many_volumes(monkeypatch):
+@pytest.mark.parametrize("minima", [[0], [0, 0.5]])
+def test_a_sweep_computes_each_volumes_watershed_once_however_many_volumes(monkeypatch, minima):
     """The scorer runs every fit volume for each candidate, so the cache must hold the whole fit
-    split: with eight volumes, a cache of four entries recomputed all eight per candidate."""
+    split: with eight volumes, a cache of four entries recomputed all eight per candidate. A
+    minimum affinity is a watershed of its own."""
     calls = []
     real = mws_module.segment
     monkeypatch.setattr(mws_module, "segment",
                         lambda *args, **kwargs: calls.append(1) or real(*args, **kwargs))
-    processor = MutexWatershed(repulsive_strides=[1], min_sizes=[0, 3])
+    processor = MutexWatershed(repulsive_strides=[1], min_affinities=minima, min_sizes=[0, 3])
     volumes = [_float16_affinities((6, 6, 6), seed) for seed in range(8)]
     for candidate in processor.search_space():                  # as the scorer loops
         for aff in volumes:
             processor(aff, **candidate)
-    assert len(calls) == len(volumes)
+    assert len(calls) == len(minima) * len(volumes)
 
     monkeypatch.setattr(MutexWatershed, "CACHE_BYTES", 0)       # the newest entry always stays
     tight = MutexWatershed(repulsive_strides=[1], min_sizes=[0, 3])
@@ -713,29 +786,41 @@ def _command(function, shared, **own):
     function(type("Args", (), {**shared, **own})())
 
 
+@pytest.mark.parametrize("minima, folders", [
+    ("", [""]), ("min_affinities = [0, 0.4, 0.6]\n", ["", "_min_affinity0.4", "_min_affinity0.6"]),
+])
 def test_the_scorer_reads_watersheds_computed_ahead_and_writes_the_same_record(tmp_path,
-                                                                               monkeypatch):
+                                                                               monkeypatch,
+                                                                               minima, folders):
     """`mia-evals watershed`, one volume at a time and before the other is predicted, then `score`
     with the same --scratch: no watershed runs in the scorer, and the record and the scored
-    labelling are those of a scorer that computed everything itself."""
+    labelling are those of a scorer that computed everything itself. Several minimum affinities
+    come out of one watershed per volume and stride."""
     _, shared = _task_on_disk(
-        tmp_path, 'name = "mws"\nrepulsive_strides = [1, 2]\nmin_sizes = [0, 12, 40]\n')
+        tmp_path, 'name = "mws"\nrepulsive_strides = [1, 2]\nmin_sizes = [0, 12, 40]\n' + minima)
+    walks = []
+    real = mws_module.ordered_attractive
+    monkeypatch.setattr(mws_module, "ordered_attractive",
+                        lambda *args: walks.append(1) or real(*args))
     scoring = {"run_dir": None, "scored_out": None, "no_scored": False}
     _command(evaluate.cmd_score, shared, **scoring, leaderboard=tmp_path / "board_alone",
              scratch=tmp_path / "alone")
 
     ahead = tmp_path / "ahead"
+    walks.clear()
     (tmp_path / "test" / "alpha.zarr").rename(tmp_path / "alpha_not_predicted_yet")
     _command(evaluate.cmd_watershed, shared, scratch=ahead, volume=["beta"])
     (tmp_path / "alpha_not_predicted_yet").rename(tmp_path / "test" / "alpha.zarr")
     _command(evaluate.cmd_watershed, shared, scratch=ahead, volume=[])      # beta is there already
-    assert sorted(p.relative_to(ahead / "mws").as_posix() for p in (ahead / "mws").glob("*/*")) == [
-        f"repulsive_stride{s}/{name}.zarr" for s in (1, 2) for name in ("alpha", "beta")]
+    assert sorted(p.relative_to(ahead / "mws").as_posix() for p in (ahead / "mws").glob("*/*")) == (
+        sorted(f"repulsive_stride{s}{folder}/{name}.zarr" for s in (1, 2) for folder in folders
+               for name in ("alpha", "beta")))
+    assert len(walks) == 4, "one watershed per volume and stride"
 
     def refuse(*args, **kwargs):
         raise AssertionError("the scorer computed a watershed it had been given")
 
-    monkeypatch.setattr(mws_module, "segment", refuse)
+    monkeypatch.setattr(mws_module, "segment_each", refuse)
     _command(evaluate.cmd_score, shared, **scoring, leaderboard=tmp_path / "board_ahead",
              scratch=ahead)
 
@@ -752,12 +837,15 @@ def test_the_scorer_reads_watersheds_computed_ahead_and_writes_the_same_record(t
     for key in ("task_name", "config", "scores", "per_volume", "postprocess", "region", "ranking",
                 "producer"):
         assert records[0][1][key] == records[2][1][key], key
+    assert ("min_affinity" in records[0][1]["postprocess"]["params"]) == bool(minima)
     assert np.array_equal(records[1], records[3]) and records[1].dtype == records[3].dtype
 
 
 def test_a_watershed_computed_ahead_serves_every_candidate_of_a_sweep(tmp_path):
-    """Strides, size filters and fillings: `from_artifact` is `__call__`, dtype included."""
-    settings = {"repulsive_strides": [1, 3], "min_sizes": [0, 12], "fill_distances": [0, 2, "all"]}
+    """Strides, minimum affinities, size filters and fillings: `from_artifact` is `__call__`,
+    dtype included."""
+    settings = {"repulsive_strides": [1, 3], "min_affinities": [0, 0.5], "min_sizes": [0, 12],
+                "fill_distances": [0, 2, "all"]}
     artifact = open_artifact(write_artifact(
         tmp_path / "v.zarr", _float16_affinities((12, 11, 13), 3), "affinity", origin=(5, 0, 2)))
     region = ((6, 0, 2), (11, 11, 12))

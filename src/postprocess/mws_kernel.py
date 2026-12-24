@@ -551,19 +551,27 @@ def process_volume(
     return np.int64(source.shape[0])
 
 
+def cluster_rings(present: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """`process_volume`'s (size, ring) before its first edge: every voxel is a cluster of its own,
+    on its ring if it has a repulsive edge (`present`)."""
+    return (present != 0).astype(np.int64), np.arange(present.shape[0], dtype=np.int64)
+
+
 def run_volume(
     state: tuple, source: np.ndarray, channel: np.ndarray, steps: np.ndarray, codes: np.ndarray,
-    rank: np.ndarray, present: np.ndarray
+    rank: np.ndarray, present: np.ndarray, rings: tuple[np.ndarray, np.ndarray] | None = None,
+    first: int = 0,
 ) -> tuple[tuple, int]:
     """Feed a volume's ordered attractive edges through `process_volume`; the final state and its
     growths.
 
     `rank` is `rank[kind, code]` and `present` the byte per voxel that says which repulsive edges
-    it has. A cluster starts as one voxel, on its ring if that voxel has a repulsive edge.
+    it has. A walk can be stopped and taken up again: given the state it left, the `rings` it ran
+    on (`cluster_rings`) and `first`, how many edges it has done, it goes on as if it had not
+    stopped.
     """
-    size = (present != 0).astype(np.int64)
-    ring = np.arange(present.shape[0], dtype=np.int64)
-    done, growths = 0, 0
+    size, ring = cluster_rings(present) if rings is None else rings
+    done, growths = first, 0
     while True:
         done = int(process_volume(source, channel, np.int64(done), steps, codes, rank[0], rank[1],
                                   present, *state, size, ring))

@@ -65,14 +65,16 @@ def _mask(seed: int = 1) -> np.ndarray:
 
 
 def _reference(affinities: np.ndarray, block: tuple[int, ...], stride: int,
-               mask: np.ndarray | None) -> np.ndarray:
+               mask: np.ndarray | None, min_affinity: float = 0) -> np.ndarray:
     """The Python reference on the modified order: within-block edges first, then crossing ones,
-    each in the canonical order (descending priority, then offset, then source)."""
+    each in the canonical order (descending priority, then offset, then source). An attractive
+    edge under the minimum affinity is left out."""
     u, v, priority, attractive = build_edges(affinities.astype(np.float32), stride)
+    keep = ~attractive | (priority >= np.float32(min_affinity))
     if mask is not None:
         inside = mask.reshape(-1)
-        keep = inside[u] & inside[v]
-        u, v, priority, attractive = u[keep], v[keep], priority[keep], attractive[keep]
+        keep &= inside[u] & inside[v]
+    u, v, priority, attractive = u[keep], v[keep], priority[keep], attractive[keep]
     size = [min(b, s) for b, s in zip(block, SHAPE, strict=True)]
     cu = np.stack(np.unravel_index(u, SHAPE)) // np.asarray(size)[:, None]
     cv = np.stack(np.unravel_index(v, SHAPE)) // np.asarray(size)[:, None]
@@ -90,24 +92,27 @@ def _same_partition(a: np.ndarray, b: np.ndarray, where: np.ndarray) -> bool:
     return pairs.shape[1] == np.unique(a[where]).size == np.unique(b[where]).size
 
 
-def _blockwise(tmp_path, affinities, block, stride=1, mask=None, processes=1):
+def _blockwise(tmp_path, affinities, block, stride=1, mask=None, processes=1, min_affinity=0.0):
     run = BlockwiseRun(ArraySource(affinities, mask), tmp_path / "labels.zarr", block, stride,
-                       chunk=CHUNK)
+                       chunk=CHUNK, min_affinity=min_affinity)
     run.run(processes=processes)
     return run.read(), run
 
 
+@pytest.mark.parametrize("min_affinity", [0, 0.5])
 @pytest.mark.parametrize("stride", [1, 2])
-def test_one_block_is_mws_segment_label_for_label(tmp_path, stride):
+def test_one_block_is_mws_segment_label_for_label(tmp_path, stride, min_affinity):
     affinities = _affinities()
-    labels, _ = _blockwise(tmp_path, affinities, SHAPE, stride)
-    assert np.array_equal(labels, segment(affinities.astype(np.float32), stride))
+    labels, _ = _blockwise(tmp_path, affinities, SHAPE, stride, min_affinity=min_affinity)
+    assert np.array_equal(labels, segment(affinities.astype(np.float32), stride,
+                                          min_affinity=min_affinity))
 
 
+@pytest.mark.parametrize("min_affinity", [0, 0.5])
 @pytest.mark.parametrize("masked", [False, True])
 @pytest.mark.parametrize("stride", [1, 2])
-def test_a_block_hands_over_its_segment_labels_and_the_mutexes_of_its_boundary_clusters(stride,
-                                                                                      masked):
+def test_a_block_hands_over_its_segment_labels_and_the_mutexes_of_its_boundary_clusters(
+        stride, masked, min_affinity):
     """Stage 1, block by block. The local labels are `mws.segment`'s over the block and its mask.
     The carried mutexes are the pairs of boundary clusters that a repulsive edge of the block
     joins: checked here against the mutexes the kernel that stores one per repulsive edge holds
@@ -123,10 +128,11 @@ def test_a_block_hands_over_its_segment_labels_and_the_mutexes_of_its_boundary_c
         window = tuple(slice(lo, h) for lo, h in zip(low, high, strict=True))
         raw = np.ascontiguousarray(affinities[(slice(None), *window)])
         inside = None if mask is None else np.ascontiguousarray(mask[window])
-        data = segment_block(source, low, high, SHAPE, stride)
+        data = segment_block(source, low, high, SHAPE, stride, min_affinity)
         labels = data["labels"]
         info = {}
-        assert np.array_equal(labels, segment(raw, stride, inside, info=info))
+        assert np.array_equal(labels, segment(raw, stride, inside, min_affinity=min_affinity,
+                                              info=info))
         assert labels.dtype == np.uint32 and int(data["clusters"]) == int(labels.max())
         assert data["stats"].tolist() == [info["edges"], info["growths"]]
 
@@ -139,9 +145,10 @@ def test_a_block_hands_over_its_segment_labels_and_the_mutexes_of_its_boundary_c
 
         # Every edge of the block through the kernel that stores a mutex per repulsive edge.
         u, v, priority, attractive = build_edges(raw.astype(np.float32), stride)
+        keep = ~attractive | (priority >= np.float32(min_affinity))
         if inside is not None:
-            keep = inside.reshape(-1)[u] & inside.reshape(-1)[v]
-            u, v, priority, attractive = u[keep], v[keep], priority[keep], attractive[keep]
+            keep &= inside.reshape(-1)[u] & inside.reshape(-1)[v]
+        u, v, priority, attractive = u[keep], v[keep], priority[keep], attractive[keep]
         order = np.argsort(-priority, kind="stable")
         state = make_state(np.int64(labels.size), *map(np.int64, initial_capacities(labels.size)))
         state, _ = run_edges(state, u[order], v[order], attractive[order])
@@ -174,16 +181,19 @@ def test_the_stitch_numbers_final_clusters_by_their_smallest_block_cluster():
     assert untouched.tolist() == [0, 1, 2, 3, 4] and stats["segments"] == 4
 
 
+@pytest.mark.parametrize("min_affinity", [0, 0.2, 0.5])
 @pytest.mark.parametrize("masked", [False, True])
 @pytest.mark.parametrize("stride", [1, 2])
 @pytest.mark.parametrize("block", [(12, 12, 12), (16, 20, 12), (12, 36, 16), SHAPE])
-def test_any_cut_is_the_reference_on_the_blocks_first_order(tmp_path, block, stride, masked):
+def test_any_cut_is_the_reference_on_the_blocks_first_order(tmp_path, block, stride, masked,
+                                                            min_affinity):
     affinities = _affinities()
     mask = _mask() if masked else None
-    labels, run = _blockwise(tmp_path, affinities, block, stride, mask)
+    labels, run = _blockwise(tmp_path, affinities, block, stride, mask, min_affinity=min_affinity)
     inside = np.ones(SHAPE, dtype=bool) if mask is None else mask
     assert np.all(labels[~inside] == 0) and np.all(labels[inside] > 0)
-    assert _same_partition(labels, _reference(affinities, block, stride, mask), inside)
+    assert _same_partition(labels, _reference(affinities, block, stride, mask, min_affinity),
+                           inside)
     if block != SHAPE:
         # The cut is real: clusters were joined across faces, not merely left alone.
         assert run.stats["crossing_pairs"] > 0
@@ -373,6 +383,9 @@ def test_a_partial_run_is_continued_only_by_the_same_watershed(tmp_path):
     BlockwiseRun(source, out, (12, 12, 12), 1, chunk=CHUNK).run(worker=0, workers=2)
     with pytest.raises(SystemExit, match="different watershed"):
         BlockwiseRun(source, out, (16, 12, 12), 1, chunk=CHUNK).run(worker=1, workers=2)
+    with pytest.raises(SystemExit, match="different watershed"):
+        BlockwiseRun(source, out, (12, 12, 12), 1, chunk=CHUNK,
+                     min_affinity=0.5).run(worker=1, workers=2)
     shutil.rmtree(out.with_name("v.zarr.partial"))           # the labels gone, the markers left
     with pytest.raises(SystemExit, match="was missing"):
         BlockwiseRun(source, out, (12, 12, 12), 1, chunk=CHUNK).run(worker=1, workers=2)
@@ -518,6 +531,42 @@ def test_a_size_filter_is_swept_over_one_watershed_per_region(tmp_path, monkeypa
     assert np.array_equal(processor(affinities, repulsive_stride=1, min_size=median), filtered)
     with pytest.raises(ValueError, match="size filter"):
         processor.lazy(artifact, (0, 0, 0), SHAPE, repulsive_stride=1, min_size=median)
+
+
+def test_a_minimum_affinity_is_a_run_of_its_own_in_the_sweep(tmp_path):
+    """Each minimum has its own directory, labelling and plan; without one, all three are what
+    they were before the setting existed. Skeleton metrics read it lazily, as any run."""
+    import postprocess.mws_blockwise as blockwise
+    from artifact import open_artifact
+    from postprocess.size_filter import drop_small_components
+
+    settings = {"block": (12, 12, 12), "chunk": CHUNK}
+    assert blockwise.BlockwiseMutexWatershed(min_affinities=[0.5, 0]).search_space() == [
+        {"repulsive_stride": 1, "min_affinity": 0.0}, {"repulsive_stride": 1, "min_affinity": 0.5}]
+    processor = blockwise.BlockwiseMutexWatershed(min_affinities=[0, 0.5], min_sizes=[0, 40],
+                                                  **settings)
+    affinities = _affinities(seed=5)
+    artifact = open_artifact(write_artifact(tmp_path / "cube.zarr", affinities, "affinity",
+                                            origin=(0, 0, 0), run="unit_run", step=1))
+    processor.use_scratch(tmp_path / "scratch")
+    for candidate in processor.search_space():
+        minimum = candidate["min_affinity"]
+        expected, _ = _blockwise(tmp_path / f"memory_{minimum}", affinities, (12, 12, 12),
+                                 min_affinity=minimum)
+        expected = drop_small_components(expected.copy(), candidate["min_size"])
+        assert np.array_equal(processor.from_artifact(artifact, (0, 0, 0), SHAPE, **candidate),
+                              expected)
+        plan = processor.run_info()
+        assert plan.get("min_affinity", 0) == minimum and ("min_affinity" in plan) == (minimum > 0)
+        assert np.array_equal(processor(affinities, **candidate), expected)
+    lazy = processor.lazy(artifact, (0, 0, 0), SHAPE, repulsive_stride=1, min_affinity=0.5)
+    assert np.array_equal(np.asarray(lazy.artifact.load()), processor.from_artifact(
+        artifact, (0, 0, 0), SHAPE, repulsive_stride=1, min_affinity=0.5))
+    runs = tmp_path / "scratch" / "mws_blockwise"
+    assert sorted(p.name for p in runs.iterdir()) == ["repulsive_stride1",
+                                                      "repulsive_stride1_min_affinity0.5"]
+    assert processor.describe({"repulsive_stride": 1, "min_affinity": 0.5, "min_size": 40}) == (
+        "mws_blockwise(repulsive_stride=1, min_affinity=0.5, block=[12, 12, 12], min_size=40)")
 
 
 def test_the_scorer_fits_a_size_filter_over_blockwise_labellings_built_once(tmp_path,

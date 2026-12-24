@@ -54,6 +54,7 @@ bit, and VOI to within 6e-15.
 
 from __future__ import annotations
 
+import bisect
 import functools
 import hashlib
 import math
@@ -62,7 +63,7 @@ import shutil
 import socket
 import time
 from collections import OrderedDict
-from collections.abc import Callable
+from collections.abc import Callable, Iterable, Iterator
 from pathlib import Path
 from typing import Any
 
@@ -71,6 +72,7 @@ import numpy as np
 from .base import BasePostprocess
 from .registry import PostprocessRegistry
 from .mws_kernel import (
+    cluster_rings,
     compact_roots,
     finalize,
     make_state,
@@ -340,22 +342,50 @@ def mutex_watershed_reference(
     return number[cluster]
 
 
+def mergeable(affinities: Any, min_affinity: float) -> Any:
+    """Whether attractive edges of these affinities may merge: those of `min_affinity` or more,
+    both read as float32, so a NaN never. With no minimum, 0, every edge may."""
+    if not min_affinity:
+        return np.ones(np.shape(affinities), dtype=bool)
+    return np.asarray(affinities, dtype=np.float32) >= np.float32(min_affinity)
+
+
 def segment(
     affinities: np.ndarray,
     repulsive_stride: int,
     mask: np.ndarray | None = None,
     *,
+    min_affinity: float = 0.0,
     info: dict[str, Any] | None = None,
 ) -> np.ndarray:
     """(6, X, Y, Z) affinities -> (X, Y, Z) instance labels 1..k, by the compiled kernel.
 
     The labels are the reference's: its clusters, numbered in the order of their first voxel.
     With `mask` (the spatial shape, True inside), an edge with an end outside it is left out and
-    a voxel outside it is 0. The affinities are read as float32, whatever their dtype. `info`,
+    a voxel outside it is 0. So is an attractive edge whose affinity is under `min_affinity`:
+    nothing merges on it. The affinities are read as float32, whatever their dtype. `info`,
     when given, receives how the labelling was computed: `edges` counts every edge of the
     watershed, of both kinds, and `pair_insertions` the mutexes stored.
     """
-    start = time.perf_counter()
+    [(_, labels, how)] = segment_each(affinities, repulsive_stride, [min_affinity], mask)
+    if info is not None:
+        info.update(how)
+    return labels
+
+
+def segment_each(
+    affinities: np.ndarray,
+    repulsive_stride: int,
+    min_affinities: Iterable[float],
+    mask: np.ndarray | None = None,
+) -> Iterator[tuple[float, np.ndarray, dict[str, Any]]]:
+    """`segment` at each of these minimum affinities, for the time of the lowest alone:
+    (minimum, labels, info), the highest minimum first.
+
+    The attractive edges are walked strongest first, so the watershed at a minimum is the walk
+    stopped at the first edge under it. From there the same walk goes on to the next minimum down.
+    """
+    start, seconds = time.perf_counter(), 0.0
     shape = tuple(int(s) for s in affinities.shape[1:])
     n_nodes = int(np.prod(shape))
     inside = None if mask is None else np.ascontiguousarray(mask, dtype=bool)
@@ -364,20 +394,37 @@ def segment(
     codes, rank, n_ranks = _coded(affinities[: len(SHORT_OFFSETS + LONG_OFFSETS)])
     source, channel = ordered_attractive(codes, rank, n_ranks, inside)
     present, repulsive = long_range_edges(shape, repulsive_stride, inside)
-    n_edges = int(source.size) + repulsive
+    codes = codes.reshape(codes.shape[0], -1)
     pairs, pool = volume_capacities(n_nodes)
     state = make_state(np.int64(n_nodes), np.int64(pairs), np.int64(pool))
-    state, growths = run_volume(state, source, channel, offset_steps(shape),
-                                codes.reshape(codes.shape[0], -1), rank, present)
-    del source, channel, present, codes
-    parent, stored = state[0], int(state[-1][3])
-    del state
-    labels, _ = compact_roots(finalize(parent).reshape(shape), inside)
-    if info is not None:
-        info.update(implementation="compiled kernel, mutexes read from the volume",
-                    seconds=round(time.perf_counter() - start, 1), edges=n_edges,
-                    pair_insertions=stored, growths=growths)
-    return labels
+    rings, done, growths = cluster_rings(present), 0, 0
+    minima = sorted({float(m) for m in min_affinities}, reverse=True)
+    for minimum in minima:
+        stop = _count_mergeable(affinities, source, channel, minimum)
+        state, grown = run_volume(state, source[:stop], channel[:stop], offset_steps(shape), codes,
+                                  rank, present, rings, done)
+        done, growths = stop, growths + grown
+        parent, stored = state[0], int(state[-1][3])
+        if minimum == minima[-1]:                      # the walk is over: freed before the labels
+            del source, channel, present, codes, state, rings
+        labels, _ = compact_roots(finalize(parent).reshape(shape), inside)
+        seconds += time.perf_counter() - start         # not the caller's time between two minima
+        yield minimum, labels, dict(implementation="compiled kernel, mutexes read from the volume",
+                                    seconds=round(seconds, 1), edges=stop + repulsive,
+                                    pair_insertions=stored, growths=growths)
+        start = time.perf_counter()
+
+
+def _count_mergeable(affinities: np.ndarray, source: np.ndarray, channel: np.ndarray,
+                     min_affinity: float) -> int:
+    """How many of the attractive edges, ordered strongest first, may merge."""
+    shape = affinities.shape[1:]
+
+    def under(i: int) -> bool:
+        value = affinities[(channel[i], *np.unravel_index(source[i], shape))]
+        return not mergeable(value, min_affinity)
+
+    return bisect.bisect_left(range(source.size), True, key=under)
 
 
 def computed_from(artifact: Any, origin: tuple[int, ...], shape: tuple[int, ...]) -> dict[str, Any]:
@@ -389,11 +436,41 @@ def computed_from(artifact: Any, origin: tuple[int, ...], shape: tuple[int, ...]
             "region": [[int(o) for o in origin], [int(s) for s in shape]]}
 
 
+def parse_min_affinities(values: Any, owner: str) -> tuple[float, ...]:
+    """A `min_affinities` setting, checked and sorted; `[0]`, no minimum, is every caller's
+    default."""
+    if not values:
+        raise ValueError(
+            f"{owner} with an empty `min_affinities` has nothing to sweep. Use `[0]` for no "
+            "minimum, which is the default."
+        )
+    if any(isinstance(v, bool) or not isinstance(v, (int, float)) or not 0 <= v <= 1
+           for v in values):
+        raise ValueError(f"min_affinities must be affinities from 0 to 1, got {list(values)}")
+    return tuple(sorted({float(v) for v in values}))
+
+
+def watershed_points(strides: tuple[int, ...], min_affinities: tuple[float, ...]
+                     ) -> list[dict[str, Any]]:
+    """The candidate settings that each need a watershed of their own. A config that sweeps no
+    minimum does not name one, so its records stay as they were."""
+    if min_affinities == (0.0,):
+        return [{"repulsive_stride": stride} for stride in strides]
+    return [{"repulsive_stride": stride, "min_affinity": minimum}
+            for stride in strides for minimum in min_affinities]
+
+
+def watershed_folder(stride: int, min_affinity: float) -> str:
+    """Where a scratch directory keeps the watersheds of these settings."""
+    return f"repulsive_stride{stride}" + (f"_min_affinity{min_affinity}" if min_affinity else "")
+
+
 @PostprocessRegistry.register("mws")
 class MutexWatershed(BasePostprocess):
     """Six-channel affinities -> instances, with the repulsive edges doing the separating.
 
-    `repulsive_strides` and `min_sizes` are the sweep, and `search_space()` is their cross-product.
+    `repulsive_strides`, `min_affinities` and `min_sizes` are the sweep, and `search_space()` is
+    their cross-product.
     Subsampling the long-range edges is what makes this affordable on a large block -- every voxel
     contributing three repulsive edges is fine at 128^3 and not at 2000^3 -- but it is also the
     setting that decides the result, so it is fitted on validation rather than defaulted and
@@ -406,6 +483,14 @@ class MutexWatershed(BasePostprocess):
     as a false positive regardless of size. Without a size filter the metric hides the improvement
     almost completely.
 
+    **`min_affinities` keeps the watershed from merging on weak evidence.** Without a minimum, any
+    affinity merges where no mutex forbids it. Just outside a neuron, where the model is unsure of
+    the surface, long-range edges part the voxels from the neuron, and the weak edges among them
+    then glue them into a false shell around it. With a minimum they stay specks, which the size
+    filter drops; too high a minimum breaks up neurons. On seven ExM volumes and one model, .5
+    took pq from .321 to .346, and .6 was worse on the largest (2026-12-24). The default, `[0]`, is
+    no minimum.
+
     **`fill_distances` grows the surviving segments back into the holes the size filter leaves**:
     every background voxel within that many voxels (Euclidean) of a segment takes its nearest
     segment's label, `"all"` filling every one (`size_filter.fill_holes`). It is the inference half
@@ -417,8 +502,9 @@ class MutexWatershed(BasePostprocess):
     **A watershed can be computed ahead of the scorer** (`compute_ahead`, the command
     `mia-evals watershed`). It runs on one core and the scorer takes its volumes one after another,
     so a task of many or large volumes is scored fastest with a job per volume first. Each result is
-    kept in `<--scratch>/mws/repulsive_stride<s>/<volume>.zarr`, where the scorer, given the same
-    --scratch, reads it (`from_artifact`). What is not there it computes itself, in memory.
+    kept in `<--scratch>/mws/<watershed_folder>/<volume>.zarr`, where the scorer, given the same
+    --scratch, reads it (`from_artifact`). What is not there it computes itself, in memory. Ahead of
+    the scorer, all `min_affinities` come out of one watershed (`segment_each`).
     """
 
     accepts = ("affinity",)
@@ -427,13 +513,14 @@ class MutexWatershed(BasePostprocess):
     def __init__(
         self,
         repulsive_strides: tuple[int, ...] | list[int] = (1, 2, 4),
+        min_affinities: tuple[float, ...] | list[float] = (0,),
         min_sizes: tuple[int, ...] | list[int] = (0,),
         fill_distances: tuple[int | str, ...] | list[int | str] = (0,),
         **settings: Any,
     ) -> None:
         super().__init__(
-            repulsive_strides=repulsive_strides, min_sizes=min_sizes,
-            fill_distances=fill_distances, **settings
+            repulsive_strides=repulsive_strides, min_affinities=min_affinities,
+            min_sizes=min_sizes, fill_distances=fill_distances, **settings
         )
         self._last_run: dict[str, Any] | None = None
         self._scratch: Path | None = None
@@ -443,6 +530,7 @@ class MutexWatershed(BasePostprocess):
         if bad:
             raise ValueError(f"repulsive_strides must all be >= 1, got {bad}; 1 keeps every edge")
         self.repulsive_strides = tuple(int(s) for s in repulsive_strides)
+        self.min_affinities = parse_min_affinities(min_affinities, "mws")
         if not min_sizes:
             raise ValueError(
                 "mws with an empty `min_sizes` has nothing to sweep. Use `[0]` for no size filter, "
@@ -469,11 +557,12 @@ class MutexWatershed(BasePostprocess):
         #: (the watershed's own key, min_size): the candidates of one min_size are adjacent in
         #: `search_space()`, so one entry is enough, and each entry is ~28 GB on a 1000^3 block.
         self._filled_basis: tuple[tuple, np.ndarray, tuple[np.ndarray, np.ndarray]] | None = None
-        # The watershed depends on the affinities and the stride only; the size filter is applied on
-        # top. Sweeping `min_sizes` therefore needs ONE watershed per (volume, stride), not one per
-        # candidate -- at 896^3 a watershed is 4 G edges and about two hours, so four candidates
-        # would have cost eight. Keyed by a content fingerprint rather than object identity because
-        # the scorer re-reads the artifact for every candidate; one computed ahead, by its path.
+        # The watershed depends on the affinities, the stride and the minimum affinity only; the
+        # size filter is applied on top. Sweeping `min_sizes` therefore needs ONE watershed per
+        # volume, stride and minimum, not one per candidate -- at 896^3 a watershed is 4 G edges and
+        # about two hours, so four candidates would have cost eight. Keyed by a content fingerprint
+        # rather than object identity because the scorer re-reads the artifact for every candidate;
+        # one computed ahead, by its path.
         self._labellings: OrderedDict[tuple, tuple[np.ndarray, dict[str, Any]]] = OrderedDict()
 
     #: The int64 labellings kept, by total size rather than count. The scorer runs every fit volume
@@ -500,20 +589,23 @@ class MutexWatershed(BasePostprocess):
     def use_scratch(self, directory: str | Path) -> None:
         self._scratch = Path(directory)
 
-    def _stored_at(self, artifact: Any, stride: int) -> Path:
+    def _stored_at(self, artifact: Any, stride: int, min_affinity: float) -> Path:
         assert self._scratch is not None
         name = artifact.path.name
         name = name if name.endswith(".zarr") else f"{name}.zarr"
-        return self._scratch / "mws" / f"repulsive_stride{stride}" / name
+        return self._scratch / "mws" / watershed_folder(stride, min_affinity) / name
 
     def _stored(self, artifact: Any, origin: tuple[int, ...], shape: tuple[int, ...],
-                stride: int) -> Any:
+                stride: int, min_affinity: float) -> Any:
         """The labelling `compute_ahead` left for this region, opened but not read, or None."""
         from artifact import open_artifact
 
-        if self._scratch is None or not self._stored_at(artifact, stride).exists():
+        if self._scratch is None:
             return None
-        stored = open_artifact(self._stored_at(artifact, stride))
+        path = self._stored_at(artifact, stride, min_affinity)
+        if not path.exists():
+            return None
+        stored = open_artifact(path)
         if stored.attrs.get("computed_from") != computed_from(artifact, origin, shape):
             print(f"  not used: {stored.path} is the watershed of another prediction or region",
                   flush=True)
@@ -527,29 +619,37 @@ class MutexWatershed(BasePostprocess):
         if self._scratch is None:
             raise ValueError("a watershed computed ahead needs a scratch directory to go to")
         for stride in self.repulsive_strides:
-            path = self._stored_at(artifact, stride)
-            if self._stored(artifact, origin, shape, stride) is not None:
-                print(f"  {path} is there already", flush=True)
+            missing = []
+            for minimum in self.min_affinities:
+                if self._stored(artifact, origin, shape, stride, minimum) is None:
+                    missing.append(minimum)
+                else:
+                    print(f"  {self._stored_at(artifact, stride, minimum)} is there already",
+                          flush=True)
+            if not missing:
                 continue
             source = computed_from(artifact, origin, shape)     # before the read, not after it
-            labels, info = self._watershed(
-                artifact.read(origin, shape, self.reads_channels()), stride)
-            path.parent.mkdir(parents=True, exist_ok=True)
-            # Under a name of its own until it is whole: the scorer may be looking.
-            partial = path.with_name(f".{path.name}.{socket.gethostname()}.{os.getpid()}")
-            write_scored(partial, labels, artifact, tuple(origin), computed_from=source,
-                         watershed=info, convention=self.describe({"repulsive_stride": stride}))
-            if path.exists():                                    # another prediction's, see above
-                shutil.rmtree(path)
-            partial.rename(path)
-            print(f"  wrote {path}", flush=True)
+            affinities = artifact.read(origin, shape, self.reads_channels())
+            for minimum, labels, info in segment_each(affinities, stride, missing):
+                self._say(info)
+                path = self._stored_at(artifact, stride, minimum)
+                path.parent.mkdir(parents=True, exist_ok=True)
+                # Under a name of its own until it is whole: the scorer may be looking.
+                partial = path.with_name(f".{path.name}.{socket.gethostname()}.{os.getpid()}")
+                write_scored(partial, labels, artifact, tuple(origin), computed_from=source,
+                             watershed=info, convention=self.describe(
+                                 {"repulsive_stride": stride, "min_affinity": minimum}))
+                if path.exists():                                # another prediction's, see above
+                    shutil.rmtree(path)
+                partial.rename(path)
+                print(f"  wrote {path}", flush=True)
         return True
 
     def from_artifact(self, artifact: Any, origin: tuple[int, ...], shape: tuple[int, ...],
                       **params: Any) -> np.ndarray | None:
         """`__call__`'s labelling from a watershed computed ahead, or None when there is none."""
-        stride = int(params["repulsive_stride"])
-        stored = self._stored(artifact, origin, shape, stride)
+        stride, minimum = int(params["repulsive_stride"]), float(params.get("min_affinity", 0))
+        stored = self._stored(artifact, origin, shape, stride, minimum)
         if stored is None:
             return None
 
@@ -562,18 +662,22 @@ class MutexWatershed(BasePostprocess):
         key = (stride, str(stored.path))
         return self._filtered(self._kept(key, read), key, params)
 
-    def _watershed(self, affinities: np.ndarray, stride: int
-                   ) -> tuple[np.ndarray, dict[str, Any]]:
-        info: dict[str, Any] = {}
-        labels = segment(affinities, stride, info=info).astype(np.int64)
+    @staticmethod
+    def _say(info: dict[str, Any]) -> None:
         print(f"  mws watershed: {info['edges']:,} edges, {info['implementation']}, "
               f"{info['seconds']:.0f} s, {info['pair_insertions']:,} mutexes stored, "
               f"{info['growths']} growth(s)", flush=True)
+
+    def _watershed(self, affinities: np.ndarray, stride: int, min_affinity: float
+                   ) -> tuple[np.ndarray, dict[str, Any]]:
+        info: dict[str, Any] = {}
+        labels = segment(affinities, stride, min_affinity=min_affinity, info=info).astype(np.int64)
+        self._say(info)
         return labels, info
 
-    def _labelling(self, affinities: np.ndarray, stride: int) -> np.ndarray:
-        return self._kept((stride, self._fingerprint(affinities)),
-                          lambda: self._watershed(affinities, stride))
+    def _labelling(self, affinities: np.ndarray, stride: int, min_affinity: float) -> np.ndarray:
+        return self._kept((stride, min_affinity, self._fingerprint(affinities)),
+                          lambda: self._watershed(affinities, stride, min_affinity))
 
     def _kept(self, key: tuple, compute: Callable[[], tuple[np.ndarray, dict[str, Any]]]
               ) -> np.ndarray:
@@ -592,8 +696,8 @@ class MutexWatershed(BasePostprocess):
 
     def search_space(self) -> list[dict[str, Any]]:
         space = [
-            {"repulsive_stride": stride, "min_size": min_size}
-            for stride in self.repulsive_strides
+            {**watershed, "min_size": min_size}
+            for watershed in watershed_points(self.repulsive_strides, self.min_affinities)
             for min_size in self.min_sizes
         ]
         if self.fill_distances == (0,):
@@ -627,13 +731,15 @@ class MutexWatershed(BasePostprocess):
         # float16, which is what artifacts store, is watershed as it is: `segment` reads it as
         # float32 without making the copy. Any other dtype is cast, as before.
         affinities = array if array.dtype == np.float16 else np.asarray(array, dtype=np.float32)
-        stride = int(params["repulsive_stride"])
-        labels = self._labelling(affinities, stride)
-        return self._filtered(labels, (stride, self._fingerprint(affinities)), params)
+        stride, minimum = int(params["repulsive_stride"]), float(params.get("min_affinity", 0))
+        labels = self._labelling(affinities, stride, minimum)
+        return self._filtered(labels, (stride, minimum, self._fingerprint(affinities)), params)
 
     def describe(self, params: dict[str, Any]) -> str:
         text = f"mws(repulsive_stride={params['repulsive_stride']}"
+        minimum = float(params.get("min_affinity", 0))
         min_size = int(params.get("min_size", 0))
         fill = params.get("fill_distance", 0)
-        return (text + (f", min_size={min_size}" if min_size else "")
+        return (text + (f", min_affinity={minimum:g}" if minimum else "")
+                + (f", min_size={min_size}" if min_size else "")
                 + (f", fill={fill}" if fill else "") + ")")

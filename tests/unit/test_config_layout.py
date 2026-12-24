@@ -26,18 +26,21 @@ def test_scoring_config_lives_in_its_task_directory_named_for_what_it_runs(path)
         raise
     assert Path(path).parent.name == config.task_name, "directory name must be the task name"
     # The file name is the route, the last part of every record's name, so it says what runs: the
-    # post-processor, then each add-on its sweep can apply -- `_size_filter` for `min_sizes` beyond
-    # [0], `_fill` for `fill_distances` beyond [0] -- then optionally a variant (`mws_blockwise_1024`).
+    # post-processor, then each add-on its sweep can apply -- `_min_affinity` for `min_affinities`
+    # beyond [0], `_size_filter` for `min_sizes`, `_fill` for `fill_distances` -- then optionally a
+    # variant (`mws_blockwise_1024`).
     # Until 2026-10-10 `mws.toml` swept a size filter, and the lmd tasks' ran `identity`.
     settings = config.postprocess.kwargs
     expected = config.postprocess.name
+    if {float(v) for v in settings.get("min_affinities", [0])} != {0}:
+        expected += "_min_affinity"
     if {int(v) for v in settings.get("min_sizes", [0])} != {0}:
         expected += "_size_filter"
     if {str(v) for v in settings.get("fill_distances", [0])} != {"0"}:
         expected += "_fill"
     variant = config.route[len(expected) + 1:] if config.route.startswith(f"{expected}_") else ""
     assert config.route == expected or (
-        variant and not {"size", "filter", "fill"} & set(variant.split("_"))
+        variant and not {"min", "affinity", "size", "filter", "fill"} & set(variant.split("_"))
     ), f"its settings make it {expected!r}: name it {expected}.toml or {expected}_<variant>.toml"
     for data in (config.data_config_path, config.fit_data_config_path):
         if data is not None:

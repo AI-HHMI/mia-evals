@@ -192,7 +192,7 @@ currently cannot be scored. Adding one is the normal way to extend the repositor
 | name | accepts | produces | swept parameters |
 | --- | --- | --- | --- |
 | `cc_threshold` | `affinity` | instances | `logits`, `min_sizes`, `fill_distances` |
-| `mws` | `affinity` | instances | `repulsive_strides`, `min_sizes`, `fill_distances` |
+| `mws` | `affinity` | instances | `repulsive_strides`, `min_affinities`, `min_sizes`, `fill_distances` |
 | `identity` | `instances`, `class_labels` | either | none; `min_sizes`, `fill_distances` for `instances` |
 | `argmax` | `class_scores` | classes | none |
 | `per_class_threshold` | `class_scores` | classes | `thresholds` |
@@ -203,6 +203,9 @@ currently cannot be scored. Adding one is the normal way to extend the repositor
   ```bash
   mia-evals watershed <config> --test <artifacts>/test --val <artifacts>/fit --scratch <dir> --volume <name>
   ```
+  `min_affinities` lists minimum affinities to try: nothing merges on an affinity below the minimum. Without one (`[0]`,
+  the default), weakly connected voxels around a neuron can merge into a false shell. When the watersheds are computed
+  first, several minimums take about as long as one, and about 5 bytes more per voxel.
 - `identity` keeps the provided segmentation as is without any changes, _i.e._ it is effectively a no-op.
 
 The three instance post-processors take the same two add-ons, applied in this order: 
@@ -280,9 +283,10 @@ rank_by = "voxel_instance"           # ranks on its `primary` key, pq; direction
 The config's file name is its route: the last part of every record's identifier (see below), so a
 record always says which config scored it, and two configs of one task can never collide. It is not
 a setting, and a config that sets `route` is refused. A file is named for what it runs: the
-post-processor, then `_size_filter` if it sweeps `min_sizes` beyond `[0]`, then `_fill` if it sweeps
-`fill_distances` beyond `[0]`, and optionally a variant after that. So `mws_size_filter.toml` runs
-`mws` with a size filter, `mws_size_filter_fill.toml` adds a fill, `identity_size_filter.toml`
+post-processor, then `_min_affinity` if it sweeps `min_affinities` beyond `[0]`, `_size_filter` if it
+sweeps `min_sizes`, `_fill` if it sweeps `fill_distances`, and optionally a variant after that. So
+`mws_size_filter.toml` runs `mws` with a size filter, `mws_min_affinity_size_filter.toml` adds a minimum
+affinity, `mws_size_filter_fill.toml` a fill, `identity_size_filter.toml`
 size-filters a finished labelling, and `mws_blockwise_1024.toml` is a variant of
 `mws_blockwise.toml`; `pytest -m unit` checks every config's name against its settings. The name
 says what a config can apply, not what its fit chose: a row fitted at `min_size = 0` under

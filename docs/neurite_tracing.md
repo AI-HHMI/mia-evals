@@ -252,6 +252,9 @@ and took 5.3 h, so a whole NISB cube, 12.15 G voxels, would need about 2.25 TB.
   are background, and every segment is connected inside the region and mask, so the result is
   the protocol's masked, relabelled labelling, with nothing joined through the margin around the
   region.
+- **Minimum affinity.** `[postprocess] min_affinities` lists the affinities under which nothing
+  merges, inside a block or across a face, as for `mws` (default `[0]`, no minimum). Each one is a
+  labelling of its own to build. Not measured on these tasks.
 - **Running it.** The scorer builds the labelling under `<--scratch>/mws_blockwise/` when it first
   needs it, with a pool of `processes`. For the benchmark region, run the per-block watershed --
   nearly all of the work -- on an LSF array first:

@@ -1,0 +1,42 @@
+# lmd_neuron_instance_v3 -- neuron/cell instance segmentation over the v3 lmd eval set
+# (20 test volumes: 13 EM, 7 ExM), from affinities through EXACT mutex watershed with a minimum affinity for
+# merging and a size filter, both fitted on the fit split ([data.fit]) and applied once to the test split ([data.test]).
+#
+#   mia-evals score configs/lmd_neuron_instance_v3/mws_min_affinity_size_filter.toml \
+#       --test <artifacts>/test --val <artifacts>/fit --run-dir <mia-train run dir> --scratch <dir>
+#
+# Memory: about 90 bytes a voxel, so the zebrafish doublecube1 (about 7 G voxels at 8 nm) needs about 0.6 TB.
+
+task_name = "lmd_neuron_instance_v3"
+
+notes = """
+Voxel metrics, not skeleton ones: these volumes ship dense label arrays and no skeletons, so panoptic
+quality ranks. Not comparable with lmd_neuron_instance_v2, which scores a different volume set (v2's
+seven) on a different split. Its EM and ExM volumes are also scored on their own, as
+em_neuron_instance_v1 and exm_neuron_instance_v1.
+
+Predict with mia-train's predict.py --cover-box. The scored region of a volume is its whole box along the axes
+stored at 8 nm and, along the others, the largest centered part that whole tiles cover.
+The fit volumes are fine-tuning volumes of lmd_ssl_v3_affinity or boxes inside them, so a model may have
+trained on them.
+"""
+
+[data.test]
+config_path = "data/test.yaml"
+
+[data.fit]
+config_path = "data/fit.yaml"
+
+[task]
+name = "instance_seg"
+truth_kind = "instances_resampled"   # <volume>.gt.zarr beside each prediction, written by mia-train's predict.py
+
+[postprocess]
+name = "mws"
+repulsive_strides = [1]
+min_affinities = [0.4, 0.5, 0.6]    # nothing merges on an affinity under this
+min_sizes = [500, 1000, 2000, 5000, 10000, 20000, 50000]
+
+[metric]
+names = ["voxel_instance"]
+rank_by = "voxel_instance"        # primary key: pq
