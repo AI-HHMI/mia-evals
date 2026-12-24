@@ -11,9 +11,17 @@ standing between the implementation and a plausible-looking partition.
 
 from __future__ import annotations
 
+import json
+import shutil
+import textwrap
+
 import numpy as np
 import pytest
+import zarr
+from conftest import name_axes
 
+import evaluate
+from artifact import open_artifact, write_artifact
 from postprocess.mws import (
     LONG, build_edges, count_edges, mutex_watershed_reference, segment,
 )
@@ -657,3 +665,142 @@ def test_a_sweep_computes_each_volumes_watershed_once_however_many_volumes(monke
     first = tight(volumes[0], repulsive_stride=1, min_size=0)
     assert np.array_equal(tight(volumes[0], repulsive_stride=1, min_size=0), first)
     assert len(tight._labellings) == 1
+
+
+# ---------------------------------------------------------- watersheds computed ahead of the scorer
+
+
+def _task_on_disk(tmp_path, postprocess):
+    """Two volumes with truth and affinities, and a scoring config that reports `alpha` and fits on
+    `beta`: (config path, the arguments the commands share)."""
+    entries = []
+    shape = (14, 18, 12)
+    grid = np.indices(shape)
+    truth = (grid[0] // 7) * 10_000 + (grid[1] // 9) * 100 + grid[2] // 6
+    for name, split, seed in (("alpha", "test", 6), ("beta", "val", 7)):
+        store = zarr.open_group(str(tmp_path / f"{name}.zarr"), mode="w")
+        store.create_array("labels/gt/s0", shape=shape, dtype="i8", chunks=shape)[:] = truth
+        name_axes(tmp_path / f"{name}.zarr", "zyx", shape)
+        box = "\n".join(f"  - - 0\n    - {s}" for s in shape)
+        entries.append(f"- name: {name}\n  path: {tmp_path / f'{name}.zarr'}\n  image_key: raw\n"
+                       f"  label_key: labels/gt\n  format: zarr3\n  bounding_box:\n{box}")
+        (tmp_path / split).mkdir()
+        write_artifact(tmp_path / split / f"{name}.zarr", _float16_affinities(shape, seed),
+                       "affinity", origin=(0, 0, 0), run="unit_run", step=1)
+    data = tmp_path / "data.yaml"
+    data.write_text("resolutions: [[8.0, 8.0, 8.0]]\npatch_size: [4, 4, 4]\noutput_axes: lczyx\n"
+                    "volumes:\n" + "\n".join(entries) + "\n")
+    config = tmp_path / "mws_size_filter.toml"
+    config.write_text(textwrap.dedent(f"""\
+        task_name = "unit_task_v1"
+        [data.test]
+        config_path = "{data}"
+        volumes = ["alpha"]
+        [data.fit]
+        config_path = "{data}"
+        volumes = ["beta"]
+        [task]
+        name = "instance_seg"
+        truth_kind = "instances"
+        [metric]
+        names = ["voxel_instance"]
+        [postprocess]
+        """) + postprocess)
+    return config, {"config": config, "test": tmp_path / "test", "val": tmp_path / "val"}
+
+
+def _command(function, shared, **own):
+    function(type("Args", (), {**shared, **own})())
+
+
+def test_the_scorer_reads_watersheds_computed_ahead_and_writes_the_same_record(tmp_path,
+                                                                               monkeypatch):
+    """`mia-evals watershed`, one volume at a time and before the other is predicted, then `score`
+    with the same --scratch: no watershed runs in the scorer, and the record and the scored
+    labelling are those of a scorer that computed everything itself."""
+    _, shared = _task_on_disk(
+        tmp_path, 'name = "mws"\nrepulsive_strides = [1, 2]\nmin_sizes = [0, 12, 40]\n')
+    scoring = {"run_dir": None, "scored_out": None, "no_scored": False}
+    _command(evaluate.cmd_score, shared, **scoring, leaderboard=tmp_path / "board_alone",
+             scratch=tmp_path / "alone")
+
+    ahead = tmp_path / "ahead"
+    (tmp_path / "test" / "alpha.zarr").rename(tmp_path / "alpha_not_predicted_yet")
+    _command(evaluate.cmd_watershed, shared, scratch=ahead, volume=["beta"])
+    (tmp_path / "alpha_not_predicted_yet").rename(tmp_path / "test" / "alpha.zarr")
+    _command(evaluate.cmd_watershed, shared, scratch=ahead, volume=[])      # beta is there already
+    assert sorted(p.relative_to(ahead / "mws").as_posix() for p in (ahead / "mws").glob("*/*")) == [
+        f"repulsive_stride{s}/{name}.zarr" for s in (1, 2) for name in ("alpha", "beta")]
+
+    def refuse(*args, **kwargs):
+        raise AssertionError("the scorer computed a watershed it had been given")
+
+    monkeypatch.setattr(mws_module, "segment", refuse)
+    _command(evaluate.cmd_score, shared, **scoring, leaderboard=tmp_path / "board_ahead",
+             scratch=ahead)
+
+    records = []
+    for board, scratch in (("board_alone", "alone"), ("board_ahead", "ahead")):
+        [path] = (tmp_path / board).rglob("records/*.json")
+        record = json.loads(path.read_text().replace(str(tmp_path / scratch), "SCRATCH"))
+        for volume in record["region"]["volumes"].values():
+            assert volume["postprocess_run"].pop("seconds") >= 0
+        records.append((path.name, record))
+        stored = zarr.open(str(tmp_path / scratch / "scored" / "alpha.zarr"), mode="r")
+        records.append(np.asarray((stored["s0"] if hasattr(stored, "keys") else stored)[:]))
+    assert records[0][0] == records[2][0] == "unit_run.step1.mws_size_filter.json"
+    for key in ("task_name", "config", "scores", "per_volume", "postprocess", "region", "ranking",
+                "producer"):
+        assert records[0][1][key] == records[2][1][key], key
+    assert np.array_equal(records[1], records[3]) and records[1].dtype == records[3].dtype
+
+
+def test_a_watershed_computed_ahead_serves_every_candidate_of_a_sweep(tmp_path):
+    """Strides, size filters and fillings: `from_artifact` is `__call__`, dtype included."""
+    settings = {"repulsive_strides": [1, 3], "min_sizes": [0, 12], "fill_distances": [0, 2, "all"]}
+    artifact = open_artifact(write_artifact(
+        tmp_path / "v.zarr", _float16_affinities((12, 11, 13), 3), "affinity", origin=(5, 0, 2)))
+    region = ((6, 0, 2), (11, 11, 12))
+    ahead, alone = MutexWatershed(**settings), MutexWatershed(**settings)
+    assert ahead.from_artifact(artifact, *region, repulsive_stride=1) is None      # no scratch
+    ahead.use_scratch(tmp_path / "scratch")
+    assert ahead.from_artifact(artifact, *region, repulsive_stride=1) is None      # nothing there
+    assert ahead.compute_ahead(artifact, *region)
+    for candidate in alone.search_space():
+        got = ahead.from_artifact(artifact, *region, **candidate)
+        want = alone(artifact.read(*region), **candidate)
+        assert np.array_equal(got, want) and got.dtype == want.dtype, candidate
+        assert ahead.run_info()["edges"] == alone.run_info()["edges"]
+
+
+def test_a_watershed_of_another_region_or_prediction_is_not_used(tmp_path, capsys):
+    shape = (12, 11, 13)
+    path = write_artifact(tmp_path / "v.zarr", _float16_affinities(shape, 3), "affinity",
+                          origin=(0, 0, 0))
+    processor = MutexWatershed(repulsive_strides=[1])
+    processor.use_scratch(tmp_path / "scratch")
+    processor.compute_ahead(open_artifact(path), (0, 0, 0), shape)
+    assert processor.from_artifact(open_artifact(path), (0, 0, 0), shape,
+                                   repulsive_stride=1) is not None
+    assert processor.from_artifact(open_artifact(path), (0, 0, 0), (12, 11, 12),
+                                   repulsive_stride=1) is None
+
+    shutil.rmtree(path)                                   # the same volume, predicted again
+    again = _float16_affinities(shape, 4)
+    path = write_artifact(tmp_path / "v.zarr", again, "affinity", origin=(0, 0, 0))
+    assert processor.from_artifact(open_artifact(path), (0, 0, 0), shape,
+                                   repulsive_stride=1) is None
+    assert "another prediction or region" in capsys.readouterr().out
+    processor = MutexWatershed(repulsive_strides=[1])
+    processor.use_scratch(tmp_path / "scratch")
+    processor.compute_ahead(open_artifact(path), (0, 0, 0), shape)        # replaces the old one
+    got = processor.from_artifact(open_artifact(path), (0, 0, 0), shape, repulsive_stride=1)
+    assert np.array_equal(got, segment(again, 1))
+
+
+def test_the_watershed_command_names_what_it_cannot_do(tmp_path):
+    _, shared = _task_on_disk(tmp_path, 'name = "cc_threshold"\nlogits = [0.0]\n')
+    with pytest.raises(SystemExit, match="gamma"):
+        _command(evaluate.cmd_watershed, shared, scratch=tmp_path / "s", volume=["gamma"])
+    with pytest.raises(SystemExit, match="nothing to compute ahead"):
+        _command(evaluate.cmd_watershed, shared, scratch=tmp_path / "s", volume=["alpha"])

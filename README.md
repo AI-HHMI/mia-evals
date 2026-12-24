@@ -198,7 +198,11 @@ currently cannot be scored. Adding one is the normal way to extend the repositor
 | `per_class_threshold` | `class_scores` | classes | `thresholds` |
 
 - `cc_threshold` thresholds the affinities and takes connected components. 
-- `mws` runs a mutex watershed, which uses the long-range affinity channels. It is generally more accurate than `cc_threshold` but far more expensive.
+- `mws` runs a mutex watershed, which uses the long-range affinity channels. It is generally more accurate than `cc_threshold` but far more expensive: it runs on one core, and a volume takes up to 93 bytes of memory per voxel.
+  `mia-evals score` goes through the volumes one after another. For a task with many or large volumes, compute the watersheds first, with one job per volume, and give the scorer the same `--scratch`, where it finds them:
+  ```bash
+  mia-evals watershed <config> --test <artifacts>/test --val <artifacts>/fit --scratch <dir> --volume <name>
+  ```
 - `identity` keeps the provided segmentation as is without any changes, _i.e._ it is effectively a no-op.
 
 The three instance post-processors take the same two add-ons, applied in this order: 

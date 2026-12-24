@@ -1,0 +1,40 @@
+<!-- GENERATED FILE -- do not edit by hand.
+     Regenerate with `mia-evals leaderboard --task lmd_neuron_instance_v3`, or verify with `--check`.
+     Rows come from ./records/; edit a record, not this table. -->
+
+# lmd_neuron_instance_v3
+
+The artifact/checkpoint/view links below point to locations on the Janelia cluster and will only work on the Janelia network.
+
+**Views:** [neuroglancer views for every row below](https://fileglancer.int.janelia.org/files/dLLjve-fpPGXhnVi/nrs/scicompsoft/orhane/mia-evals/lmd_neuron_instance_v3/views/lmd_neuron_instance_v3.html)
+
+**Test crops:** cns_mito_crop044 1152x1152x896; cns_mito_crop164 1152x1152x1792; cns_mito_crop194 896x1152x896; cremi_sample_c 512x624x624 (sub-region); fish2_doublecube1 2000x2000x1920 (sub-region); fish2_quadcube4 2000x2000x1152 (sub-region); flyid49_40xw005_box2 256x256x256 (sub-region); flyid49_40xw006 640x256x256 (sub-region); hemibrain_al 1000x1000x1000; hemibrain_ca 1000x1000x1000; hemibrain_gl 1000x1000x1000; hemibrain_pb 1000x1000x1000; kasthuri15_ac4 256x640x640 (sub-region); liconn_expid82_box1 1664x1152x1152 (sub-region); liconn_expid82_box2 1664x1152x1152 (sub-region); liconn_mouse_dg_box2 768x768x640 (sub-region); liconn_mouse_hippocampus 512x512x512 (sub-region); manc_crop002_box1 1000x1000x1000; manc_crop002_box2 1000x1000x1000; phdye19_opticlobes 256x256x256 (sub-region)
+
+| # | model | pretraining | step | links | postprocess | voxel_instance.pq | voxel_instance.voi_merge | voxel_instance.voi_split | voxel_instance.sq | voxel_instance.rq | voxel_instance.adapted_rand_error |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 1a_base | lmd_ssl_v3 / 1a_base / step 250k | 50k | [artifacts](https://fileglancer.int.janelia.org/browse/nrs_scicompsoft/orhane/mia-train-experiments/lmd_ssl_v3_affinity/eval/1a_base/step50000/test) · [checkpoint](https://fileglancer.int.janelia.org/browse/nrs_scicompsoft/orhane/mia-train-experiments/lmd_ssl_v3_affinity/runs/lmd3aff__1a_base_20261216_171622/checkpoints/step_50000) | mws(repulsive_stride=1, min_size=50000) | 0.2356 | 1.0256 | 0.7016 | 0.7968 | 0.2985 | 0.3637 |
+|  |  |  | 100k | [artifacts](https://fileglancer.int.janelia.org/browse/nrs_scicompsoft/orhane/mia-train-experiments/lmd_ssl_v3_affinity/eval/1a_base/step100000/test) · [checkpoint](https://fileglancer.int.janelia.org/browse/nrs_scicompsoft/orhane/mia-train-experiments/lmd_ssl_v3_affinity/runs/lmd3aff__1a_base_20261216_171622/checkpoints/step_100000) | mws(repulsive_stride=1, min_size=20000) | 0.2490 | 0.8065 | 0.7449 | 0.7931 | 0.3154 | 0.3054 |
+|  |  |  | 150k | [artifacts](https://fileglancer.int.janelia.org/browse/nrs_scicompsoft/orhane/mia-train-experiments/lmd_ssl_v3_affinity/eval/1a_base/step150000/test) · [checkpoint](https://fileglancer.int.janelia.org/browse/nrs_scicompsoft/orhane/mia-train-experiments/lmd_ssl_v3_affinity/runs/lmd3aff__1a_base_20261216_171622/checkpoints/step_150000) | mws(repulsive_stride=1, min_size=20000) | 0.2462 | 0.8085 | 0.7329 | 0.7941 | 0.3113 | 0.3007 |
+|  |  |  | 200k | [artifacts](https://fileglancer.int.janelia.org/browse/nrs_scicompsoft/orhane/mia-train-experiments/lmd_ssl_v3_affinity/eval/1a_base/step200000/test) · [checkpoint](https://fileglancer.int.janelia.org/browse/nrs_scicompsoft/orhane/mia-train-experiments/lmd_ssl_v3_affinity/runs/lmd3aff__1a_base_20261216_171622/checkpoints/step_200000) | mws(repulsive_stride=1, min_size=20000) | **0.2534** | 0.8164 | 0.7312 | 0.7931 | 0.3212 | 0.3036 |
+|  |  |  | 250k | [artifacts](https://fileglancer.int.janelia.org/browse/nrs_scicompsoft/orhane/mia-train-experiments/lmd_ssl_v3_affinity/eval/1a_base/step250000/test) · [checkpoint](https://fileglancer.int.janelia.org/browse/nrs_scicompsoft/orhane/mia-train-experiments/lmd_ssl_v3_affinity/runs/lmd3aff__1a_base_20261216_171622/checkpoints/step_250000) | mws(repulsive_stride=1, min_size=20000) | 0.2502 | 0.8115 | 0.7326 | 0.7948 | 0.3161 | 0.3044 |
+| 2 | 1a_base_ft_swe0.2 | lmd_ssl_v3 / 1a_base / step 250k | 50k | [artifacts](https://fileglancer.int.janelia.org/browse/nrs_scicompsoft/orhane/mia-train-experiments/lmd_ssl_v3_affinity/eval/1a_base_ft_swe0.2/step50000/test) · [checkpoint](https://fileglancer.int.janelia.org/browse/nrs_scicompsoft/orhane/mia-train-experiments/lmd_ssl_v3_affinity/runs/lmd3aff__1a_base_ft_swe0.2_20261216_192903/checkpoints/step_50000) | mws(repulsive_stride=1, min_size=20000) | 0.2414 | 0.8182 | 0.7483 | 0.7885 | 0.3073 | 0.3027 |
+|  |  |  | 100k | [artifacts](https://fileglancer.int.janelia.org/browse/nrs_scicompsoft/orhane/mia-train-experiments/lmd_ssl_v3_affinity/eval/1a_base_ft_swe0.2/step100000/test) · [checkpoint](https://fileglancer.int.janelia.org/browse/nrs_scicompsoft/orhane/mia-train-experiments/lmd_ssl_v3_affinity/runs/lmd3aff__1a_base_ft_swe0.2_20261216_192903/checkpoints/step_100000) | mws(repulsive_stride=1, min_size=20000) | 0.2407 | 0.8326 | 0.7513 | 0.7890 | 0.3066 | 0.3034 |
+|  |  |  | 150k | [artifacts](https://fileglancer.int.janelia.org/browse/nrs_scicompsoft/orhane/mia-train-experiments/lmd_ssl_v3_affinity/eval/1a_base_ft_swe0.2/step150000/test) · [checkpoint](https://fileglancer.int.janelia.org/browse/nrs_scicompsoft/orhane/mia-train-experiments/lmd_ssl_v3_affinity/runs/lmd3aff__1a_base_ft_swe0.2_20261216_192903/checkpoints/step_150000) | mws(repulsive_stride=1, min_size=20000) | 0.2449 | 0.8287 | 0.7519 | 0.7904 | 0.3116 | 0.3093 |
+|  |  |  | 200k | [artifacts](https://fileglancer.int.janelia.org/browse/nrs_scicompsoft/orhane/mia-train-experiments/lmd_ssl_v3_affinity/eval/1a_base_ft_swe0.2/step200000/test) · [checkpoint](https://fileglancer.int.janelia.org/browse/nrs_scicompsoft/orhane/mia-train-experiments/lmd_ssl_v3_affinity/runs/lmd3aff__1a_base_ft_swe0.2_20261216_192903/checkpoints/step_200000) | mws(repulsive_stride=1, min_size=20000) | **0.2475** | 0.8295 | 0.7475 | 0.7897 | 0.3156 | 0.3083 |
+|  |  |  | 250k | [artifacts](https://fileglancer.int.janelia.org/browse/nrs_scicompsoft/orhane/mia-train-experiments/lmd_ssl_v3_affinity/eval/1a_base_ft_swe0.2/step250000/test) · [checkpoint](https://fileglancer.int.janelia.org/browse/nrs_scicompsoft/orhane/mia-train-experiments/lmd_ssl_v3_affinity/runs/lmd3aff__1a_base_ft_swe0.2_20261216_192903/checkpoints/step_250000) | mws(repulsive_stride=1, min_size=20000) | 0.2433 | 0.8436 | 0.7483 | 0.7892 | 0.3099 | 0.3110 |
+| 3 | 2f_affinity_unetr_simmim_lvd | lmd_ssl_v2 / 1a_simmim_lvd_b32 / step 100k | 100k | [artifacts](https://fileglancer.int.janelia.org/browse/nrs_scicompsoft/orhane/mia-train-experiments/lmd_ssl_v2/eval/2f_affinity_unetr_simmim_lvd/step100000/lmd_neuron_instance_v3/test) · [checkpoint](https://fileglancer.int.janelia.org/browse/nrs_scicompsoft/orhane/mia-train-experiments/lmd_ssl_v2/runs/lmd2__2f_affinity_unetr_simmim_lvd_20261020_200659/checkpoints/step_100000) | mws(repulsive_stride=1, min_size=20000) | 0.2306 | 1.0092 | 0.8532 | 0.7698 | 0.2985 | 0.3899 |
+
+**Runs:**
+
+- **1. 1a_base**
+  - finetuning: lmd_ssl_v3_affinity / 1a_base · affinity_seg, unetr decoder · dinov3_vit3d, patch 8, window 256 · 250k steps · seed 0 · started 2026-12-16
+  - pretraining: lmd_ssl_v3 / 1a_base / step 250k of 250k · simmim · dinov3_vit3d, patch 8, window 256 · seed 0 · started 2026-11-25
+  - base model: dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth
+- **2. 1a_base_ft_swe0.2**
+  - finetuning: lmd_ssl_v3_affinity / 1a_base_ft_swe0.2 · affinity_seg, unetr decoder · dinov3_vit3d, patch 8, window 256 · 250k steps · seed 0 · started 2026-12-16
+  - pretraining: lmd_ssl_v3 / 1a_base / step 250k of 250k · simmim · dinov3_vit3d, patch 8, window 256 · seed 0 · started 2026-11-25
+  - base model: dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth
+- **3. 2f_affinity_unetr_simmim_lvd**
+  - finetuning: lmd_ssl_v2 / 2f_affinity_unetr_simmim_lvd · affinity_seg, unetr decoder · dinov3_vit3d, patch 8, window 256 · 100k steps · seed 0 · started 2026-10-20
+  - pretraining: lmd_ssl_v2 / 1a_simmim_lvd_b32 / step 100k of 100k · simmim · dinov3_vit3d, patch 8, window 256 · seed 0 · started 2026-10-17
+  - base model: dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth

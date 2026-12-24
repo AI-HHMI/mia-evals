@@ -16,6 +16,7 @@ Every task's table on one sortable page: [https://ai-hhmi.github.io/mia-evals/](
 | `lmd_neuron_instance_crop512_v2` | 8 | [lmd_neuron_instance_crop512_v2/README.md](lmd_neuron_instance_crop512_v2/README.md) |
 | `lmd_neuron_instance_v1` | 13 | [lmd_neuron_instance_v1/README.md](lmd_neuron_instance_v1/README.md) |
 | `lmd_neuron_instance_v2` | 9 | [lmd_neuron_instance_v2/README.md](lmd_neuron_instance_v2/README.md) |
+| `lmd_neuron_instance_v3` | 11 | [lmd_neuron_instance_v3/README.md](lmd_neuron_instance_v3/README.md) |
 | `lmd_zebrafish_neuron_instance_v1` | 3 | [lmd_zebrafish_neuron_instance_v1/README.md](lmd_zebrafish_neuron_instance_v1/README.md) |
 | `nisb_base_neurite_tracing_v1` | 36 | [nisb_base_neurite_tracing_v1/README.md](nisb_base_neurite_tracing_v1/README.md) |
 | `zebrafinch_neurite_tracing_11um_v1` | 17 | [zebrafinch_neurite_tracing_11um_v1/README.md](zebrafinch_neurite_tracing_11um_v1/README.md) |

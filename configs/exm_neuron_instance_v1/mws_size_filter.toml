@@ -12,7 +12,8 @@ Voxel metrics, not skeleton ones: these volumes ship dense label arrays and no s
 quality ranks. The task holds the ExM test and fit volumes of lmd_neuron_instance_v3, as the same
 entries. Numbers from the two tasks do not compare.
 
-Scored region per volume is mia-train predict.py's lattice-aligned sub-box of the volume's box, at 8 nm.
+Predict with mia-train's predict.py --cover-box. The scored region of a volume is its whole box along the axes
+stored at 8 nm and, along the others, the largest centered part that whole tiles cover.
 The fit volumes are fine-tuning volumes of lmd_ssl_v3_affinity or boxes inside them, so a model may have
 trained on them.
 """

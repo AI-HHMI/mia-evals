@@ -95,8 +95,18 @@ class BasePostprocess(abc.ABC):
     def use_scratch(self, directory: Any) -> None:
         """Where this postprocessor may write large intermediates; the runner passes its --scratch.
 
-        Ignored by default. `mws_blockwise` builds its labellings there.
+        Ignored by default. `mws_blockwise` builds its labellings there, and `mws` reads the
+        watersheds computed ahead.
         """
+
+    def compute_ahead(self, artifact: Any, origin: tuple[int, ...],
+                      shape: tuple[int, ...]) -> bool:
+        """Do this region's expensive work now and keep it in the scratch directory for the scorer.
+
+        What `mia-evals watershed` calls, in a job per volume. False, the default, says this
+        post-processor has no work to do ahead.
+        """
+        return False
 
     def run_info(self) -> dict[str, Any] | None:
         """How the most recent call computed its result, for the record; None if nothing to say."""

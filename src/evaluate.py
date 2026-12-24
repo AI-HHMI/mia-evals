@@ -2,6 +2,8 @@
 
     mia-evals score  configs/<task_name>/<route>.toml --test <artifact.zarr> \\
         [--val <artifact.zarr>] [--leaderboard leaderboard/]
+    mia-evals watershed configs/<task_name>/<route>.toml --test ... --val ... --scratch <dir> \\
+        [--volume <name>]
     mia-evals leaderboard [--task <task_name>] [--check]
 
 Scoring writes the record *and* re-renders that task's table, so the two never drift apart by a
@@ -530,6 +532,37 @@ def _provenance(args: argparse.Namespace, test: Artifact) -> dict[str, Any]:
     return provenance
 
 
+def cmd_watershed(args: argparse.Namespace) -> None:
+    """Compute a scoring config's watersheds ahead of `score`: every volume, or those named.
+
+    Each goes into --scratch, where the scorer, given the same directory, reads it instead of
+    computing it. The artifact, its placement and the region are the scorer's own.
+    """
+    config = load_scoring_config(args.config)
+    task, processor, _ = build(config)
+    processor.use_scratch(args.scratch)
+    splits = [("--test", args.test, config.volumes)]
+    if args.val is not None:
+        splits.append(("--val", args.val, config.fit_volumes or ()))
+    known = {volume.name for _, _, volumes in splits for volume in volumes}
+    unknown = sorted(set(args.volume) - known)
+    if unknown:
+        raise SystemExit(f"--volume names {unknown}, which the splits given do not hold: "
+                         f"{sorted(known)}")
+    for flag, spec, volumes in splits:
+        for volume in volumes:
+            if args.volume and volume.name not in args.volume:
+                continue
+            # One at a time, so that a volume can be done while others are still being predicted.
+            artifact = task.place(resolve_artifacts(Path(spec), (volume,))[volume.name])
+            check_compatible(artifact, processor, task)
+            check_same_volume(volume, artifact, flag)
+            print(f"{volume.name}:", flush=True)
+            if not processor.compute_ahead(artifact, *task.read_window(volume, artifact)):
+                raise SystemExit(f"{args.config} post-processes with {config.postprocess.name!r}, "
+                                 "which has nothing to compute ahead of the scorer")
+
+
 def cmd_leaderboard(args: argparse.Namespace) -> None:
     root, task = Path(args.leaderboard), args.task
     known = record.task_names(root)
@@ -589,6 +622,18 @@ def main() -> None:
     score.add_argument("--scratch", type=Path, default=None,
                        help="scratch directory for intermediates (e.g. a cropped skeleton)")
     score.set_defaults(func=cmd_score)
+
+    ahead = sub.add_parser("watershed", help="compute mws watersheds ahead of score, e.g. in one "
+                                             "job per volume")
+    ahead.add_argument("config", type=Path, help="the scoring config the scorer will be given")
+    ahead.add_argument("--test", type=Path, required=True, help="as for score")
+    ahead.add_argument("--val", type=Path, default=None, help="as for score")
+    ahead.add_argument("--scratch", type=Path, required=True,
+                       help="the --scratch the scorer will be given; the watersheds go there")
+    ahead.add_argument("--volume", action="append", default=[], metavar="NAME",
+                       help="only this volume, of either split; repeatable. Its artifact is the "
+                            "only one that has to exist. Default: every volume, one after another")
+    ahead.set_defaults(func=cmd_watershed)
 
     board = sub.add_parser("leaderboard", help="render or verify the leaderboard tables")
     board.add_argument("--leaderboard", type=Path, default=DEFAULT_LEADERBOARD,
