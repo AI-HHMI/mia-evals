@@ -10,9 +10,9 @@ metrics' own (`BaseMetric.key_info`). tests/unit/test_leaderboard_sync.py reads 
 and holds them to the same content.
 
 **A table lists runs.** A record is one checkpoint of one run through one scoring route, and a run
-may have many. Its entries stay together as a `Block`, in step order, and the block takes the rank
-of its best entry. The record's name is not shown: `model`, `pretraining` and `step` say what it
-packs into one string, and `report.lineage` says where the first two come from.
+may have many. Its entries stay together as a `Block`, by route and then by step, and the block
+takes the rank of its best entry. The record's name is not shown: `model`, `pretraining` and `step`
+say what it packs into one string, and `report.lineage` says where the first two come from.
 """
 
 from __future__ import annotations
@@ -90,8 +90,8 @@ class Row:
 
 @dataclass(frozen=True)
 class Block:
-    """One run: its entries in step order. `best` indexes the entry that ranks the run, `details`
-    are the lines of its panel. The `RUN_KINDS` cells are the same in every row."""
+    """One run: its entries by scoring route, then by step. `best` indexes the entry that ranks the
+    run, `details` are the lines of its panel. The `RUN_KINDS` cells are the same in every row."""
 
     rows: tuple[Row, ...]
     best: int
@@ -218,15 +218,15 @@ def _group(region: str, group: list[Submission], show_truth: bool,
         )
         return Row(submission.identifier(), cells)
 
-    # A run's entries in step order, a step's routes by name; the runs by their best entry. `group`
-    # is in ranking order, so a run's first entry there is its best one.
+    # A run's entries by scoring route, a route's in step order; the runs by their best entry.
+    # `group` is in ranking order, so a run's first entry there is its best one.
     runs: dict[str, list[Submission]] = {}
     for submission in group:
         runs.setdefault(run_key(submission), []).append(submission)
     blocks = []
     for position, by_rank in enumerate(runs.values(), start=1):
         top = by_rank[0]
-        entries = sorted(by_rank, key=_training_order)
+        entries = sorted(by_rank, key=_order_in_run)
         run = (Cell(str(position), float(position)), Cell(model_label(top)),
                Cell(pretraining(top), parts=pretraining_parts(top)))
         blocks.append(Block(tuple(entry(s, run) for s in entries),
@@ -238,9 +238,8 @@ def _group(region: str, group: list[Submission], show_truth: bool,
     return Group(region, columns, tuple(blocks), fit)
 
 
-def _training_order(submission: Submission) -> tuple[bool, float, str, str]:
-    """Where an entry sits within its run: by step, then by scoring route."""
+def _order_in_run(submission: Submission) -> tuple[str, bool, float, str]:
+    """Where an entry sits within its run: by the name of its scoring route, then by step."""
     step = _number(submission.producer.get("step"))
-    return (step is not None, step or 0.0,
-            submission.route or str(submission.postprocess.get("name") or ""),
-            submission.identifier())
+    return (submission.route or str(submission.postprocess.get("name") or ""),
+            step is not None, step or 0.0, submission.identifier())

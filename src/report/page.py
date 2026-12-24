@@ -5,7 +5,7 @@ content, written once as markdown (`leaderboard.markdown`) and once here -- with
 top: sortable columns, each column's best value highlighted in the metric's own direction, a
 glossary of the metric keys, and under it the test crops and the fit crops, each a list folded
 away until its label is clicked. A run is one line, its best entry; its name unfolds the run's
-entries in step order and its stages.
+entries, by scoring route and then by step, and its stages.
 
 One task is shown at a time, the one the URL's `#task` names. Without one the page shows the list of
 benchmarks (`index`), and above a task that same list is the menu its header's one button opens,
@@ -386,8 +386,8 @@ def _cell(column: Column, cell: Cell) -> str:
 
 def _block(columns: tuple[Column, ...], block: Block) -> str:
     """One run as a `<tbody>`: its own line, which is its best entry and carries the cells that
-    describe the run; then, folded away until its name is clicked, each entry of a run of several
-    in step order, the best one marked, and the run's stages."""
+    describe the run; then, folded away until its name is clicked, each entry of a run of several,
+    by scoring route and then by step, the best one marked, and the run's stages."""
     several = len(block.rows) > 1
     top = block.rows[block.best]
     own = []

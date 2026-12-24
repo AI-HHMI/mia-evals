@@ -338,7 +338,8 @@ overwritten; delete the old record if the new scoring supersedes it, or save the
 file name of its own if it is a different protocol.
 
 **Tables.** A table lists runs. All entries of a run, meaning its checkpoints through each scoring
-route, sit together in step order, and the run takes the rank of its best entry, which is marked.
+route, sit together, sorted by the route's name and then by step, and the run takes the rank of its
+best entry, which is marked.
 On the page a run is one line, and its name unfolds its entries. A table does not show record
 names. Three columns state what a name holds:
 

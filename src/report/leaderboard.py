@@ -26,8 +26,9 @@ preamble -- is decided once, by `table.build`; this module writes it as markdown
 HTML, so the README and leaderboard/index.html cannot disagree.
 
 **A table lists runs.** A run's entries -- its checkpoints, through each scoring route -- sit
-together in step order under the run's `#`, `model` and `pretraining`, which are written once; the
-entry that ranks the run is in bold. Under the table, each run's stages are listed.
+together, by route and then by step, under the run's `#`, `model` and `pretraining`, which are
+written once; the entry that ranks the run is in bold. Under the table, each run's stages are
+listed.
 """
 
 from __future__ import annotations

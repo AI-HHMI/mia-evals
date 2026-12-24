@@ -1,0 +1,1889 @@
+{
+  "task_name": "exm_neuron_instance_v1",
+  "producer": {
+    "artifacts": {
+      "flyid49_40xw005_box2": "/nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v3_affinity/eval/1c_exm/step100000/test/flyid49_40xw005_box2.zarr",
+      "flyid49_40xw006": "/nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v3_affinity/eval/1c_exm/step100000/test/flyid49_40xw006.zarr",
+      "liconn_expid82_box1": "/nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v3_affinity/eval/1c_exm/step100000/test/liconn_expid82_box1.zarr",
+      "liconn_expid82_box2": "/nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v3_affinity/eval/1c_exm/step100000/test/liconn_expid82_box2.zarr",
+      "liconn_mouse_dg_box2": "/nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v3_affinity/eval/1c_exm/step100000/test/liconn_mouse_dg_box2.zarr",
+      "liconn_mouse_hippocampus": "/nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v3_affinity/eval/1c_exm/step100000/test/liconn_mouse_hippocampus.zarr",
+      "phdye19_opticlobes": "/nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v3_affinity/eval/1c_exm/step100000/test/phdye19_opticlobes.zarr"
+    },
+    "run": "lmd3aff__1c_exm_20261216_200720",
+    "step": 100000,
+    "kind": "affinity",
+    "convention": "sigmoid(0.2 * logit), blended in that space",
+    "artifact_attrs": {
+      "kind": "affinity",
+      "convention": "sigmoid(0.2 * logit), blended in that space",
+      "channels": 6,
+      "model_axes": "xyz",
+      "offsets": [
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          1
+        ],
+        [
+          10,
+          0,
+          0
+        ],
+        [
+          0,
+          10,
+          0
+        ],
+        [
+          0,
+          0,
+          10
+        ]
+      ],
+      "origin": [
+        0,
+        0,
+        0
+      ],
+      "axes": "xyz",
+      "source_path": "/groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-hippocampus-202507013_ExPID10-02_2percentAA_S2_Atto488_40XW_004/crop-001.zarr",
+      "source_image_key": "raw",
+      "source_label_key": "labels/manual_gt-cell-final",
+      "image_level": 0,
+      "label_level": 0,
+      "native_box": [
+        [
+          531,
+          943
+        ],
+        [
+          530,
+          942
+        ],
+        [
+          59,
+          223
+        ]
+      ],
+      "annotated_box": [
+        [
+          496,
+          978
+        ],
+        [
+          495,
+          977
+        ],
+        [
+          44,
+          238
+        ]
+      ],
+      "read_shape": [
+        206,
+        206,
+        82
+      ],
+      "scale": [
+        1.2427184466019416,
+        1.2427184466019416,
+        3.1219512195121952
+      ],
+      "effective_voxel_nm": [
+        8.046322,
+        8.046322,
+        8.007812
+      ],
+      "covers_full_box": false,
+      "box_coverage": 0.61765,
+      "cover_box": true,
+      "patch": [
+        256,
+        256,
+        256
+      ],
+      "stride": [
+        128,
+        128,
+        128
+      ],
+      "run": "lmd3aff__1c_exm_20261216_200720",
+      "run_dir": "/nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v3_affinity/runs/lmd3aff__1c_exm_20261216_200720",
+      "step": 100000,
+      "data_config": "/groups/scicompsoft/home/orhane/projects/mia-evals/configs/exm_neuron_instance_v1/data/test.yaml",
+      "volume": "liconn_mouse_hippocampus",
+      "code_version": "unknown"
+    }
+  },
+  "scores": {
+    "voxel_instance": {
+      "adapted_rand_error": 0.32450745248714574,
+      "false_negative": 277.85714285714283,
+      "false_positive": 465.2857142857143,
+      "instances_predicted": 776.8571428571429,
+      "instances_truth": 589.4285714285714,
+      "iou_threshold": 0.5,
+      "pq": 0.3122894447293341,
+      "rq": 0.4286051426096182,
+      "sq": 0.7261027720612179,
+      "true_positive": 311.57142857142856,
+      "voi_merge": 0.9448612087003284,
+      "voi_split": 0.6437485443098699,
+      "voi_sum": 1.5886097530101984,
+      "volumes_scored": 7.0
+    }
+  },
+  "ranking": {
+    "metric": "voxel_instance",
+    "key": "pq",
+    "value": 0.3122894447293341,
+    "higher_is_better": true
+  },
+  "postprocess": {
+    "name": "mws",
+    "params": {
+      "repulsive_stride": 1,
+      "min_affinity": 0.5,
+      "min_size": 2000
+    },
+    "describe": "mws(repulsive_stride=1, min_affinity=0.5, min_size=2000)",
+    "fitted_on": "/nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v3_affinity/eval/1c_exm/step100000/fit",
+    "fitted_on_data_config": "/groups/scicompsoft/home/orhane/projects/mia-evals/configs/exm_neuron_instance_v1/data/fit.yaml",
+    "validation_scores": {
+      "voxel_instance": {
+        "adapted_rand_error": 0.14703198492186387,
+        "false_negative": 176.25,
+        "false_positive": 419.25,
+        "instances_predicted": 800.25,
+        "instances_truth": 557.25,
+        "iou_threshold": 0.5,
+        "pq": 0.6188807470283754,
+        "rq": 0.7176587108363943,
+        "sq": 0.8507660977263654,
+        "true_positive": 381.0,
+        "voi_merge": 0.3111013596157073,
+        "voi_split": 0.45920911991283164,
+        "voi_sum": 0.7703104795285389,
+        "volumes_scored": 4.0
+      }
+    },
+    "scored_artifacts": {
+      "liconn_mouse_hippocampus": "/nrs/scicompsoft/orhane/mia-evals/exm_neuron_instance_v1/scored/lmd3aff__1c_exm_20261216_200720.step100000.mws_min_affinity_size_filter/liconn_mouse_hippocampus.zarr",
+      "liconn_mouse_dg_box2": "/nrs/scicompsoft/orhane/mia-evals/exm_neuron_instance_v1/scored/lmd3aff__1c_exm_20261216_200720.step100000.mws_min_affinity_size_filter/liconn_mouse_dg_box2.zarr",
+      "liconn_expid82_box1": "/nrs/scicompsoft/orhane/mia-evals/exm_neuron_instance_v1/scored/lmd3aff__1c_exm_20261216_200720.step100000.mws_min_affinity_size_filter/liconn_expid82_box1.zarr",
+      "liconn_expid82_box2": "/nrs/scicompsoft/orhane/mia-evals/exm_neuron_instance_v1/scored/lmd3aff__1c_exm_20261216_200720.step100000.mws_min_affinity_size_filter/liconn_expid82_box2.zarr",
+      "flyid49_40xw006": "/nrs/scicompsoft/orhane/mia-evals/exm_neuron_instance_v1/scored/lmd3aff__1c_exm_20261216_200720.step100000.mws_min_affinity_size_filter/flyid49_40xw006.zarr",
+      "flyid49_40xw005_box2": "/nrs/scicompsoft/orhane/mia-evals/exm_neuron_instance_v1/scored/lmd3aff__1c_exm_20261216_200720.step100000.mws_min_affinity_size_filter/flyid49_40xw005_box2.zarr",
+      "phdye19_opticlobes": "/nrs/scicompsoft/orhane/mia-evals/exm_neuron_instance_v1/scored/lmd3aff__1c_exm_20261216_200720.step100000.mws_min_affinity_size_filter/phdye19_opticlobes.zarr"
+    }
+  },
+  "region": {
+    "volumes": {
+      "liconn_mouse_hippocampus": {
+        "origin": [
+          0,
+          0,
+          0
+        ],
+        "shape": [
+          512,
+          512,
+          512
+        ],
+        "whole_region": false,
+        "artifact": "/nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v3_affinity/eval/1c_exm/step100000/test/liconn_mouse_hippocampus.zarr",
+        "postprocess_run": {
+          "implementation": "compiled kernel, mutexes read from the volume",
+          "seconds": 44.5,
+          "edges": 635137765,
+          "pair_insertions": 471483,
+          "growths": 0
+        },
+        "scored_artifact": "/nrs/scicompsoft/orhane/mia-evals/exm_neuron_instance_v1/scored/lmd3aff__1c_exm_20261216_200720.step100000.mws_min_affinity_size_filter/liconn_mouse_hippocampus.zarr"
+      },
+      "liconn_mouse_dg_box2": {
+        "origin": [
+          0,
+          0,
+          0
+        ],
+        "shape": [
+          768,
+          768,
+          640
+        ],
+        "whole_region": false,
+        "artifact": "/nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v3_affinity/eval/1c_exm/step100000/test/liconn_mouse_dg_box2.zarr",
+        "postprocess_run": {
+          "implementation": "compiled kernel, mutexes read from the volume",
+          "seconds": 120.4,
+          "edges": 1837883784,
+          "pair_insertions": 1855407,
+          "growths": 0
+        },
+        "scored_artifact": "/nrs/scicompsoft/orhane/mia-evals/exm_neuron_instance_v1/scored/lmd3aff__1c_exm_20261216_200720.step100000.mws_min_affinity_size_filter/liconn_mouse_dg_box2.zarr"
+      },
+      "liconn_expid82_box1": {
+        "origin": [
+          0,
+          0,
+          0
+        ],
+        "shape": [
+          1664,
+          1152,
+          1152
+        ],
+        "whole_region": false,
+        "artifact": "/nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v3_affinity/eval/1c_exm/step100000/test/liconn_expid82_box1.zarr",
+        "postprocess_run": {
+          "implementation": "compiled kernel, mutexes read from the volume",
+          "seconds": 711.7,
+          "edges": 10559457626,
+          "pair_insertions": 5777865,
+          "growths": 0
+        },
+        "scored_artifact": "/nrs/scicompsoft/orhane/mia-evals/exm_neuron_instance_v1/scored/lmd3aff__1c_exm_20261216_200720.step100000.mws_min_affinity_size_filter/liconn_expid82_box1.zarr"
+      },
+      "liconn_expid82_box2": {
+        "origin": [
+          0,
+          0,
+          0
+        ],
+        "shape": [
+          1664,
+          1152,
+          1152
+        ],
+        "whole_region": false,
+        "artifact": "/nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v3_affinity/eval/1c_exm/step100000/test/liconn_expid82_box2.zarr",
+        "postprocess_run": {
+          "implementation": "compiled kernel, mutexes read from the volume",
+          "seconds": 726.8,
+          "edges": 10579450749,
+          "pair_insertions": 5456542,
+          "growths": 0
+        },
+        "scored_artifact": "/nrs/scicompsoft/orhane/mia-evals/exm_neuron_instance_v1/scored/lmd3aff__1c_exm_20261216_200720.step100000.mws_min_affinity_size_filter/liconn_expid82_box2.zarr"
+      },
+      "flyid49_40xw006": {
+        "origin": [
+          0,
+          0,
+          0
+        ],
+        "shape": [
+          640,
+          256,
+          256
+        ],
+        "whole_region": false,
+        "artifact": "/nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v3_affinity/eval/1c_exm/step100000/test/flyid49_40xw006.zarr",
+        "postprocess_run": {
+          "implementation": "compiled kernel, mutexes read from the volume",
+          "seconds": 17.8,
+          "edges": 195214136,
+          "pair_insertions": 248102,
+          "growths": 0
+        },
+        "scored_artifact": "/nrs/scicompsoft/orhane/mia-evals/exm_neuron_instance_v1/scored/lmd3aff__1c_exm_20261216_200720.step100000.mws_min_affinity_size_filter/flyid49_40xw006.zarr"
+      },
+      "flyid49_40xw005_box2": {
+        "origin": [
+          0,
+          0,
+          0
+        ],
+        "shape": [
+          256,
+          256,
+          256
+        ],
+        "whole_region": false,
+        "artifact": "/nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v3_affinity/eval/1c_exm/step100000/test/flyid49_40xw005_box2.zarr",
+        "postprocess_run": {
+          "implementation": "compiled kernel, mutexes read from the volume",
+          "seconds": 8.3,
+          "edges": 74241780,
+          "pair_insertions": 108767,
+          "growths": 0
+        },
+        "scored_artifact": "/nrs/scicompsoft/orhane/mia-evals/exm_neuron_instance_v1/scored/lmd3aff__1c_exm_20261216_200720.step100000.mws_min_affinity_size_filter/flyid49_40xw005_box2.zarr"
+      },
+      "phdye19_opticlobes": {
+        "origin": [
+          0,
+          0,
+          0
+        ],
+        "shape": [
+          256,
+          256,
+          256
+        ],
+        "whole_region": false,
+        "artifact": "/nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v3_affinity/eval/1c_exm/step100000/test/phdye19_opticlobes.zarr",
+        "postprocess_run": {
+          "implementation": "compiled kernel, mutexes read from the volume",
+          "seconds": 7.6,
+          "edges": 67505603,
+          "pair_insertions": 179164,
+          "growths": 0
+        },
+        "scored_artifact": "/nrs/scicompsoft/orhane/mia-evals/exm_neuron_instance_v1/scored/lmd3aff__1c_exm_20261216_200720.step100000.mws_min_affinity_size_filter/phdye19_opticlobes.zarr"
+      }
+    }
+  },
+  "config": {
+    "task_name": "exm_neuron_instance_v1",
+    "task": {
+      "name": "instance_seg",
+      "kwargs": {
+        "truth_kind": "instances_resampled"
+      }
+    },
+    "postprocess": {
+      "name": "mws",
+      "kwargs": {
+        "repulsive_strides": [
+          1
+        ],
+        "min_affinities": [
+          0.4,
+          0.5,
+          0.6
+        ],
+        "min_sizes": [
+          500,
+          1000,
+          2000,
+          5000,
+          10000,
+          20000,
+          50000
+        ]
+      }
+    },
+    "metrics": [
+      "voxel_instance"
+    ],
+    "rank_by": "voxel_instance",
+    "metric_kwargs": {},
+    "data_config_path": "/groups/scicompsoft/home/orhane/projects/mia-evals/configs/exm_neuron_instance_v1/data/test.yaml",
+    "volumes": [
+      {
+        "name": "liconn_mouse_hippocampus",
+        "path": "/groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-hippocampus-202507013_ExPID10-02_2percentAA_S2_Atto488_40XW_004/crop-001.zarr",
+        "label_key": "labels/manual_gt-cell-final",
+        "bounding_box": [
+          [
+            496,
+            978
+          ],
+          [
+            495,
+            977
+          ],
+          [
+            44,
+            238
+          ]
+        ]
+      },
+      {
+        "name": "liconn_mouse_dg_box2",
+        "path": "/groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-DG-20250809_ExPID19-02_2ndGel_C5_Atto488_40XW_002/crop-001.zarr",
+        "label_key": "labels/manual_gt-cell-final_lsd_proofread",
+        "bounding_box": [
+          [
+            751,
+            1382
+          ],
+          [
+            1282,
+            1913
+          ],
+          [
+            155,
+            381
+          ]
+        ]
+      },
+      {
+        "name": "liconn_expid82_box1",
+        "path": "/groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-ExPID82-1/crop-001_fullvol.zarr",
+        "label_key": "labels/proofread-cell-agglom-dense-v20240123",
+        "bounding_box": [
+          [
+            2461,
+            3485
+          ],
+          [
+            2938,
+            3962
+          ],
+          [
+            158,
+            1209
+          ]
+        ]
+      },
+      {
+        "name": "liconn_expid82_box2",
+        "path": "/groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-ExPID82-1/crop-001_fullvol.zarr",
+        "label_key": "labels/proofread-cell-agglom-dense-v20240123",
+        "bounding_box": [
+          [
+            2717,
+            3741
+          ],
+          [
+            6394,
+            7418
+          ],
+          [
+            158,
+            1209
+          ]
+        ]
+      },
+      {
+        "name": "flyid49_40xw006",
+        "path": "/groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-FlyID49-2ndgel-DUP-BIS-40XW006-20260625/crop-001.zarr",
+        "label_key": "labels/manual_gt-cell-final",
+        "bounding_box": [
+          [
+            911,
+            1393
+          ],
+          [
+            911,
+            1393
+          ],
+          [
+            350,
+            828
+          ]
+        ]
+      },
+      {
+        "name": "flyid49_40xw005_box2",
+        "path": "/groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-FlyID49-2ndgel-DUP-BIS-40XW005-20260625/crop-001.zarr",
+        "label_key": "labels/manual_gt-neuron-final",
+        "bounding_box": [
+          [
+            1079,
+            1547
+          ],
+          [
+            1267,
+            1740
+          ],
+          [
+            229,
+            412
+          ]
+        ]
+      },
+      {
+        "name": "phdye19_opticlobes",
+        "path": "/groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-matt-phDye19-Gel2-OpticLobes-60x/crop-001_fullvol.zarr",
+        "label_key": "labels/manual_gt-cell-final",
+        "bounding_box": [
+          [
+            1013,
+            1495
+          ],
+          [
+            1013,
+            1495
+          ],
+          [
+            580,
+            774
+          ]
+        ]
+      }
+    ],
+    "fit_data_config_path": "/groups/scicompsoft/home/orhane/projects/mia-evals/configs/exm_neuron_instance_v1/data/fit.yaml",
+    "fit_volumes": [
+      {
+        "name": "liconn_mouse_dg",
+        "path": "/groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-DG-20250809_ExPID19-02_2ndGel_C5_Atto488_40XW_002/crop-001.zarr",
+        "label_key": "labels/manual_gt-cell-final",
+        "bounding_box": [
+          [
+            1413,
+            1895
+          ],
+          [
+            514,
+            996
+          ],
+          [
+            83,
+            277
+          ]
+        ]
+      },
+      {
+        "name": "liconn_mouse_cortex",
+        "path": "/groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-cortex-20250822_ExPID09_2ndGel_30percentSucrose-Glycerol_40XW_003/crop-001.zarr",
+        "label_key": "labels/manual_gt-cell-final_halfB",
+        "bounding_box": [
+          [
+            1183,
+            1814
+          ],
+          [
+            1280,
+            1911
+          ],
+          [
+            157,
+            265
+          ]
+        ]
+      },
+      {
+        "name": "liconn_expid82_fit",
+        "path": "/groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-ExPID82-1/crop-001_fullvol.zarr",
+        "label_key": "labels/proofread-cell-agglom-dense-v20240123",
+        "bounding_box": [
+          [
+            413,
+            1437
+          ],
+          [
+            5754,
+            6778
+          ],
+          [
+            158,
+            1209
+          ]
+        ]
+      },
+      {
+        "name": "flyid49_40xw005",
+        "path": "/groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-FlyID49-2ndgel-DUP-BIS-40XW005-20260625/crop-001.zarr",
+        "label_key": "labels/manual_gt-cell-final",
+        "bounding_box": [
+          [
+            911,
+            1393
+          ],
+          [
+            911,
+            1393
+          ],
+          [
+            429,
+            623
+          ]
+        ]
+      }
+    ],
+    "notes": "Voxel metrics, not skeleton ones: these volumes ship dense label arrays and no skeletons, so panoptic\nquality ranks. The task holds the ExM test and fit volumes of lmd_neuron_instance_v3, as the same\nentries. Numbers from the two tasks do not compare.\n\nPredict with mia-train's predict.py --cover-box. The scored region of a volume is its whole box along the axes\nstored at 8 nm and, along the others, the largest centered part that whole tiles cover.\nThe fit volumes are fine-tuning volumes of lmd_ssl_v3_affinity or boxes inside them, so a model may have\ntrained on them.\n",
+    "route": "mws_min_affinity_size_filter"
+  },
+  "per_volume": {
+    "liconn_mouse_hippocampus": {
+      "voxel_instance": {
+        "pq": 0.39773057995760686,
+        "sq": 0.6854826283360269,
+        "rq": 0.5802197802197803,
+        "true_positive": 132.0,
+        "false_positive": 132.0,
+        "false_negative": 59.0,
+        "instances_truth": 191.0,
+        "instances_predicted": 264.0,
+        "voi_split": 0.5181039396956355,
+        "voi_merge": 0.5537884985558899,
+        "voi_sum": 1.0718924382515254,
+        "adapted_rand_error": 0.07925683959795915,
+        "iou_threshold": 0.5
+      }
+    },
+    "liconn_mouse_dg_box2": {
+      "voxel_instance": {
+        "pq": 0.37904832430693725,
+        "sq": 0.7580966486138745,
+        "rq": 0.5,
+        "true_positive": 265.0,
+        "false_positive": 258.0,
+        "false_negative": 272.0,
+        "instances_truth": 537.0,
+        "instances_predicted": 523.0,
+        "voi_split": 0.37618903954779803,
+        "voi_merge": 0.3662218545870193,
+        "voi_sum": 0.7424108941348173,
+        "adapted_rand_error": 0.13126387743517343,
+        "iou_threshold": 0.5
+      }
+    },
+    "liconn_expid82_box1": {
+      "voxel_instance": {
+        "pq": 0.33389860176226627,
+        "sq": 0.7667973324286828,
+        "rq": 0.4354457007625559,
+        "true_positive": 828.0,
+        "false_positive": 1480.0,
+        "false_negative": 667.0,
+        "instances_truth": 1495.0,
+        "instances_predicted": 2308.0,
+        "voi_split": 0.9206444547204562,
+        "voi_merge": 0.8038139938721205,
+        "voi_sum": 1.7244584485925767,
+        "adapted_rand_error": 0.5616028244286309,
+        "iou_threshold": 0.5
+      }
+    },
+    "liconn_expid82_box2": {
+      "voxel_instance": {
+        "pq": 0.3636501002828431,
+        "sq": 0.763131085599675,
+        "rq": 0.47652376786235057,
+        "true_positive": 817.0,
+        "false_positive": 1182.0,
+        "false_negative": 613.0,
+        "instances_truth": 1430.0,
+        "instances_predicted": 1999.0,
+        "voi_split": 0.8020265419150832,
+        "voi_merge": 0.792125587576745,
+        "voi_sum": 1.5941521294918282,
+        "adapted_rand_error": 0.3526391352172208,
+        "iou_threshold": 0.5
+      }
+    },
+    "flyid49_40xw006": {
+      "voxel_instance": {
+        "pq": 0.2611308003683386,
+        "sq": 0.7040291186401285,
+        "rq": 0.3709090909090909,
+        "true_positive": 51.0,
+        "false_positive": 87.0,
+        "false_negative": 86.0,
+        "instances_truth": 137.0,
+        "instances_predicted": 138.0,
+        "voi_split": 0.7608066255609449,
+        "voi_merge": 1.1704447730586924,
+        "voi_sum": 1.9312513986196373,
+        "adapted_rand_error": 0.30660243557466504,
+        "iou_threshold": 0.5
+      }
+    },
+    "flyid49_40xw005_box2": {
+      "voxel_instance": {
+        "pq": 0.26671931265838156,
+        "sq": 0.7358595322449991,
+        "rq": 0.36245954692556637,
+        "true_positive": 56.0,
+        "false_positive": 72.0,
+        "false_negative": 125.0,
+        "instances_truth": 181.0,
+        "instances_predicted": 128.0,
+        "voi_split": 0.3109985341434198,
+        "voi_merge": 0.4509881459831746,
+        "voi_sum": 0.7619866801265944,
+        "adapted_rand_error": 0.0615679698090672,
+        "iou_threshold": 0.5
+      }
+    },
+    "phdye19_opticlobes": {
+      "voxel_instance": {
+        "pq": 0.1838483937689652,
+        "sq": 0.669323058565139,
+        "rq": 0.27467811158798283,
+        "true_positive": 32.0,
+        "false_positive": 46.0,
+        "false_negative": 123.0,
+        "instances_truth": 155.0,
+        "instances_predicted": 78.0,
+        "voi_split": 0.8174706745857527,
+        "voi_merge": 2.476645607268657,
+        "voi_sum": 3.29411628185441,
+        "adapted_rand_error": 0.778619085347304,
+        "iou_threshold": 0.5
+      }
+    }
+  },
+  "provenance": {
+    "mia_evals_commit": "e1290175e0e088dea68b60b44c0b5d5ac20401c8 (dirty)",
+    "run_dir": "/nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v3_affinity/runs/lmd3aff__1c_exm_20261216_200720",
+    "resolved_config": {
+      "experiment_name": "lmd3aff__1c_exm",
+      "model": {
+        "name": "dinov3_vit3d",
+        "kwargs": {
+          "img_size": 256,
+          "patch_size": 8,
+          "in_chans": 1,
+          "embed_dim": 1024,
+          "depth": 24,
+          "num_heads": 16,
+          "n_storage_tokens": 4,
+          "layerscale_init": 1e-05,
+          "mask_k_bias": true,
+          "pos_embed_rope_dtype": "fp32",
+          "pos_embed_rope_type": "vanilla",
+          "drop_path_rate": 0.0,
+          "use_fa4": false,
+          "attn_max_score": 100000.0
+        }
+      },
+      "algorithm": {
+        "name": "affinity_seg",
+        "kwargs": {
+          "long_range": 10,
+          "decoder": "unetr",
+          "decoder_skip_layers": [
+            7,
+            15,
+            23
+          ],
+          "decoder_widths": [
+            16,
+            32,
+            64
+          ],
+          "decoder_image_skip": true,
+          "decoder_zero_init_output": false,
+          "split_disconnected": false
+        }
+      },
+      "data": {
+        "name": "miao_volumes",
+        "kwargs": {
+          "volumes": [
+            {
+              "name": "liconn_mouse_dg",
+              "path": "/groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-DG-20250809_ExPID19-02_2ndGel_C5_Atto488_40XW_002/crop-001.zarr",
+              "image_key": "raw",
+              "format": "zarr3",
+              "resolutions": null,
+              "resolution_sampling": null,
+              "exp_factor": 1.0,
+              "label_key": "labels/manual_gt-cell-final",
+              "label_fill": null,
+              "weight": 1.0,
+              "normalize": true,
+              "normalize_min": 295.0,
+              "normalize_max": 1085.0,
+              "normalize_clip": true,
+              "patch_normalize": false,
+              "bounding_box": [
+                [
+                  1413,
+                  1895
+                ],
+                [
+                  514,
+                  996
+                ],
+                [
+                  83,
+                  277
+                ]
+              ],
+              "fixed_axes": null
+            },
+            {
+              "name": "liconn_mouse_cortex",
+              "path": "/groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-cortex-20250822_ExPID09_2ndGel_30percentSucrose-Glycerol_40XW_003/crop-001.zarr",
+              "image_key": "raw",
+              "format": "zarr3",
+              "resolutions": null,
+              "resolution_sampling": null,
+              "exp_factor": 1.0,
+              "label_key": "labels/manual_gt-cell-final_halfB",
+              "label_fill": null,
+              "weight": 1.0,
+              "normalize": true,
+              "normalize_min": 165.0,
+              "normalize_max": 585.0,
+              "normalize_clip": true,
+              "patch_normalize": false,
+              "bounding_box": [
+                [
+                  1183,
+                  1814
+                ],
+                [
+                  1280,
+                  1911
+                ],
+                [
+                  157,
+                  265
+                ]
+              ],
+              "fixed_axes": null
+            },
+            {
+              "name": "liconn_expid82_a",
+              "path": "/groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-ExPID82-1/crop-001_fullvol.zarr",
+              "image_key": "raw",
+              "format": "zarr3",
+              "resolutions": null,
+              "resolution_sampling": null,
+              "exp_factor": 1.0,
+              "label_key": "labels/proofread-cell-agglom-dense-v20240123",
+              "label_fill": null,
+              "weight": 1.0,
+              "normalize": true,
+              "normalize_min": 1.0,
+              "normalize_max": 255.0,
+              "normalize_clip": true,
+              "patch_normalize": false,
+              "bounding_box": [
+                [
+                  300,
+                  2333
+                ],
+                [
+                  393,
+                  9070
+                ],
+                [
+                  158,
+                  1254
+                ]
+              ],
+              "fixed_axes": null
+            },
+            {
+              "name": "liconn_expid82_b",
+              "path": "/groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-ExPID82-1/crop-001_fullvol.zarr",
+              "image_key": "raw",
+              "format": "zarr3",
+              "resolutions": null,
+              "resolution_sampling": null,
+              "exp_factor": 1.0,
+              "label_key": "labels/proofread-cell-agglom-dense-v20240123",
+              "label_fill": null,
+              "weight": 1.0,
+              "normalize": true,
+              "normalize_min": 1.0,
+              "normalize_max": 255.0,
+              "normalize_clip": true,
+              "patch_normalize": false,
+              "bounding_box": [
+                [
+                  3869,
+                  7380
+                ],
+                [
+                  393,
+                  9070
+                ],
+                [
+                  158,
+                  1254
+                ]
+              ],
+              "fixed_axes": null
+            },
+            {
+              "name": "liconn_expid82_c",
+              "path": "/groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-ExPID82-1/crop-001_fullvol.zarr",
+              "image_key": "raw",
+              "format": "zarr3",
+              "resolutions": null,
+              "resolution_sampling": null,
+              "exp_factor": 1.0,
+              "label_key": "labels/proofread-cell-agglom-dense-v20240123",
+              "label_fill": null,
+              "weight": 1.0,
+              "normalize": true,
+              "normalize_min": 1.0,
+              "normalize_max": 255.0,
+              "normalize_clip": true,
+              "patch_normalize": false,
+              "bounding_box": [
+                [
+                  2333,
+                  3869
+                ],
+                [
+                  393,
+                  2810
+                ],
+                [
+                  158,
+                  1254
+                ]
+              ],
+              "fixed_axes": null
+            },
+            {
+              "name": "liconn_expid82_d",
+              "path": "/groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-ExPID82-1/crop-001_fullvol.zarr",
+              "image_key": "raw",
+              "format": "zarr3",
+              "resolutions": null,
+              "resolution_sampling": null,
+              "exp_factor": 1.0,
+              "label_key": "labels/proofread-cell-agglom-dense-v20240123",
+              "label_fill": null,
+              "weight": 1.0,
+              "normalize": true,
+              "normalize_min": 1.0,
+              "normalize_max": 255.0,
+              "normalize_clip": true,
+              "patch_normalize": false,
+              "bounding_box": [
+                [
+                  2333,
+                  3869
+                ],
+                [
+                  4090,
+                  6266
+                ],
+                [
+                  158,
+                  1254
+                ]
+              ],
+              "fixed_axes": null
+            },
+            {
+              "name": "liconn_expid82_e",
+              "path": "/groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-ExPID82-1/crop-001_fullvol.zarr",
+              "image_key": "raw",
+              "format": "zarr3",
+              "resolutions": null,
+              "resolution_sampling": null,
+              "exp_factor": 1.0,
+              "label_key": "labels/proofread-cell-agglom-dense-v20240123",
+              "label_fill": null,
+              "weight": 1.0,
+              "normalize": true,
+              "normalize_min": 1.0,
+              "normalize_max": 255.0,
+              "normalize_clip": true,
+              "patch_normalize": false,
+              "bounding_box": [
+                [
+                  2333,
+                  3869
+                ],
+                [
+                  7546,
+                  9070
+                ],
+                [
+                  158,
+                  1254
+                ]
+              ],
+              "fixed_axes": null
+            },
+            {
+              "name": "flyid49_40xw005",
+              "path": "/groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-FlyID49-2ndgel-DUP-BIS-40XW005-20260625/crop-001.zarr",
+              "image_key": "raw",
+              "format": "zarr3",
+              "resolutions": null,
+              "resolution_sampling": null,
+              "exp_factor": 1.0,
+              "label_key": "labels/manual_gt-cell-final",
+              "label_fill": null,
+              "weight": 1.0,
+              "normalize": true,
+              "normalize_min": 206.0,
+              "normalize_max": 1613.0,
+              "normalize_clip": true,
+              "patch_normalize": false,
+              "bounding_box": [
+                [
+                  911,
+                  1393
+                ],
+                [
+                  911,
+                  1393
+                ],
+                [
+                  429,
+                  623
+                ]
+              ],
+              "fixed_axes": null
+            },
+            {
+              "name": "flyid49_40xw002",
+              "path": "/groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-FlyID49-2ndgel-BIS-40XW002-20260625/crop-001_fullvol.zarr",
+              "image_key": "raw",
+              "format": "zarr3",
+              "resolutions": null,
+              "resolution_sampling": null,
+              "exp_factor": 1.0,
+              "label_key": "labels/manual_gt-cell-snap_11132026",
+              "label_fill": null,
+              "weight": 1.0,
+              "normalize": true,
+              "normalize_min": 221.0,
+              "normalize_max": 1489.0,
+              "normalize_clip": true,
+              "patch_normalize": false,
+              "bounding_box": [
+                [
+                  911,
+                  1393
+                ],
+                [
+                  911,
+                  1393
+                ],
+                [
+                  118,
+                  312
+                ]
+              ],
+              "fixed_axes": null
+            },
+            {
+              "name": "flyid49_mirrorscope_central",
+              "path": "/groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-FlyID49-mirrorscope-central-20260702/crop-001_central.zarr",
+              "image_key": "raw",
+              "format": "zarr3",
+              "resolutions": null,
+              "resolution_sampling": null,
+              "exp_factor": 1.0,
+              "label_key": "labels/manual_gt-cell-snap_10022026",
+              "label_fill": null,
+              "weight": 1.0,
+              "normalize": true,
+              "normalize_min": 650.0,
+              "normalize_max": 4988.0,
+              "normalize_clip": true,
+              "patch_normalize": false,
+              "bounding_box": [
+                [
+                  13719,
+                  14201
+                ],
+                [
+                  16025,
+                  16507
+                ],
+                [
+                  3570,
+                  3764
+                ]
+              ],
+              "fixed_axes": null
+            },
+            {
+              "name": "pps_261015_002_opticlobe",
+              "path": "/groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-matt-PPS-261015-002-OpticLobe-30x/crop-001_fullvol.zarr",
+              "image_key": "raw",
+              "format": "zarr3",
+              "resolutions": [
+                [
+                  6.4,
+                  6.4,
+                  6.4
+                ]
+              ],
+              "resolution_sampling": null,
+              "exp_factor": 1.0,
+              "label_key": "labels/manual_gt-cell-snap_11202026",
+              "label_fill": null,
+              "weight": 1.0,
+              "normalize": true,
+              "normalize_min": 2195.0,
+              "normalize_max": 7830.0,
+              "normalize_clip": true,
+              "patch_normalize": false,
+              "bounding_box": [
+                [
+                  1000,
+                  1482
+                ],
+                [
+                  1000,
+                  1482
+                ],
+                [
+                  807,
+                  1001
+                ]
+              ],
+              "fixed_axes": null
+            },
+            {
+              "name": "rubinlab_lobetm1",
+              "path": "/groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-rubinlab-30X_lobeTm1_NHS546_687um_lower-laser_n2/crop-001_fullvol.zarr",
+              "image_key": "raw",
+              "format": "zarr3",
+              "resolutions": [
+                [
+                  5.12,
+                  5.12,
+                  5.12
+                ]
+              ],
+              "resolution_sampling": null,
+              "exp_factor": 1.0,
+              "label_key": "labels/manual_gt-cell-final",
+              "label_fill": null,
+              "weight": 1.0,
+              "normalize": true,
+              "normalize_min": 336.0,
+              "normalize_max": 1585.0,
+              "normalize_clip": true,
+              "patch_normalize": false,
+              "bounding_box": [
+                [
+                  700,
+                  1181
+                ],
+                [
+                  700,
+                  1181
+                ],
+                [
+                  101,
+                  295
+                ]
+              ],
+              "fixed_axes": null
+            },
+            {
+              "name": "valentina_isim_16x",
+              "path": "/groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-rubinlab-Valentina-iSIM-Hari-101626/crop-001_16X_fullvol.zarr",
+              "image_key": "raw",
+              "format": "zarr3",
+              "resolutions": [
+                [
+                  6.4,
+                  6.4,
+                  6.4
+                ]
+              ],
+              "resolution_sampling": null,
+              "exp_factor": 1.0,
+              "label_key": "labels/manual_gt-cell-final",
+              "label_fill": null,
+              "weight": 1.0,
+              "normalize": true,
+              "normalize_min": 8.0,
+              "normalize_max": 18179.7,
+              "normalize_clip": true,
+              "patch_normalize": false,
+              "bounding_box": [
+                [
+                  518,
+                  1118
+                ],
+                [
+                  1333,
+                  1933
+                ],
+                [
+                  1719,
+                  2231
+                ]
+              ],
+              "fixed_axes": null
+            }
+          ],
+          "augment_fn": null,
+          "resolutions": [
+            [
+              8.0,
+              8.0,
+              8.0
+            ]
+          ],
+          "resolution_sampling": null,
+          "output_axes": "lcxyz",
+          "patch_size": [
+            256,
+            256,
+            256
+          ],
+          "bbox_mode": "absolute",
+          "samples_per_epoch": 1000000,
+          "tensorstore_context": {
+            "gcs_request_retries": {
+              "max_retries": 680
+            },
+            "http_request_retries": {
+              "max_retries": 680
+            }
+          },
+          "sampling": "random",
+          "size_weighting_exponent": 0.4,
+          "overlap": 0,
+          "label_margin": [
+            10,
+            10,
+            10
+          ],
+          "label_margin_fill": -1,
+          "sample_windows": false,
+          "image_dtype": "float32",
+          "chunk_aligned": false,
+          "defer_image_ops": true
+        }
+      },
+      "trainer": {
+        "max_steps": 250000,
+        "batch_size": 4,
+        "lr": 0.0003,
+        "weight_decay": 0.05,
+        "beta1": 0.9,
+        "beta2": 0.95,
+        "warmup_steps": 5000,
+        "min_lr_ratio": 0.001,
+        "grad_clip_norm": 1.0,
+        "lr_schedule": "linear",
+        "layerwise_lr_decay": 1.0,
+        "patch_embed_lr_mult": 1.0,
+        "final_weight_decay": null,
+        "zero_weight_decay_on_norm_and_bias": true,
+        "zero_weight_decay_on_lora": true,
+        "activation_checkpointing": false,
+        "peak_tflops": null,
+        "measure_mfu": false,
+        "profile": false,
+        "profile_start_step": 50,
+        "profile_steps": 6,
+        "profile_all_ranks": false,
+        "profile_memory": false,
+        "freeze_backbone_steps": 0,
+        "unfreeze_warmup_steps": 1000,
+        "freeze_encoder": false,
+        "precision": "bf16",
+        "compile": true,
+        "log_every": 1000,
+        "checkpoint_every": 25000,
+        "val_every": 10000,
+        "num_workers": 8,
+        "persistent_workers": false,
+        "prefetch_factor": 2,
+        "seed": 0
+      },
+      "parallelism": {
+        "dp_replicate": 1,
+        "dp_shard": 8,
+        "tp": 1,
+        "fsdp_unit_budget_gb": "auto"
+      },
+      "val_data": {
+        "name": "miao_volumes",
+        "kwargs": {
+          "volumes": [
+            {
+              "name": "liconn_mouse_dg",
+              "path": "/groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-DG-20250809_ExPID19-02_2ndGel_C5_Atto488_40XW_002/crop-001.zarr",
+              "image_key": "raw",
+              "format": "zarr3",
+              "resolutions": null,
+              "resolution_sampling": null,
+              "exp_factor": 1.0,
+              "label_key": "labels/manual_gt-cell-final",
+              "label_fill": null,
+              "weight": 1.0,
+              "normalize": true,
+              "normalize_min": 295.0,
+              "normalize_max": 1085.0,
+              "normalize_clip": true,
+              "patch_normalize": false,
+              "bounding_box": [
+                [
+                  1413,
+                  1895
+                ],
+                [
+                  514,
+                  996
+                ],
+                [
+                  83,
+                  277
+                ]
+              ],
+              "fixed_axes": null
+            },
+            {
+              "name": "liconn_mouse_cortex",
+              "path": "/groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-cortex-20250822_ExPID09_2ndGel_30percentSucrose-Glycerol_40XW_003/crop-001.zarr",
+              "image_key": "raw",
+              "format": "zarr3",
+              "resolutions": null,
+              "resolution_sampling": null,
+              "exp_factor": 1.0,
+              "label_key": "labels/manual_gt-cell-final_halfB",
+              "label_fill": null,
+              "weight": 1.0,
+              "normalize": true,
+              "normalize_min": 165.0,
+              "normalize_max": 585.0,
+              "normalize_clip": true,
+              "patch_normalize": false,
+              "bounding_box": [
+                [
+                  1183,
+                  1814
+                ],
+                [
+                  1280,
+                  1911
+                ],
+                [
+                  157,
+                  265
+                ]
+              ],
+              "fixed_axes": null
+            },
+            {
+              "name": "liconn_expid82_a",
+              "path": "/groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-ExPID82-1/crop-001_fullvol.zarr",
+              "image_key": "raw",
+              "format": "zarr3",
+              "resolutions": null,
+              "resolution_sampling": null,
+              "exp_factor": 1.0,
+              "label_key": "labels/proofread-cell-agglom-dense-v20240123",
+              "label_fill": null,
+              "weight": 1.0,
+              "normalize": true,
+              "normalize_min": 1.0,
+              "normalize_max": 255.0,
+              "normalize_clip": true,
+              "patch_normalize": false,
+              "bounding_box": [
+                [
+                  300,
+                  2333
+                ],
+                [
+                  393,
+                  9070
+                ],
+                [
+                  158,
+                  1254
+                ]
+              ],
+              "fixed_axes": null
+            },
+            {
+              "name": "liconn_expid82_b",
+              "path": "/groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-ExPID82-1/crop-001_fullvol.zarr",
+              "image_key": "raw",
+              "format": "zarr3",
+              "resolutions": null,
+              "resolution_sampling": null,
+              "exp_factor": 1.0,
+              "label_key": "labels/proofread-cell-agglom-dense-v20240123",
+              "label_fill": null,
+              "weight": 1.0,
+              "normalize": true,
+              "normalize_min": 1.0,
+              "normalize_max": 255.0,
+              "normalize_clip": true,
+              "patch_normalize": false,
+              "bounding_box": [
+                [
+                  3869,
+                  7380
+                ],
+                [
+                  393,
+                  9070
+                ],
+                [
+                  158,
+                  1254
+                ]
+              ],
+              "fixed_axes": null
+            },
+            {
+              "name": "liconn_expid82_c",
+              "path": "/groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-ExPID82-1/crop-001_fullvol.zarr",
+              "image_key": "raw",
+              "format": "zarr3",
+              "resolutions": null,
+              "resolution_sampling": null,
+              "exp_factor": 1.0,
+              "label_key": "labels/proofread-cell-agglom-dense-v20240123",
+              "label_fill": null,
+              "weight": 1.0,
+              "normalize": true,
+              "normalize_min": 1.0,
+              "normalize_max": 255.0,
+              "normalize_clip": true,
+              "patch_normalize": false,
+              "bounding_box": [
+                [
+                  2333,
+                  3869
+                ],
+                [
+                  393,
+                  2810
+                ],
+                [
+                  158,
+                  1254
+                ]
+              ],
+              "fixed_axes": null
+            },
+            {
+              "name": "liconn_expid82_d",
+              "path": "/groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-ExPID82-1/crop-001_fullvol.zarr",
+              "image_key": "raw",
+              "format": "zarr3",
+              "resolutions": null,
+              "resolution_sampling": null,
+              "exp_factor": 1.0,
+              "label_key": "labels/proofread-cell-agglom-dense-v20240123",
+              "label_fill": null,
+              "weight": 1.0,
+              "normalize": true,
+              "normalize_min": 1.0,
+              "normalize_max": 255.0,
+              "normalize_clip": true,
+              "patch_normalize": false,
+              "bounding_box": [
+                [
+                  2333,
+                  3869
+                ],
+                [
+                  4090,
+                  6266
+                ],
+                [
+                  158,
+                  1254
+                ]
+              ],
+              "fixed_axes": null
+            },
+            {
+              "name": "liconn_expid82_e",
+              "path": "/groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-ExPID82-1/crop-001_fullvol.zarr",
+              "image_key": "raw",
+              "format": "zarr3",
+              "resolutions": null,
+              "resolution_sampling": null,
+              "exp_factor": 1.0,
+              "label_key": "labels/proofread-cell-agglom-dense-v20240123",
+              "label_fill": null,
+              "weight": 1.0,
+              "normalize": true,
+              "normalize_min": 1.0,
+              "normalize_max": 255.0,
+              "normalize_clip": true,
+              "patch_normalize": false,
+              "bounding_box": [
+                [
+                  2333,
+                  3869
+                ],
+                [
+                  7546,
+                  9070
+                ],
+                [
+                  158,
+                  1254
+                ]
+              ],
+              "fixed_axes": null
+            },
+            {
+              "name": "flyid49_40xw005",
+              "path": "/groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-FlyID49-2ndgel-DUP-BIS-40XW005-20260625/crop-001.zarr",
+              "image_key": "raw",
+              "format": "zarr3",
+              "resolutions": null,
+              "resolution_sampling": null,
+              "exp_factor": 1.0,
+              "label_key": "labels/manual_gt-cell-final",
+              "label_fill": null,
+              "weight": 1.0,
+              "normalize": true,
+              "normalize_min": 206.0,
+              "normalize_max": 1613.0,
+              "normalize_clip": true,
+              "patch_normalize": false,
+              "bounding_box": [
+                [
+                  911,
+                  1393
+                ],
+                [
+                  911,
+                  1393
+                ],
+                [
+                  429,
+                  623
+                ]
+              ],
+              "fixed_axes": null
+            },
+            {
+              "name": "flyid49_40xw002",
+              "path": "/groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-FlyID49-2ndgel-BIS-40XW002-20260625/crop-001_fullvol.zarr",
+              "image_key": "raw",
+              "format": "zarr3",
+              "resolutions": null,
+              "resolution_sampling": null,
+              "exp_factor": 1.0,
+              "label_key": "labels/manual_gt-cell-snap_11132026",
+              "label_fill": null,
+              "weight": 1.0,
+              "normalize": true,
+              "normalize_min": 221.0,
+              "normalize_max": 1489.0,
+              "normalize_clip": true,
+              "patch_normalize": false,
+              "bounding_box": [
+                [
+                  911,
+                  1393
+                ],
+                [
+                  911,
+                  1393
+                ],
+                [
+                  118,
+                  312
+                ]
+              ],
+              "fixed_axes": null
+            },
+            {
+              "name": "flyid49_mirrorscope_central",
+              "path": "/groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-FlyID49-mirrorscope-central-20260702/crop-001_central.zarr",
+              "image_key": "raw",
+              "format": "zarr3",
+              "resolutions": null,
+              "resolution_sampling": null,
+              "exp_factor": 1.0,
+              "label_key": "labels/manual_gt-cell-snap_10022026",
+              "label_fill": null,
+              "weight": 1.0,
+              "normalize": true,
+              "normalize_min": 650.0,
+              "normalize_max": 4988.0,
+              "normalize_clip": true,
+              "patch_normalize": false,
+              "bounding_box": [
+                [
+                  13719,
+                  14201
+                ],
+                [
+                  16025,
+                  16507
+                ],
+                [
+                  3570,
+                  3764
+                ]
+              ],
+              "fixed_axes": null
+            },
+            {
+              "name": "pps_261015_002_opticlobe",
+              "path": "/groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-matt-PPS-261015-002-OpticLobe-30x/crop-001_fullvol.zarr",
+              "image_key": "raw",
+              "format": "zarr3",
+              "resolutions": [
+                [
+                  6.4,
+                  6.4,
+                  6.4
+                ]
+              ],
+              "resolution_sampling": null,
+              "exp_factor": 1.0,
+              "label_key": "labels/manual_gt-cell-snap_11202026",
+              "label_fill": null,
+              "weight": 1.0,
+              "normalize": true,
+              "normalize_min": 2195.0,
+              "normalize_max": 7830.0,
+              "normalize_clip": true,
+              "patch_normalize": false,
+              "bounding_box": [
+                [
+                  1000,
+                  1482
+                ],
+                [
+                  1000,
+                  1482
+                ],
+                [
+                  807,
+                  1001
+                ]
+              ],
+              "fixed_axes": null
+            },
+            {
+              "name": "rubinlab_lobetm1",
+              "path": "/groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-rubinlab-30X_lobeTm1_NHS546_687um_lower-laser_n2/crop-001_fullvol.zarr",
+              "image_key": "raw",
+              "format": "zarr3",
+              "resolutions": [
+                [
+                  5.12,
+                  5.12,
+                  5.12
+                ]
+              ],
+              "resolution_sampling": null,
+              "exp_factor": 1.0,
+              "label_key": "labels/manual_gt-cell-final",
+              "label_fill": null,
+              "weight": 1.0,
+              "normalize": true,
+              "normalize_min": 336.0,
+              "normalize_max": 1585.0,
+              "normalize_clip": true,
+              "patch_normalize": false,
+              "bounding_box": [
+                [
+                  700,
+                  1181
+                ],
+                [
+                  700,
+                  1181
+                ],
+                [
+                  101,
+                  295
+                ]
+              ],
+              "fixed_axes": null
+            },
+            {
+              "name": "valentina_isim_16x",
+              "path": "/groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-rubinlab-Valentina-iSIM-Hari-101626/crop-001_16X_fullvol.zarr",
+              "image_key": "raw",
+              "format": "zarr3",
+              "resolutions": [
+                [
+                  6.4,
+                  6.4,
+                  6.4
+                ]
+              ],
+              "resolution_sampling": null,
+              "exp_factor": 1.0,
+              "label_key": "labels/manual_gt-cell-final",
+              "label_fill": null,
+              "weight": 1.0,
+              "normalize": true,
+              "normalize_min": 8.0,
+              "normalize_max": 18179.7,
+              "normalize_clip": true,
+              "patch_normalize": false,
+              "bounding_box": [
+                [
+                  518,
+                  1118
+                ],
+                [
+                  1333,
+                  1933
+                ],
+                [
+                  1719,
+                  2231
+                ]
+              ],
+              "fixed_axes": null
+            }
+          ],
+          "augment_fn": null,
+          "resolutions": [
+            [
+              8.0,
+              8.0,
+              8.0
+            ]
+          ],
+          "resolution_sampling": null,
+          "output_axes": "lcxyz",
+          "patch_size": [
+            256,
+            256,
+            256
+          ],
+          "bbox_mode": "absolute",
+          "samples_per_epoch": 128,
+          "tensorstore_context": {
+            "gcs_request_retries": {
+              "max_retries": 680
+            },
+            "http_request_retries": {
+              "max_retries": 680
+            }
+          },
+          "sampling": "random",
+          "size_weighting_exponent": 0.4,
+          "overlap": 0,
+          "label_margin": [
+            10,
+            10,
+            10
+          ],
+          "label_margin_fill": -1,
+          "sample_windows": false,
+          "image_dtype": "float32",
+          "chunk_aligned": false,
+          "defer_image_ops": true
+        }
+      },
+      "init": {
+        "path": "/nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v3/runs/lmd3__1c_exm_20261130_082130/checkpoints/step_250000",
+        "prefix": "model.",
+        "inflate_2d_to_3d": false,
+        "skip": [],
+        "strict": true,
+        "allow_unused": false,
+        "target": "model",
+        "merge_lora": false
+      },
+      "augment": {
+        "rotate": "inplane",
+        "drop_slice_prob": 0.05,
+        "shift_slice_prob": 0.05,
+        "shift_magnitude": 10,
+        "intensity": true,
+        "mul_intensity": 0.1,
+        "add_intensity": 0.1,
+        "noise_scale": 0.5,
+        "elastic_prob": 0.0,
+        "elastic_spacing": 64,
+        "elastic_sigma": 4.0
+      },
+      "lora": {
+        "rank": 0,
+        "alpha": 0.0,
+        "targets": [
+          "attn_qkv",
+          "attn_proj"
+        ],
+        "train_stem": true,
+        "train_norms": true,
+        "train_tokens": true
+      }
+    },
+    "producer_commit": "no git repository at /nrs/scicompsoft/orhane/probes/mia-train-pinned/22b45f9; run provenance unavailable",
+    "lineage": [
+      {
+        "kind": "run",
+        "experiment": "lmd_ssl_v3_affinity",
+        "config": "1c_exm",
+        "run": "lmd3aff__1c_exm_20261216_200720",
+        "run_dir": "/nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v3_affinity/runs/lmd3aff__1c_exm_20261216_200720",
+        "algorithm": "affinity_seg",
+        "decoder": "unetr",
+        "model": "dinov3_vit3d",
+        "patch_size": 8,
+        "window": 256,
+        "steps": 250000,
+        "seed": 0
+      },
+      {
+        "kind": "run",
+        "experiment": "lmd_ssl_v3",
+        "config": "1c_exm",
+        "run": "lmd3__1c_exm_20261130_082130",
+        "run_dir": "/nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v3/runs/lmd3__1c_exm_20261130_082130",
+        "step": 250000,
+        "algorithm": "simmim",
+        "model": "dinov3_vit3d",
+        "patch_size": 8,
+        "window": 256,
+        "steps": 250000,
+        "seed": 0
+      },
+      {
+        "kind": "checkpoint",
+        "path": "/groups/miaai/miaai/pretrained_models/dinov3/dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth"
+      }
+    ]
+  },
+  "views": {
+    "flyid49_40xw005_box2": {
+      "overlay": "https://fileglancer.int.janelia.org/neuroglancer/#!%7B%22layers%22%3A%5B%7B%22type%22%3A%22image%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/9CZMteclq1ZasXfp/groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-FlyID49-2ndgel-DUP-BIS-40XW005-20260625/crop-001.zarr/raw/%7Czarr3%3A%22%2C%22name%22%3A%22raw%22%2C%22shaderControls%22%3A%7B%22normalized%22%3A%7B%22range%22%3A%5B206.0%2C1613.0%5D%7D%7D%7D%2C%7B%22type%22%3A%22segmentation%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/dLLjve-fpPGXhnVi/nrs/scicompsoft/orhane/mia-evals/exm_neuron_instance_v1/scored/lmd3aff__1c_exm_20261216_200720.step100000.mws_min_affinity_size_filter/flyid49_40xw005_box2.zarr/%7Czarr3%3A%22%2C%22name%22%3A%22lmd3aff__1c_exm_20261216_200720.step100000.mws_min_affinity_size_filter%22%7D%2C%7B%22type%22%3A%22segmentation%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/dLLjve-fpPGXhnVi/nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v3_affinity/eval/1c_exm/step100000/test/flyid49_40xw005_box2.gt.zarr/%7Czarr3%3A%22%2C%22name%22%3A%22truth%22%2C%22visible%22%3Afalse%7D%5D%2C%22selectedLayer%22%3A%7B%22visible%22%3Atrue%2C%22layer%22%3A%22lmd3aff__1c_exm_20261216_200720.step100000.mws_min_affinity_size_filter%22%7D%2C%22gpuMemoryLimit%22%3A4000000000%2C%22systemMemoryLimit%22%3A8000000000%2C%22layout%22%3A%224panel-alt%22%2C%22dimensions%22%3A%7B%22z%22%3A%5B8.007812500000001e-09%2C%22m%22%5D%2C%22y%22%3A%5B8.013916215972907e-09%2C%22m%22%5D%2C%22x%22%3A%5B8.013916215972907e-09%2C%22m%22%5D%7D%2C%22position%22%3A%5B499.2317073170732%2C952.579207920792%2C832.1831683168316%5D%7D",
+      "side_by_side": "https://fileglancer.int.janelia.org/neuroglancer/#!%7B%22layers%22%3A%5B%7B%22type%22%3A%22image%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/9CZMteclq1ZasXfp/groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-FlyID49-2ndgel-DUP-BIS-40XW005-20260625/crop-001.zarr/raw/%7Czarr3%3A%22%2C%22name%22%3A%22raw%22%2C%22shaderControls%22%3A%7B%22normalized%22%3A%7B%22range%22%3A%5B206.0%2C1613.0%5D%7D%7D%7D%2C%7B%22type%22%3A%22segmentation%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/dLLjve-fpPGXhnVi/nrs/scicompsoft/orhane/mia-evals/exm_neuron_instance_v1/scored/lmd3aff__1c_exm_20261216_200720.step100000.mws_min_affinity_size_filter/flyid49_40xw005_box2.zarr/%7Czarr3%3A%22%2C%22name%22%3A%22lmd3aff__1c_exm_20261216_200720.step100000.mws_min_affinity_size_filter%22%7D%2C%7B%22type%22%3A%22segmentation%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/dLLjve-fpPGXhnVi/nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v3_affinity/eval/1c_exm/step100000/test/flyid49_40xw005_box2.gt.zarr/%7Czarr3%3A%22%2C%22name%22%3A%22truth%22%2C%22visible%22%3Atrue%7D%5D%2C%22selectedLayer%22%3A%7B%22visible%22%3Atrue%2C%22layer%22%3A%22lmd3aff__1c_exm_20261216_200720.step100000.mws_min_affinity_size_filter%22%7D%2C%22gpuMemoryLimit%22%3A4000000000%2C%22systemMemoryLimit%22%3A8000000000%2C%22layout%22%3A%7B%22type%22%3A%22row%22%2C%22children%22%3A%5B%7B%22type%22%3A%22viewer%22%2C%22layers%22%3A%5B%22raw%22%2C%22truth%22%5D%2C%22layout%22%3A%22xy%22%7D%2C%7B%22type%22%3A%22viewer%22%2C%22layers%22%3A%5B%22raw%22%2C%22lmd3aff__1c_exm_20261216_200720.step100000.mws_min_affinity_size_filter%22%5D%2C%22layout%22%3A%22xy%22%7D%5D%7D%2C%22dimensions%22%3A%7B%22z%22%3A%5B8.007812500000001e-09%2C%22m%22%5D%2C%22y%22%3A%5B8.013916215972907e-09%2C%22m%22%5D%2C%22x%22%3A%5B8.013916215972907e-09%2C%22m%22%5D%7D%2C%22position%22%3A%5B499.2317073170732%2C952.579207920792%2C832.1831683168316%5D%7D",
+      "shows": "scored"
+    },
+    "flyid49_40xw006": {
+      "overlay": "https://fileglancer.int.janelia.org/neuroglancer/#!%7B%22layers%22%3A%5B%7B%22type%22%3A%22image%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/9CZMteclq1ZasXfp/groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-FlyID49-2ndgel-DUP-BIS-40XW006-20260625/crop-001.zarr/raw/%7Czarr3%3A%22%2C%22name%22%3A%22raw%22%2C%22shaderControls%22%3A%7B%22normalized%22%3A%7B%22range%22%3A%5B210.0%2C1475.0%5D%7D%7D%7D%2C%7B%22type%22%3A%22segmentation%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/dLLjve-fpPGXhnVi/nrs/scicompsoft/orhane/mia-evals/exm_neuron_instance_v1/scored/lmd3aff__1c_exm_20261216_200720.step100000.mws_min_affinity_size_filter/flyid49_40xw006.zarr/%7Czarr3%3A%22%2C%22name%22%3A%22lmd3aff__1c_exm_20261216_200720.step100000.mws_min_affinity_size_filter%22%7D%2C%7B%22type%22%3A%22segmentation%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/dLLjve-fpPGXhnVi/nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v3_affinity/eval/1c_exm/step100000/test/flyid49_40xw006.gt.zarr/%7Czarr3%3A%22%2C%22name%22%3A%22truth%22%2C%22visible%22%3Afalse%7D%5D%2C%22selectedLayer%22%3A%7B%22visible%22%3Atrue%2C%22layer%22%3A%22lmd3aff__1c_exm_20261216_200720.step100000.mws_min_affinity_size_filter%22%7D%2C%22gpuMemoryLimit%22%3A4000000000%2C%22systemMemoryLimit%22%3A8000000000%2C%22layout%22%3A%224panel-alt%22%2C%22dimensions%22%3A%7B%22z%22%3A%5B8.007812500000001e-09%2C%22m%22%5D%2C%22y%22%3A%5B8.013916215972907e-09%2C%22m%22%5D%2C%22x%22%3A%5B8.013916215972907e-09%2C%22m%22%5D%7D%2C%22position%22%3A%5B919.1341463414634%2C730.1633663366335%2C730.1633663366335%5D%7D",
+      "side_by_side": "https://fileglancer.int.janelia.org/neuroglancer/#!%7B%22layers%22%3A%5B%7B%22type%22%3A%22image%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/9CZMteclq1ZasXfp/groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-FlyID49-2ndgel-DUP-BIS-40XW006-20260625/crop-001.zarr/raw/%7Czarr3%3A%22%2C%22name%22%3A%22raw%22%2C%22shaderControls%22%3A%7B%22normalized%22%3A%7B%22range%22%3A%5B210.0%2C1475.0%5D%7D%7D%7D%2C%7B%22type%22%3A%22segmentation%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/dLLjve-fpPGXhnVi/nrs/scicompsoft/orhane/mia-evals/exm_neuron_instance_v1/scored/lmd3aff__1c_exm_20261216_200720.step100000.mws_min_affinity_size_filter/flyid49_40xw006.zarr/%7Czarr3%3A%22%2C%22name%22%3A%22lmd3aff__1c_exm_20261216_200720.step100000.mws_min_affinity_size_filter%22%7D%2C%7B%22type%22%3A%22segmentation%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/dLLjve-fpPGXhnVi/nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v3_affinity/eval/1c_exm/step100000/test/flyid49_40xw006.gt.zarr/%7Czarr3%3A%22%2C%22name%22%3A%22truth%22%2C%22visible%22%3Atrue%7D%5D%2C%22selectedLayer%22%3A%7B%22visible%22%3Atrue%2C%22layer%22%3A%22lmd3aff__1c_exm_20261216_200720.step100000.mws_min_affinity_size_filter%22%7D%2C%22gpuMemoryLimit%22%3A4000000000%2C%22systemMemoryLimit%22%3A8000000000%2C%22layout%22%3A%7B%22type%22%3A%22row%22%2C%22children%22%3A%5B%7B%22type%22%3A%22viewer%22%2C%22layers%22%3A%5B%22raw%22%2C%22truth%22%5D%2C%22layout%22%3A%22xy%22%7D%2C%7B%22type%22%3A%22viewer%22%2C%22layers%22%3A%5B%22raw%22%2C%22lmd3aff__1c_exm_20261216_200720.step100000.mws_min_affinity_size_filter%22%5D%2C%22layout%22%3A%22xy%22%7D%5D%7D%2C%22dimensions%22%3A%7B%22z%22%3A%5B8.007812500000001e-09%2C%22m%22%5D%2C%22y%22%3A%5B8.013916215972907e-09%2C%22m%22%5D%2C%22x%22%3A%5B8.013916215972907e-09%2C%22m%22%5D%7D%2C%22position%22%3A%5B919.1341463414634%2C730.1633663366335%2C730.1633663366335%5D%7D",
+      "shows": "scored"
+    },
+    "liconn_expid82_box1": {
+      "overlay": "https://fileglancer.int.janelia.org/neuroglancer/#!%7B%22layers%22%3A%5B%7B%22type%22%3A%22image%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/9CZMteclq1ZasXfp/groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-ExPID82-1/crop-001_fullvol.zarr/raw/%7Czarr3%3A%22%2C%22name%22%3A%22raw%22%2C%22shaderControls%22%3A%7B%22normalized%22%3A%7B%22range%22%3A%5B1.0%2C255.0%5D%7D%7D%7D%2C%7B%22type%22%3A%22segmentation%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/dLLjve-fpPGXhnVi/nrs/scicompsoft/orhane/mia-evals/exm_neuron_instance_v1/scored/lmd3aff__1c_exm_20261216_200720.step100000.mws_min_affinity_size_filter/liconn_expid82_box1.zarr/%7Czarr3%3A%22%2C%22name%22%3A%22lmd3aff__1c_exm_20261216_200720.step100000.mws_min_affinity_size_filter%22%7D%2C%7B%22type%22%3A%22segmentation%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/dLLjve-fpPGXhnVi/nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v3_affinity/eval/1c_exm/step100000/test/liconn_expid82_box1.gt.zarr/%7Czarr3%3A%22%2C%22name%22%3A%22truth%22%2C%22visible%22%3Afalse%7D%5D%2C%22selectedLayer%22%3A%7B%22visible%22%3Atrue%2C%22layer%22%3A%22lmd3aff__1c_exm_20261216_200720.step100000.mws_min_affinity_size_filter%22%7D%2C%22gpuMemoryLimit%22%3A4000000000%2C%22systemMemoryLimit%22%3A8000000000%2C%22layout%22%3A%224panel-alt%22%2C%22dimensions%22%3A%7B%22z%22%3A%5B8.095855e-09%2C%22m%22%5D%2C%22y%22%3A%5B8.039892402312502e-09%2C%22m%22%5D%2C%22x%22%3A%5B8.039892402312502e-09%2C%22m%22%5D%7D%2C%22position%22%3A%5B1092.5%2C4165.933962264151%2C3589.9339622641505%5D%7D",
+      "side_by_side": "https://fileglancer.int.janelia.org/neuroglancer/#!%7B%22layers%22%3A%5B%7B%22type%22%3A%22image%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/9CZMteclq1ZasXfp/groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-ExPID82-1/crop-001_fullvol.zarr/raw/%7Czarr3%3A%22%2C%22name%22%3A%22raw%22%2C%22shaderControls%22%3A%7B%22normalized%22%3A%7B%22range%22%3A%5B1.0%2C255.0%5D%7D%7D%7D%2C%7B%22type%22%3A%22segmentation%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/dLLjve-fpPGXhnVi/nrs/scicompsoft/orhane/mia-evals/exm_neuron_instance_v1/scored/lmd3aff__1c_exm_20261216_200720.step100000.mws_min_affinity_size_filter/liconn_expid82_box1.zarr/%7Czarr3%3A%22%2C%22name%22%3A%22lmd3aff__1c_exm_20261216_200720.step100000.mws_min_affinity_size_filter%22%7D%2C%7B%22type%22%3A%22segmentation%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/dLLjve-fpPGXhnVi/nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v3_affinity/eval/1c_exm/step100000/test/liconn_expid82_box1.gt.zarr/%7Czarr3%3A%22%2C%22name%22%3A%22truth%22%2C%22visible%22%3Atrue%7D%5D%2C%22selectedLayer%22%3A%7B%22visible%22%3Atrue%2C%22layer%22%3A%22lmd3aff__1c_exm_20261216_200720.step100000.mws_min_affinity_size_filter%22%7D%2C%22gpuMemoryLimit%22%3A4000000000%2C%22systemMemoryLimit%22%3A8000000000%2C%22layout%22%3A%7B%22type%22%3A%22row%22%2C%22children%22%3A%5B%7B%22type%22%3A%22viewer%22%2C%22layers%22%3A%5B%22raw%22%2C%22truth%22%5D%2C%22layout%22%3A%22xy%22%7D%2C%7B%22type%22%3A%22viewer%22%2C%22layers%22%3A%5B%22raw%22%2C%22lmd3aff__1c_exm_20261216_200720.step100000.mws_min_affinity_size_filter%22%5D%2C%22layout%22%3A%22xy%22%7D%5D%7D%2C%22dimensions%22%3A%7B%22z%22%3A%5B8.095855e-09%2C%22m%22%5D%2C%22y%22%3A%5B8.039892402312502e-09%2C%22m%22%5D%2C%22x%22%3A%5B8.039892402312502e-09%2C%22m%22%5D%7D%2C%22position%22%3A%5B1092.5%2C4165.933962264151%2C3589.9339622641505%5D%7D",
+      "shows": "scored"
+    },
+    "liconn_expid82_box2": {
+      "overlay": "https://fileglancer.int.janelia.org/neuroglancer/#!%7B%22layers%22%3A%5B%7B%22type%22%3A%22image%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/9CZMteclq1ZasXfp/groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-ExPID82-1/crop-001_fullvol.zarr/raw/%7Czarr3%3A%22%2C%22name%22%3A%22raw%22%2C%22shaderControls%22%3A%7B%22normalized%22%3A%7B%22range%22%3A%5B1.0%2C255.0%5D%7D%7D%7D%2C%7B%22type%22%3A%22segmentation%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/dLLjve-fpPGXhnVi/nrs/scicompsoft/orhane/mia-evals/exm_neuron_instance_v1/scored/lmd3aff__1c_exm_20261216_200720.step100000.mws_min_affinity_size_filter/liconn_expid82_box2.zarr/%7Czarr3%3A%22%2C%22name%22%3A%22lmd3aff__1c_exm_20261216_200720.step100000.mws_min_affinity_size_filter%22%7D%2C%7B%22type%22%3A%22segmentation%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/dLLjve-fpPGXhnVi/nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v3_affinity/eval/1c_exm/step100000/test/liconn_expid82_box2.gt.zarr/%7Czarr3%3A%22%2C%22name%22%3A%22truth%22%2C%22visible%22%3Afalse%7D%5D%2C%22selectedLayer%22%3A%7B%22visible%22%3Atrue%2C%22layer%22%3A%22lmd3aff__1c_exm_20261216_200720.step100000.mws_min_affinity_size_filter%22%7D%2C%22gpuMemoryLimit%22%3A4000000000%2C%22systemMemoryLimit%22%3A8000000000%2C%22layout%22%3A%224panel-alt%22%2C%22dimensions%22%3A%7B%22z%22%3A%5B8.095855e-09%2C%22m%22%5D%2C%22y%22%3A%5B8.039892402312502e-09%2C%22m%22%5D%2C%22x%22%3A%5B8.039892402312502e-09%2C%22m%22%5D%7D%2C%22position%22%3A%5B1092.5%2C8339.216981132075%2C3899.0660377358486%5D%7D",
+      "side_by_side": "https://fileglancer.int.janelia.org/neuroglancer/#!%7B%22layers%22%3A%5B%7B%22type%22%3A%22image%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/9CZMteclq1ZasXfp/groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-ExPID82-1/crop-001_fullvol.zarr/raw/%7Czarr3%3A%22%2C%22name%22%3A%22raw%22%2C%22shaderControls%22%3A%7B%22normalized%22%3A%7B%22range%22%3A%5B1.0%2C255.0%5D%7D%7D%7D%2C%7B%22type%22%3A%22segmentation%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/dLLjve-fpPGXhnVi/nrs/scicompsoft/orhane/mia-evals/exm_neuron_instance_v1/scored/lmd3aff__1c_exm_20261216_200720.step100000.mws_min_affinity_size_filter/liconn_expid82_box2.zarr/%7Czarr3%3A%22%2C%22name%22%3A%22lmd3aff__1c_exm_20261216_200720.step100000.mws_min_affinity_size_filter%22%7D%2C%7B%22type%22%3A%22segmentation%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/dLLjve-fpPGXhnVi/nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v3_affinity/eval/1c_exm/step100000/test/liconn_expid82_box2.gt.zarr/%7Czarr3%3A%22%2C%22name%22%3A%22truth%22%2C%22visible%22%3Atrue%7D%5D%2C%22selectedLayer%22%3A%7B%22visible%22%3Atrue%2C%22layer%22%3A%22lmd3aff__1c_exm_20261216_200720.step100000.mws_min_affinity_size_filter%22%7D%2C%22gpuMemoryLimit%22%3A4000000000%2C%22systemMemoryLimit%22%3A8000000000%2C%22layout%22%3A%7B%22type%22%3A%22row%22%2C%22children%22%3A%5B%7B%22type%22%3A%22viewer%22%2C%22layers%22%3A%5B%22raw%22%2C%22truth%22%5D%2C%22layout%22%3A%22xy%22%7D%2C%7B%22type%22%3A%22viewer%22%2C%22layers%22%3A%5B%22raw%22%2C%22lmd3aff__1c_exm_20261216_200720.step100000.mws_min_affinity_size_filter%22%5D%2C%22layout%22%3A%22xy%22%7D%5D%7D%2C%22dimensions%22%3A%7B%22z%22%3A%5B8.095855e-09%2C%22m%22%5D%2C%22y%22%3A%5B8.039892402312502e-09%2C%22m%22%5D%2C%22x%22%3A%5B8.039892402312502e-09%2C%22m%22%5D%7D%2C%22position%22%3A%5B1092.5%2C8339.216981132075%2C3899.0660377358486%5D%7D",
+      "shows": "scored"
+    },
+    "liconn_mouse_dg_box2": {
+      "overlay": "https://fileglancer.int.janelia.org/neuroglancer/#!%7B%22layers%22%3A%5B%7B%22type%22%3A%22image%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/9CZMteclq1ZasXfp/groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-DG-20250809_ExPID19-02_2ndGel_C5_Atto488_40XW_002/crop-001.zarr/raw/%7Czarr3%3A%22%2C%22name%22%3A%22raw%22%2C%22shaderControls%22%3A%7B%22normalized%22%3A%7B%22range%22%3A%5B295.0%2C1085.0%5D%7D%7D%7D%2C%7B%22type%22%3A%22segmentation%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/dLLjve-fpPGXhnVi/nrs/scicompsoft/orhane/mia-evals/exm_neuron_instance_v1/scored/lmd3aff__1c_exm_20261216_200720.step100000.mws_min_affinity_size_filter/liconn_mouse_dg_box2.zarr/%7Czarr3%3A%22%2C%22name%22%3A%22lmd3aff__1c_exm_20261216_200720.step100000.mws_min_affinity_size_filter%22%7D%2C%7B%22type%22%3A%22segmentation%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/dLLjve-fpPGXhnVi/nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v3_affinity/eval/1c_exm/step100000/test/liconn_mouse_dg_box2.gt.zarr/%7Czarr3%3A%22%2C%22name%22%3A%22truth%22%2C%22visible%22%3Afalse%7D%5D%2C%22selectedLayer%22%3A%7B%22visible%22%3Atrue%2C%22layer%22%3A%22lmd3aff__1c_exm_20261216_200720.step100000.mws_min_affinity_size_filter%22%7D%2C%22gpuMemoryLimit%22%3A4000000000%2C%22systemMemoryLimit%22%3A8000000000%2C%22layout%22%3A%224panel-alt%22%2C%22dimensions%22%3A%7B%22x%22%3A%5B8.046321777343751e-09%2C%22m%22%5D%2C%22y%22%3A%5B8.046321777343751e-09%2C%22m%22%5D%2C%22z%22%3A%5B8.007812500000001e-09%2C%22m%22%5D%7D%2C%22position%22%3A%5B1324.616504854369%2C1984.4999999999998%2C834.060975609756%5D%7D",
+      "side_by_side": "https://fileglancer.int.janelia.org/neuroglancer/#!%7B%22layers%22%3A%5B%7B%22type%22%3A%22image%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/9CZMteclq1ZasXfp/groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-DG-20250809_ExPID19-02_2ndGel_C5_Atto488_40XW_002/crop-001.zarr/raw/%7Czarr3%3A%22%2C%22name%22%3A%22raw%22%2C%22shaderControls%22%3A%7B%22normalized%22%3A%7B%22range%22%3A%5B295.0%2C1085.0%5D%7D%7D%7D%2C%7B%22type%22%3A%22segmentation%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/dLLjve-fpPGXhnVi/nrs/scicompsoft/orhane/mia-evals/exm_neuron_instance_v1/scored/lmd3aff__1c_exm_20261216_200720.step100000.mws_min_affinity_size_filter/liconn_mouse_dg_box2.zarr/%7Czarr3%3A%22%2C%22name%22%3A%22lmd3aff__1c_exm_20261216_200720.step100000.mws_min_affinity_size_filter%22%7D%2C%7B%22type%22%3A%22segmentation%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/dLLjve-fpPGXhnVi/nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v3_affinity/eval/1c_exm/step100000/test/liconn_mouse_dg_box2.gt.zarr/%7Czarr3%3A%22%2C%22name%22%3A%22truth%22%2C%22visible%22%3Atrue%7D%5D%2C%22selectedLayer%22%3A%7B%22visible%22%3Atrue%2C%22layer%22%3A%22lmd3aff__1c_exm_20261216_200720.step100000.mws_min_affinity_size_filter%22%7D%2C%22gpuMemoryLimit%22%3A4000000000%2C%22systemMemoryLimit%22%3A8000000000%2C%22layout%22%3A%7B%22type%22%3A%22row%22%2C%22children%22%3A%5B%7B%22type%22%3A%22viewer%22%2C%22layers%22%3A%5B%22raw%22%2C%22truth%22%5D%2C%22layout%22%3A%22xy%22%7D%2C%7B%22type%22%3A%22viewer%22%2C%22layers%22%3A%5B%22raw%22%2C%22lmd3aff__1c_exm_20261216_200720.step100000.mws_min_affinity_size_filter%22%5D%2C%22layout%22%3A%22xy%22%7D%5D%7D%2C%22dimensions%22%3A%7B%22x%22%3A%5B8.046321777343751e-09%2C%22m%22%5D%2C%22y%22%3A%5B8.046321777343751e-09%2C%22m%22%5D%2C%22z%22%3A%5B8.007812500000001e-09%2C%22m%22%5D%7D%2C%22position%22%3A%5B1324.616504854369%2C1984.4999999999998%2C834.060975609756%5D%7D",
+      "shows": "scored"
+    },
+    "liconn_mouse_hippocampus": {
+      "overlay": "https://fileglancer.int.janelia.org/neuroglancer/#!%7B%22layers%22%3A%5B%7B%22type%22%3A%22image%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/9CZMteclq1ZasXfp/groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-hippocampus-202507013_ExPID10-02_2percentAA_S2_Atto488_40XW_004/crop-001.zarr/raw/%7Czarr3%3A%22%2C%22name%22%3A%22raw%22%2C%22shaderControls%22%3A%7B%22normalized%22%3A%7B%22range%22%3A%5B220.0%2C943.0%5D%7D%7D%7D%2C%7B%22type%22%3A%22segmentation%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/dLLjve-fpPGXhnVi/nrs/scicompsoft/orhane/mia-evals/exm_neuron_instance_v1/scored/lmd3aff__1c_exm_20261216_200720.step100000.mws_min_affinity_size_filter/liconn_mouse_hippocampus.zarr/%7Czarr3%3A%22%2C%22name%22%3A%22lmd3aff__1c_exm_20261216_200720.step100000.mws_min_affinity_size_filter%22%7D%2C%7B%22type%22%3A%22segmentation%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/dLLjve-fpPGXhnVi/nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v3_affinity/eval/1c_exm/step100000/test/liconn_mouse_hippocampus.gt.zarr/%7Czarr3%3A%22%2C%22name%22%3A%22truth%22%2C%22visible%22%3Afalse%7D%5D%2C%22selectedLayer%22%3A%7B%22visible%22%3Atrue%2C%22layer%22%3A%22lmd3aff__1c_exm_20261216_200720.step100000.mws_min_affinity_size_filter%22%7D%2C%22gpuMemoryLimit%22%3A4000000000%2C%22systemMemoryLimit%22%3A8000000000%2C%22layout%22%3A%224panel-alt%22%2C%22dimensions%22%3A%7B%22x%22%3A%5B8.046321777343751e-09%2C%22m%22%5D%2C%22y%22%3A%5B8.046321777343751e-09%2C%22m%22%5D%2C%22z%22%3A%5B8.007812500000001e-09%2C%22m%22%5D%7D%2C%22position%22%3A%5B915.76213592233%2C914.519417475728%2C439.1341463414634%5D%7D",
+      "side_by_side": "https://fileglancer.int.janelia.org/neuroglancer/#!%7B%22layers%22%3A%5B%7B%22type%22%3A%22image%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/9CZMteclq1ZasXfp/groups/miaai/miaai/lmd-v0.0.1/data/exm-mouse-liconn-hippocampus-202507013_ExPID10-02_2percentAA_S2_Atto488_40XW_004/crop-001.zarr/raw/%7Czarr3%3A%22%2C%22name%22%3A%22raw%22%2C%22shaderControls%22%3A%7B%22normalized%22%3A%7B%22range%22%3A%5B220.0%2C943.0%5D%7D%7D%7D%2C%7B%22type%22%3A%22segmentation%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/dLLjve-fpPGXhnVi/nrs/scicompsoft/orhane/mia-evals/exm_neuron_instance_v1/scored/lmd3aff__1c_exm_20261216_200720.step100000.mws_min_affinity_size_filter/liconn_mouse_hippocampus.zarr/%7Czarr3%3A%22%2C%22name%22%3A%22lmd3aff__1c_exm_20261216_200720.step100000.mws_min_affinity_size_filter%22%7D%2C%7B%22type%22%3A%22segmentation%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/dLLjve-fpPGXhnVi/nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v3_affinity/eval/1c_exm/step100000/test/liconn_mouse_hippocampus.gt.zarr/%7Czarr3%3A%22%2C%22name%22%3A%22truth%22%2C%22visible%22%3Atrue%7D%5D%2C%22selectedLayer%22%3A%7B%22visible%22%3Atrue%2C%22layer%22%3A%22lmd3aff__1c_exm_20261216_200720.step100000.mws_min_affinity_size_filter%22%7D%2C%22gpuMemoryLimit%22%3A4000000000%2C%22systemMemoryLimit%22%3A8000000000%2C%22layout%22%3A%7B%22type%22%3A%22row%22%2C%22children%22%3A%5B%7B%22type%22%3A%22viewer%22%2C%22layers%22%3A%5B%22raw%22%2C%22truth%22%5D%2C%22layout%22%3A%22xy%22%7D%2C%7B%22type%22%3A%22viewer%22%2C%22layers%22%3A%5B%22raw%22%2C%22lmd3aff__1c_exm_20261216_200720.step100000.mws_min_affinity_size_filter%22%5D%2C%22layout%22%3A%22xy%22%7D%5D%7D%2C%22dimensions%22%3A%7B%22x%22%3A%5B8.046321777343751e-09%2C%22m%22%5D%2C%22y%22%3A%5B8.046321777343751e-09%2C%22m%22%5D%2C%22z%22%3A%5B8.007812500000001e-09%2C%22m%22%5D%7D%2C%22position%22%3A%5B915.76213592233%2C914.519417475728%2C439.1341463414634%5D%7D",
+      "shows": "scored"
+    },
+    "phdye19_opticlobes": {
+      "overlay": "https://fileglancer.int.janelia.org/neuroglancer/#!%7B%22layers%22%3A%5B%7B%22type%22%3A%22image%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/9CZMteclq1ZasXfp/groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-matt-phDye19-Gel2-OpticLobes-60x/crop-001_fullvol.zarr/raw/%7Czarr3%3A%22%2C%22name%22%3A%22raw%22%2C%22shaderControls%22%3A%7B%22normalized%22%3A%7B%22range%22%3A%5B503.352%2C5281.46%5D%7D%7D%7D%2C%7B%22type%22%3A%22segmentation%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/dLLjve-fpPGXhnVi/nrs/scicompsoft/orhane/mia-evals/exm_neuron_instance_v1/scored/lmd3aff__1c_exm_20261216_200720.step100000.mws_min_affinity_size_filter/phdye19_opticlobes.zarr/%7Czarr3%3A%22%2C%22name%22%3A%22lmd3aff__1c_exm_20261216_200720.step100000.mws_min_affinity_size_filter%22%7D%2C%7B%22type%22%3A%22segmentation%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/dLLjve-fpPGXhnVi/nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v3_affinity/eval/1c_exm/step100000/test/phdye19_opticlobes.gt.zarr/%7Czarr3%3A%22%2C%22name%22%3A%22truth%22%2C%22visible%22%3Afalse%7D%5D%2C%22selectedLayer%22%3A%7B%22visible%22%3Atrue%2C%22layer%22%3A%22lmd3aff__1c_exm_20261216_200720.step100000.mws_min_affinity_size_filter%22%7D%2C%22gpuMemoryLimit%22%3A4000000000%2C%22systemMemoryLimit%22%3A8000000000%2C%22layout%22%3A%224panel-alt%22%2C%22dimensions%22%3A%7B%22z%22%3A%5B8.0625e-09%2C%22m%22%5D%2C%22y%22%3A%5B8.032500000000001e-09%2C%22m%22%5D%2C%22x%22%3A%5B8.032500000000001e-09%2C%22m%22%5D%7D%2C%22position%22%3A%5B1007.3837209302326%2C674.6512605042016%2C674.6512605042016%5D%7D",
+      "side_by_side": "https://fileglancer.int.janelia.org/neuroglancer/#!%7B%22layers%22%3A%5B%7B%22type%22%3A%22image%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/9CZMteclq1ZasXfp/groups/miaai/miaai/lmd-v0.0.1/data/exm-drosophila-flyliconn-matt-phDye19-Gel2-OpticLobes-60x/crop-001_fullvol.zarr/raw/%7Czarr3%3A%22%2C%22name%22%3A%22raw%22%2C%22shaderControls%22%3A%7B%22normalized%22%3A%7B%22range%22%3A%5B503.352%2C5281.46%5D%7D%7D%7D%2C%7B%22type%22%3A%22segmentation%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/dLLjve-fpPGXhnVi/nrs/scicompsoft/orhane/mia-evals/exm_neuron_instance_v1/scored/lmd3aff__1c_exm_20261216_200720.step100000.mws_min_affinity_size_filter/phdye19_opticlobes.zarr/%7Czarr3%3A%22%2C%22name%22%3A%22lmd3aff__1c_exm_20261216_200720.step100000.mws_min_affinity_size_filter%22%7D%2C%7B%22type%22%3A%22segmentation%22%2C%22source%22%3A%22https%3A//fileglancer.int.janelia.org/files/dLLjve-fpPGXhnVi/nrs/scicompsoft/orhane/mia-train-experiments/lmd_ssl_v3_affinity/eval/1c_exm/step100000/test/phdye19_opticlobes.gt.zarr/%7Czarr3%3A%22%2C%22name%22%3A%22truth%22%2C%22visible%22%3Atrue%7D%5D%2C%22selectedLayer%22%3A%7B%22visible%22%3Atrue%2C%22layer%22%3A%22lmd3aff__1c_exm_20261216_200720.step100000.mws_min_affinity_size_filter%22%7D%2C%22gpuMemoryLimit%22%3A4000000000%2C%22systemMemoryLimit%22%3A8000000000%2C%22layout%22%3A%7B%22type%22%3A%22row%22%2C%22children%22%3A%5B%7B%22type%22%3A%22viewer%22%2C%22layers%22%3A%5B%22raw%22%2C%22truth%22%5D%2C%22layout%22%3A%22xy%22%7D%2C%7B%22type%22%3A%22viewer%22%2C%22layers%22%3A%5B%22raw%22%2C%22lmd3aff__1c_exm_20261216_200720.step100000.mws_min_affinity_size_filter%22%5D%2C%22layout%22%3A%22xy%22%7D%5D%7D%2C%22dimensions%22%3A%7B%22z%22%3A%5B8.0625e-09%2C%22m%22%5D%2C%22y%22%3A%5B8.032500000000001e-09%2C%22m%22%5D%2C%22x%22%3A%5B8.032500000000001e-09%2C%22m%22%5D%7D%2C%22position%22%3A%5B1007.3837209302326%2C674.6512605042016%2C674.6512605042016%5D%7D",
+      "shows": "scored"
+    }
+  },
+  "details": {},
+  "versions": {
+    "python": "3.14.6",
+    "numpy": "2.4.4",
+    "zarr": "3.2.1",
+    "miao": "present",
+    "numba": "0.67.0",
+    "networkx": "3.6.1",
+    "funlib.evaluate": "present"
+  },
+  "schema_version": 2,
+  "label": "",
+  "route": "mws_min_affinity_size_filter"
+}

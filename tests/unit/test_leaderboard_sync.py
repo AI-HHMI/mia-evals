@@ -340,7 +340,8 @@ def test_a_runs_entries_sit_together_in_step_order_and_its_best_one_ranks_it():
 
 
 @pytest.mark.unit
-def test_a_run_scored_through_two_routes_keeps_both_under_it():
+def test_a_run_scored_through_two_routes_lists_one_route_after_the_other():
+    """Both under the run, sorted by the route's name and within it by step."""
     rows = [
         _entry("r", 2000, 0.4, route="mws"), _entry("r", 1000, 0.2, route="cc"),
         _entry("r", 2000, 0.3, route="cc"), _entry("r", 1000, 0.5, route="mws"),
@@ -353,8 +354,8 @@ def test_a_run_scored_through_two_routes_keeps_both_under_it():
     first, second = content["groups"][0]["blocks"]
     at = content["groups"][0]["headers"].index("postprocess") - len(RUN_HEADERS)
     assert [(row[0], row[at]) for row in first["rows"]] == [
-        ("1k", "cc"), ("1k", "mws"), ("2k", "cc"), ("2k", "mws")]
-    assert first["best"] == 1 and first["run"] == ["1", "r", "—"]
+        ("1k", "cc"), ("2k", "cc"), ("1k", "mws"), ("2k", "mws")]
+    assert first["best"] == 2 and first["run"] == ["1", "r", "—"]
     assert second["run"] == ["2", "other", "—"] and _steps(second) == ["—"]
 
 
