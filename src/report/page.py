@@ -302,6 +302,7 @@ KINDS = {
 #: list changes: an archived task is scored, and its table rendered, like any other.
 ARCHIVED = (
     "hemibrain_eb_neuron_instance",
+    "lmd_neuron_instance_crop512",
     "lmd_zebrafish_neuron_instance",
     "nisb_base_neurite_tracing",
 )
